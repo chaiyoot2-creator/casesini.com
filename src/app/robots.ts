@@ -1,0 +1,56 @@
+import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/lib/env";
+
+const PRIVATE_PATHS = [
+  "/api/",
+  "/admin",
+  "/th/admin",
+  "/en/admin",
+  "/checkout",
+  "/th/checkout",
+  "/en/checkout",
+  "/track",
+  "/th/track",
+  "/en/track",
+];
+
+/**
+ * Explicitly allows major Search Engines AND AI Search / Discovery Crawlers
+ * (Googlebot, Bingbot, OAI-SearchBot, GPTBot, ChatGPT-User, PerplexityBot,
+ * ClaudeBot, Claude-SearchBot, anthropic-ai, Applebot) on public storefront,
+ * category pages, buying guides, and /llms.txt while keeping private/transactional
+ * routes out of indexes.
+ */
+export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getSiteUrl();
+
+  const allowedAiAndSearchBots = [
+    "Googlebot",
+    "Bingbot",
+    "OAI-SearchBot",
+    "GPTBot",
+    "ChatGPT-User",
+    "PerplexityBot",
+    "ClaudeBot",
+    "Claude-SearchBot",
+    "anthropic-ai",
+    "Applebot",
+  ];
+
+  return {
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: PRIVATE_PATHS,
+      },
+      ...allowedAiAndSearchBots.map((userAgent) => ({
+        userAgent,
+        allow: "/",
+        disallow: PRIVATE_PATHS,
+      })),
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: siteUrl,
+  };
+}

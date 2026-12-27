@@ -1,0 +1,337 @@
+import {
+  pgTable,
+  text,
+  numeric,
+  integer,
+  boolean,
+  jsonb,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+export type ProductCategory =
+  | "mini-pc"
+  | "edge-ai"
+  | "local-ai"
+  | "gadgets"
+  | "phone-cases"
+  | "accessories";
+
+export type ProductStatus = "draft" | "published" | "archived";
+export type SourcePlatform = "taobao" | "tmall" | "alibaba" | "1688" | "manual";
+export type SourceCurrency = "CNY" | "USD";
+export type StockStatus = "available" | "preorder" | "out_of_stock";
+export type RoundingThb = "nearest_10" | "end_90";
+export type PreorderStage =
+  | "ordered"
+  | "china_warehouse"
+  | "in_transit"
+  | "arrived_th"
+  | "shipped"
+  | "delivered";
+export type TransportMode =
+  | "hand_carry_air"
+  | "air_cargo"
+  | "sea_freight"
+  | "land_freight"
+  | "other";
+export type NotificationChannel = "email" | "line_oa";
+export type NotificationStatus = "sent" | "mock_sent" | "skipped" | "failed";
+export type ProcurementStatus =
+  | "pending"
+  | "bought"
+  | "cn_shipped"
+  | "qc_passed"
+  | "issue";
+export type FulfillmentStage =
+  | "awaiting_payment"
+  | "pending_procurement"
+  | PreorderStage;
+export type PaymentProvider = "paysolutions" | "paypal";
+export type PaymentStatus = "pending" | "paid" | "failed" | "expired" | "refunded";
+export type Locale = "th" | "en";
+export type Currency = "THB" | "USD";
+
+export interface ProductLocalizedContent {
+  title: string;
+  meta_title: string;
+  meta_description: string;
+  intro: string;
+  bullets: string[];
+  specs: Record<string, string>;
+  target_audience: string;
+  keywords: string[];
+}
+
+export interface TierPrice {
+  min_qty: number;
+  unit_price: number;
+  currency?: SourceCurrency;
+}
+
+export interface WholesaleTierThb {
+  min_qty: number;
+  unit_price_thb: number;
+  unit_price_usd: number;
+  source_unit_price: number;
+  source_currency: SourceCurrency;
+}
+
+export interface ShippingAddress {
+  line1: string;
+  line2?: string;
+  district: string;
+  province: string;
+  postal_code: string;
+  country_code: string;
+}
+
+export const fxRules = pgTable("fx_rules", {
+  id: text("id").primaryKey(),
+  cny_to_thb: numeric("cny_to_thb", { precision: 12, scale: 4 }).notNull(),
+  usd_to_thb: numeric("usd_to_thb", { precision: 12, scale: 4 }).notNull(),
+  china_domestic_cny: numeric("china_domestic_cny", { precision: 12, scale: 2 })
+    .notNull()
+    .default("12"),
+  shipping_thb_per_kg: numeric("shipping_thb_per_kg", { precision: 12, scale: 2 })
+    .notNull()
+    .default("180"),
+  customs_vat_buffer_pct: numeric("customs_vat_buffer_pct", {
+    precision: 6,
+    scale: 2,
+  })
+    .notNull()
+    .default("7"),
+  gateway_fee_buffer_pct: numeric("gateway_fee_buffer_pct", {
+    precision: 6,
+    scale: 2,
+  })
+    .notNull()
+    .default("3.6"),
+  category_margins: jsonb("category_margins")
+    .$type<Record<string, number>>()
+    .notNull(),
+  category_default_weights_g: jsonb("category_default_weights_g")
+    .$type<Record<string, number>>()
+    .notNull(),
+  rounding_thb: text("rounding_thb").$type<RoundingThb>().notNull().default("end_90"),
+  is_active: boolean("is_active").notNull().default(true),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const products = pgTable("products", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  category: text("category").$type<ProductCategory>().notNull(),
+  status: text("status").$type<ProductStatus>().notNull().default("draft"),
+  source_platform: text("source_platform")
+    .$type<SourcePlatform>()
+    .notNull()
+    .default("manual"),
+  source_url: text("source_url"),
+  source_item_id: text("source_item_id"),
+  source_endpoint_used: text("source_endpoint_used"),
+  source_fetched_at: timestamp("source_fetched_at", { withTimezone: true }),
+  source_price_range: text("source_price_range"),
+  eta_min_days: integer("eta_min_days").notNull().default(7),
+  eta_max_days: integer("eta_max_days").notNull().default(15),
+  th_content: jsonb("th_content").$type<ProductLocalizedContent>().notNull(),
+  en_content: jsonb("en_content").$type<ProductLocalizedContent>().notNull(),
+  images: jsonb("images").$type<string[]>().notNull().default([]),
+  video_url: text("video_url"),
+  auto_price_sync: boolean("auto_price_sync").notNull().default(true),
+  last_price_synced_at: timestamp("last_price_synced_at", { withTimezone: true }),
+  last_sync_status: text("last_sync_status"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const productVariants = pgTable("product_variants", {
+  id: text("id").primaryKey(),
+  product_id: text("product_id")
+    .notNull()
+    .references(() => products.id, { onDelete: "cascade" }),
+  sku: text("sku").notNull().unique(),
+  supplier_sku_id: text("supplier_sku_id"),
+  source_variant_name: text("source_variant_name"),
+  name_th: text("name_th").notNull(),
+  name_en: text("name_en").notNull(),
+  attributes: jsonb("attributes").$type<Record<string, string>>().notNull().default({}),
+  source_price: numeric("source_price", { precision: 12, scale: 2 }).notNull(),
+  source_regular_price: numeric("source_regular_price", { precision: 12, scale: 2 }),
+  source_promo_price: numeric("source_promo_price", { precision: 12, scale: 2 }),
+  source_currency: text("source_currency").$type<SourceCurrency>().notNull().default("CNY"),
+  moq: integer("moq").notNull().default(1),
+  tier_prices: jsonb("tier_prices").$type<TierPrice[] | null>(),
+  wholesale_tiers_thb: jsonb("wholesale_tiers_thb").$type<WholesaleTierThb[] | null>(),
+  weight_g: integer("weight_g"),
+  weight_estimated: boolean("weight_estimated").notNull().default(true),
+  stock_status: text("stock_status").$type<StockStatus>().notNull().default("preorder"),
+  source_image_url: text("source_image_url"),
+  hosted_image_url: text("hosted_image_url"),
+  override_thb: numeric("override_thb", { precision: 12, scale: 2 }),
+  override_usd: numeric("override_usd", { precision: 12, scale: 2 }),
+  compare_at_thb: numeric("compare_at_thb", { precision: 12, scale: 2 }),
+  compare_at_usd: numeric("compare_at_usd", { precision: 12, scale: 2 }),
+  price_thb: numeric("price_thb", { precision: 12, scale: 2 }).notNull(),
+  price_usd: numeric("price_usd", { precision: 12, scale: 2 }).notNull(),
+  est_margin_pct: numeric("est_margin_pct", { precision: 6, scale: 2 }).notNull(),
+  sort_order: integer("sort_order").notNull().default(0),
+});
+
+export const preorderBatches = pgTable("preorder_batches", {
+  id: text("id").primaryKey(),
+  batch_code: text("batch_code").notNull().unique(),
+  supplier_po_refs: jsonb("supplier_po_refs").$type<string[]>().notNull().default([]),
+  warehouse_code: text("warehouse_code"),
+  shipping_agent: text("shipping_agent"),
+  cn_master_tracking: text("cn_master_tracking"),
+  transport_mode: text("transport_mode")
+    .$type<TransportMode>()
+    .notNull()
+    .default("hand_carry_air"),
+  carrier_person: text("carrier_person"),
+  flight_or_round: text("flight_or_round"),
+  notes: text("notes"),
+  stage: text("stage").$type<PreorderStage>().notNull().default("ordered"),
+  eta_arrival_th: text("eta_arrival_th"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const orders = pgTable("orders", {
+  id: text("id").primaryKey(),
+  order_number: text("order_number").notNull().unique(),
+  customer_name: text("customer_name").notNull(),
+  customer_email: text("customer_email").notNull(),
+  customer_phone: text("customer_phone").notNull(),
+  shipping_address: jsonb("shipping_address").$type<ShippingAddress>().notNull(),
+  locale: text("locale").$type<Locale>().notNull().default("th"),
+  currency: text("currency").$type<Currency>().notNull().default("THB"),
+  subtotal: numeric("subtotal", { precision: 12, scale: 2 }).notNull(),
+  shipping_fee: numeric("shipping_fee", { precision: 12, scale: 2 })
+    .notNull()
+    .default("0"),
+  total_amount: numeric("total_amount", { precision: 12, scale: 2 }).notNull(),
+  payment_provider: text("payment_provider").$type<PaymentProvider>().notNull(),
+  payment_status: text("payment_status")
+    .$type<PaymentStatus>()
+    .notNull()
+    .default("pending"),
+  payment_ref: text("payment_ref").notNull().unique(),
+  gateway_transaction_id: text("gateway_transaction_id"),
+  payment_meta: jsonb("payment_meta").$type<Record<string, unknown> | null>(),
+  preorder_consent_at: timestamp("preorder_consent_at", { withTimezone: true }).notNull(),
+  batch_id: text("batch_id").references(() => preorderBatches.id, {
+    onDelete: "set null",
+  }),
+  fulfillment_stage: text("fulfillment_stage")
+    .$type<FulfillmentStage>()
+    .notNull()
+    .default("awaiting_payment"),
+  tracking_number: text("tracking_number"),
+  carrier: text("carrier"),
+  line_user_id: text("line_user_id"),
+  line_linked_at: timestamp("line_linked_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const orderItems = pgTable("order_items", {
+  id: text("id").primaryKey(),
+  order_id: text("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  product_id: text("product_id")
+    .notNull()
+    .references(() => products.id),
+  variant_id: text("variant_id")
+    .notNull()
+    .references(() => productVariants.id),
+  sku: text("sku").notNull(),
+  supplier_sku_id: text("supplier_sku_id"),
+  source_url: text("source_url"),
+  source_variant_name: text("source_variant_name"),
+  title_snapshot: text("title_snapshot").notNull(),
+  qty: integer("qty").notNull(),
+  unit_price: numeric("unit_price", { precision: 12, scale: 2 }).notNull(),
+  currency: text("currency").$type<Currency>().notNull(),
+  source_price_snapshot: numeric("source_price_snapshot", {
+    precision: 12,
+    scale: 2,
+  }).notNull(),
+  source_currency_snapshot: text("source_currency_snapshot")
+    .$type<SourceCurrency>()
+    .notNull(),
+  procurement_status: text("procurement_status")
+    .$type<ProcurementStatus>()
+    .notNull()
+    .default("pending"),
+  supplier_po_ref: text("supplier_po_ref"),
+  cn_tracking_number: text("cn_tracking_number"),
+  actual_source_cost: numeric("actual_source_cost", { precision: 12, scale: 2 }),
+  procurement_note: text("procurement_note"),
+  bought_at: timestamp("bought_at", { withTimezone: true }),
+  qc_passed_at: timestamp("qc_passed_at", { withTimezone: true }),
+});
+
+export const orderTimelineEvents = pgTable("order_timeline_events", {
+  id: text("id").primaryKey(),
+  order_id: text("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  stage: text("stage").$type<FulfillmentStage>().notNull(),
+  note_th: text("note_th"),
+  note_en: text("note_en"),
+  tracking_number: text("tracking_number"),
+  carrier: text("carrier"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const adminUsers = pgTable("admin_users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  password_hash: text("password_hash").notNull(),
+  role: text("role").$type<"owner" | "staff">().notNull().default("owner"),
+  is_active: boolean("is_active").notNull().default(true),
+  last_login_at: timestamp("last_login_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const paymentWebhookLogs = pgTable("payment_webhook_logs", {
+  id: text("id").primaryKey(),
+  provider: text("provider").$type<PaymentProvider>().notNull(),
+  event_id: text("event_id").unique(),
+  raw_payload: text("raw_payload").notNull(),
+  verified: boolean("verified").notNull().default(false),
+  processed: boolean("processed").notNull().default(false),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type FxRuleRow = typeof fxRules.$inferSelect;
+export type ProductRow = typeof products.$inferSelect;
+export type ProductVariantRow = typeof productVariants.$inferSelect;
+export type PreorderBatchRow = typeof preorderBatches.$inferSelect;
+export type OrderRow = typeof orders.$inferSelect;
+export type OrderItemRow = typeof orderItems.$inferSelect;
+export type OrderTimelineEventRow = typeof orderTimelineEvents.$inferSelect;
+export const notificationLogs = pgTable("notification_logs", {
+  id: text("id").primaryKey(),
+  order_id: text("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  stage: text("stage").$type<FulfillmentStage>().notNull(),
+  channel: text("channel").$type<NotificationChannel>().notNull(),
+  recipient: text("recipient"),
+  status: text("status").$type<NotificationStatus>().notNull(),
+  subject_or_title: text("subject_or_title"),
+  payload_preview: text("payload_preview"),
+  provider_message_id: text("provider_message_id"),
+  error_message: text("error_message"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type PaymentWebhookLogRow = typeof paymentWebhookLogs.$inferSelect;
+export type AdminUserRow = typeof adminUsers.$inferSelect;
+export type NotificationLogRow = typeof notificationLogs.$inferSelect;

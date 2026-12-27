@@ -1,0 +1,95 @@
+---
+name: casesini-listing
+description: End-to-end `/casesini listing` skill to publish products extracted by `/tabao listing` onto casesini.com or casesini.skillhall.art with full TH/EN SEO, all variants, localized WebP images, video, and persistent backend source URL linking for automatic retail & wholesale promo price syncing — plus instant clickable supplier purchase links whenever customers place paid orders. Triggers on `/casesini-listing`, `/casesini listing`, `casesini listing`, `/casesini listing sync`, `/casesini listing orders`, or when the user asks to list a product onto CASESINI, sync supplier promo/wholesale prices, or grab Taobao/Alibaba buy links for customer orders.
+---
+
+# `/casesini listing` — Full SEO Listing, Auto Price Sync & Supplier-Link Ops
+
+Connects directly to the **CASESINI Admin MCP Server**:
+- **Staging / Live:** `https://casesini.skillhall.art/api/mcp`
+- **Custom Domain Alias:** `https://casesini.com/api/mcp` (env-driven via `NEXT_PUBLIC_SITE_URL`)
+- **Local Dev:** `http://localhost:3000/api/mcp`
+- **Auth:** `Authorization: Bearer <CASESINI_MCP_ADMIN_TOKEN>` (read from env or MCP client config; never hardcode or echo secrets)
+
+> **Strict Privacy Rule:** The backend `source.url`, `supplier_sku_id`, `source_variant_name`, `source_price`, `source_regular_price`, `source_promo_price`, and `est_margin_pct` are **100% private to Admin/Owner**. Never expose them on public storefront pages, customer emails, LINE messages, or `/api/mcp/public`.
+
+---
+
+## Mode A — Full SEO Product Listing (`/casesini listing`)
+
+Use immediately after **`/tabao listing`** completes (or when the user supplies a complete extracted product package).
+
+### Pre-Publish Checklist (Never Skip Any Field)
+Verify the handoff package includes:
+1. `source`: `{ platform, url, item_id, endpoint_used, fetched_at, price_range }` — **permanent backend link** required for auto price sync & instant customer-order buy links.
+2. `slug`: clean lowercase SEO kebab-case URL slug (`<brand>-<model>-<product-type>`).
+3. `category`: one of `mini-pc | edge-ai | local-ai | gadgets | phone-cases | accessories`.
+4. **Full TH & EN SEO blocks:**
+   - `title`, `meta_title` (`≤ 60 chars` verified), `meta_description` (`140–160 chars` verified)
+   - `intro` (2–3 sentences), **5 spec-grounded `bullets`**, merged `specs{}` (`text` + `image_ocr`), `target_audience`, **15 `keywords` each**
+5. **All Variants (`variants[]`):**
+   - `sku`, `supplier_sku_id`, exact Chinese/original `source_variant_name` (needed for fast ordering!)
+   - `name_th`, `name_en`, `attributes`
+   - `source_price` (current effective price), `source_regular_price`, `source_promo_price` (if on promo/sale!), `source_currency` (`CNY|USD`)
+   - `moq`, `tier_prices[]` (wholesale breaks from Alibaba/1688/Taobao)
+   - `weight_g` (null if unknown → `weight_estimated: true`)
+   - `source_image_url` + optimized localized `hosted_image_url`
+6. **Localized SEO Media:** all WebP images (`1200×900`, `≤ 250 KB`, `<slug>-01-hero.webp`, etc.) + optional `video_url` (`<slug>-demo.mp4`).
+
+### Execution Steps
+1. Upload every optimized image via **`media_upload_base64`** (passing `filename_hint` = SEO base name) or **`media_upload_from_url`**. Upload validated `.mp4`/`.webm` video (if present) the same way.
+2. Call **`catalog_create_draft_product`** with `auto_price_sync: true`, permanent `source.url`, all variants (regular + promo + wholesale tiers), full TH/EN SEO, mirrored `images[]`, `video_url`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
+   - If `is_duplicate: true`, report the existing product and ask whether to update via `catalog_update_product` or sync via `pricing_sync_from_source`.
+3. Show the user the complete **Draft Review Table** (SEO URLs `/th/products/<slug>` & `/en/products/<slug>`, Meta char counts, 15 Keywords, Image/Video gallery summary, Variant Retail/Compare-At/Wholesale THB/USD & Margin %, linked `source.url`).
+4. **HARD STOP — Approval Gate:** Do **NOT** call `catalog_publish_product` until the user explicitly approves (`อนุมัติเผยแพร่` / `publish`).
+5. After approval, call `catalog_publish_product({ product_id, action: "publish" })` and return clickable live TH & EN storefront links.
+
+---
+
+## Mode B — Auto Retail & Wholesale Promo Price Sync (`/casesini listing sync [slug|all]`)
+
+Automatically updates **retail promo prices (`price_thb` / `compare_at_thb`)** AND **wholesale tier prices (`wholesale_tiers_thb`)** whenever a linked Taobao/Tmall/1688/Alibaba supplier changes prices or runs a promotion!
+
+### Execution Steps
+1. Call **`pricing_list_sync_targets`** (pass `slug` for one product, or omit for all `auto_price_sync: true` products sorted oldest-synced first).
+2. For each target product, open its saved `source_url` via **`taobao-anti-bot-fetch`** (API-first Tier 0/1 → Tier 2 validated DOM).
+   - **Anti-Bot / QR Scan Rule:** Never solve CAPTCHAs. If login/QR scan appears, pause cleanly in the open browser tab and ask the user to scan manually, then resume in the same tab.
+   - Extract current `source_regular_price`, `source_promo_price` (if discounted), wholesale `tier_prices[]`, and `stock_status` per `supplier_sku_id`.
+3. Preview changes first by calling **`pricing_sync_from_source`** with **`dry_run: true`**:
+   ```json
+   {
+     "product_id": "<id>",
+     "dry_run": true,
+     "respect_overrides": true,
+     "variants": [
+       {
+         "supplier_sku_id": "...",
+         "source_price": 459,
+         "source_regular_price": 529,
+         "source_promo_price": 459,
+         "source_currency": "CNY",
+         "tier_prices": [{ "min_qty": 5, "unit_price": 420, "currency": "CNY" }],
+         "stock_status": "preorder"
+       }
+     ]
+   }
+   ```
+4. Present a crisp **Price Sync Diff Table** (`SKU | Old Source → New Source | Old THB → New THB | Compare-At | Wholesale Tiers | Promo Active?`).
+5. Apply via **`pricing_sync_from_source({ ..., dry_run: false })`** (auto-updates storefront prices, strikethrough compare-at promo prices, landed wholesale tiers, and `last_price_synced_at`).
+   - *Tip:* The user can also automate periodic checks by pairing `/casesini listing sync` with **`/schedule`** (e.g. daily/weekly price check).
+
+---
+
+## Mode C — Instant Customer Order Supplier Links (`/casesini listing orders`)
+
+Whenever a customer pays, CASESINI automatically triggers **owner-only alerts** (`notifyAdminNewPaidOrder` via `ADMIN_NOTIFY_EMAIL` / `ADMIN_LINE_USER_ID`) AND records the items in Admin Tab 3 (`/th/admin?tab=procurement`, which also has a 1-click **`ก๊อปลิงก์สั่งซื้อทั้งหมด`** button).
+
+When the user asks `/casesini listing orders`:
+1. Call **`orders_list_pending_procurement`**.
+2. Return a ready-to-buy checklist with **clickable supplier links** pasted right in chat:
+
+| # | Product / SKU | Qty | Exact Chinese Variant | Est. Cost | Order #(s) | Clickable Supplier Link |
+| - | ------------- | --- | --------------------- | --------- | ---------- | ----------------------- |
+| 1 | `...` | `×2` | `标准版 ...` | `CNY 918` | `CSN-...` | [Open Taobao/1688](https://...) |
+
+3. After the user places the supplier order(s), offer to log PO numbers, CN tracking, and batch them immediately using **`procurement_update_item`** and **`preorder_create_batch`** (with internal-only `transport_mode: "hand_carry_air"`, `carrier_person`, `flight_or_round`).
