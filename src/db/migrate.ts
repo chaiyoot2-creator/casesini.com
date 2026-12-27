@@ -209,4 +209,37 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_orders_gateway_txn_id ON orders(gateway_transaction_id);`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_fx_rules_single_active ON fx_rules(is_active) WHERE is_active = true;`,
   `ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1;`,
+
+  // Customer Membership & Social OAuth (Google, LINE, Facebook)
+  `CREATE TABLE IF NOT EXISTS customer_users (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE,
+    name TEXT NOT NULL,
+    phone TEXT,
+    avatar_url TEXT,
+    password_hash TEXT,
+    default_shipping_address JSONB,
+    line_user_id TEXT UNIQUE,
+    token_version INTEGER NOT NULL DEFAULT 1,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    last_login_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS customer_oauth_accounts (
+    id TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customer_users(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL,
+    provider_account_id TEXT NOT NULL,
+    provider_email TEXT,
+    provider_name TEXT,
+    provider_avatar_url TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (provider, provider_account_id)
+  );`,
+
+  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT REFERENCES customer_users(id) ON DELETE SET NULL;`,
+  `CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id);`,
+  `CREATE INDEX IF NOT EXISTS idx_customer_oauth_customer_id ON customer_oauth_accounts(customer_id);`,
 ];

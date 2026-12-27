@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
+import { getActiveCustomerFromRequest } from "@/lib/customer-auth";
 import { getSiteUrl } from "@/lib/env";
 import { toNumeric } from "@/lib/pricing";
 import {
@@ -358,6 +359,8 @@ export async function POST(request: Request) {
       source_currency_snapshot: item.variant.source_currency,
     }));
 
+    const activeCustomer = await getActiveCustomerFromRequest(request);
+
     await db.transaction(async (tx) => {
       await tx.insert(schema.orders).values({
         id: orderId,
@@ -365,6 +368,7 @@ export async function POST(request: Request) {
         customer_name: input.customer_name,
         customer_email: input.customer_email.toLowerCase(),
         customer_phone: input.customer_phone,
+        customer_id: activeCustomer?.id ?? null,
         shipping_address: input.shipping_address,
         locale: input.locale,
         currency: effectiveCurrency,
@@ -381,6 +385,8 @@ export async function POST(request: Request) {
         fulfillment_stage: "awaiting_payment",
         tracking_number: null,
         carrier: null,
+        line_user_id: activeCustomer?.line_user_id ?? null,
+        line_linked_at: activeCustomer?.line_user_id ? now : null,
         created_at: now,
         updated_at: now,
       });

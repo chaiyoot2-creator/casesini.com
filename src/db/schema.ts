@@ -48,6 +48,7 @@ export type FulfillmentStage =
   | PreorderStage;
 export type PaymentProvider = "paysolutions" | "paypal";
 export type PaymentStatus = "pending" | "paid" | "failed" | "expired" | "refunded";
+export type OAuthProvider = "google" | "line" | "facebook";
 export type Locale = "th" | "en";
 export type Currency = "THB" | "USD";
 
@@ -204,6 +205,9 @@ export const orders = pgTable("orders", {
   customer_name: text("customer_name").notNull(),
   customer_email: text("customer_email").notNull(),
   customer_phone: text("customer_phone").notNull(),
+  customer_id: text("customer_id").references(() => customerUsers.id, {
+    onDelete: "set null",
+  }),
   shipping_address: jsonb("shipping_address").$type<ShippingAddress>().notNull(),
   locale: text("locale").$type<Locale>().notNull().default("th"),
   currency: text("currency").$type<Currency>().notNull().default("THB"),
@@ -287,6 +291,35 @@ export const orderTimelineEvents = pgTable("order_timeline_events", {
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const customerUsers = pgTable("customer_users", {
+  id: text("id").primaryKey(),
+  email: text("email").unique(),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  avatar_url: text("avatar_url"),
+  password_hash: text("password_hash"),
+  default_shipping_address: jsonb("default_shipping_address").$type<ShippingAddress | null>(),
+  line_user_id: text("line_user_id").unique(),
+  token_version: integer("token_version").notNull().default(1),
+  is_active: boolean("is_active").notNull().default(true),
+  last_login_at: timestamp("last_login_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customerOauthAccounts = pgTable("customer_oauth_accounts", {
+  id: text("id").primaryKey(),
+  customer_id: text("customer_id")
+    .notNull()
+    .references(() => customerUsers.id, { onDelete: "cascade" }),
+  provider: text("provider").$type<OAuthProvider>().notNull(),
+  provider_account_id: text("provider_account_id").notNull(),
+  provider_email: text("provider_email"),
+  provider_name: text("provider_name"),
+  provider_avatar_url: text("provider_avatar_url"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const adminUsers = pgTable("admin_users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
@@ -335,4 +368,6 @@ export const notificationLogs = pgTable("notification_logs", {
 
 export type PaymentWebhookLogRow = typeof paymentWebhookLogs.$inferSelect;
 export type AdminUserRow = typeof adminUsers.$inferSelect;
+export type CustomerUserRow = typeof customerUsers.$inferSelect;
+export type CustomerOauthAccountRow = typeof customerOauthAccounts.$inferSelect;
 export type NotificationLogRow = typeof notificationLogs.$inferSelect;

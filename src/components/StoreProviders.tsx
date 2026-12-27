@@ -8,9 +8,20 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import type { Currency } from "@/db/schema";
+import type { Currency, ShippingAddress } from "@/db/schema";
 import type { CartItem } from "./types";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+
+export interface CustomerProfile {
+  id: string;
+  email: string | null;
+  name: string;
+  phone: string | null;
+  avatar_url: string | null;
+  has_password: boolean;
+  line_linked: boolean;
+  default_shipping_address: ShippingAddress | null;
+}
 
 const CART_STORAGE_KEY = "casesini_cart_v1";
 const CURRENCY_STORAGE_KEY = "casesini_currency_v1";
@@ -44,6 +55,9 @@ interface StoreContextValue {
   setCartOpen: (open: boolean) => void;
   showToast: (message: string, tone?: ToastTone) => void;
   hydrated: boolean;
+  customer: CustomerProfile | null;
+  customerLoading: boolean;
+  refreshCustomer: () => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -55,6 +69,51 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [customerLoading, setCustomerLoading] = useState(true);
+
+  const refreshCustomer = useCallback(async () => {
+    try {
+      const res = await fetch("/api/account/me", { cache: "no-store" });
+      if (!res.ok) {
+        setCustomer(null);
+        return;
+      }
+      const data = await res.json();
+      if (data?.authenticated && data?.customer) {
+        setCustomer(data.customer as CustomerProfile);
+      } else {
+        setCustomer(null);
+      }
+    } catch {
+      setCustomer(null);
+    } finally {
+      setCustomerLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/account/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.authenticated && data?.customer) {
+          setCustomer(data.customer as CustomerProfile);
+        } else {
+          setCustomer(null);
+        }
+      })
+      .catch(() => {
+        if (active) setCustomer(null);
+      })
+      .finally(() => {
+        if (active) setCustomerLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -221,6 +280,9 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
       setCartOpen,
       showToast,
       hydrated,
+      customer,
+      customerLoading,
+      refreshCustomer,
     }),
     [
       theme,
@@ -239,6 +301,9 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
       cartOpen,
       showToast,
       hydrated,
+      customer,
+      customerLoading,
+      refreshCustomer,
     ]
   );
 

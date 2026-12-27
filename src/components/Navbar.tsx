@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { ShoppingBag, Menu, X, Shield, PackageSearch, Sun, Moon, BookOpen } from "lucide-react";
+import { ShoppingBag, Menu, X, Shield, PackageSearch, Sun, Moon, BookOpen, User } from "lucide-react";
 import { Link, usePathname, useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 
@@ -64,7 +64,7 @@ export function Navbar() {
   const locale = useLocale() as "th" | "en";
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, currency, setCurrency, cartCount, setCartOpen, hydrated } = useStore();
+  const { theme, toggleTheme, currency, setCurrency, cartCount, setCartOpen, hydrated, customer } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Keep SSR and first client render 100% identical before localStorage hydrates
@@ -138,6 +138,18 @@ export function Navbar() {
               >
                 <BookOpen className="h-4 w-4" />
                 <span>{t("guides")}</span>
+              </Link>
+              <Link
+                href={hydrated && customer ? "/account" : "/login"}
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[var(--accent-cyan-text)] hover:bg-[var(--bg-elevated)]"
+              >
+                <User className="h-4 w-4" />
+                <span>
+                  {hydrated && customer
+                    ? `${t("account")} (${customer.name.split(" ")[0]})`
+                    : t("signIn")}
+                </span>
               </Link>
               <Link
                 href="/track"
@@ -215,6 +227,33 @@ export function Navbar() {
                 <Moon className="h-4.5 w-4.5" />
               )}
             </button>
+
+            {/* Member Account / Sign In Link */}
+            <Link
+              href={hydrated && customer ? "/account" : "/login"}
+              className={`surface-elevated inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors hover:border-[var(--border-strong)] ${
+                pathname.startsWith("/account") || pathname.startsWith("/login") || pathname.startsWith("/register")
+                  ? "border-[var(--accent-cyan-border)] text-[var(--accent-cyan-text)]"
+                  : "text-[var(--ink-primary)]"
+              }`}
+              aria-label={hydrated && customer ? t("account") : t("signIn")}
+            >
+              {hydrated && customer?.avatar_url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={customer.avatar_url}
+                  alt={customer.name}
+                  className="h-5 w-5 rounded-full object-cover"
+                />
+              ) : (
+                <User className="h-4 w-4 text-[var(--accent-cyan-text)]" />
+              )}
+              <span className="hidden sm:inline max-w-[96px] truncate">
+                {hydrated && customer
+                  ? customer.name.split(" ")[0]
+                  : t("signIn")}
+              </span>
+            </Link>
 
             {/* Admin Link */}
             <Link
@@ -309,6 +348,18 @@ export function Navbar() {
                 <span>{t("guides")}</span>
               </Link>
               <div className="hairline-top my-3" />
+              <Link
+                href={hydrated && customer ? "/account" : "/login"}
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[var(--accent-cyan-text)] hover:bg-[var(--bg-elevated)]"
+              >
+                <User className="h-4 w-4" />
+                <span>
+                  {hydrated && customer
+                    ? `${t("account")} (${customer.name.split(" ")[0]})`
+                    : t("signIn")}
+                </span>
+              </Link>
               <Link
                 href="/track"
                 onClick={() => setMenuOpen(false)}

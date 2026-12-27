@@ -95,6 +95,7 @@ export function CheckoutClient() {
     clearCart,
     hydrated,
     showToast,
+    customer,
   } = useStore();
 
   // Customer & shipping form state
@@ -108,6 +109,28 @@ export function CheckoutClient() {
   const [province, setProvince] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [consent, setConsent] = useState(false);
+  const [prefilledCustomerId, setPrefilledCustomerId] = useState<string | null>(
+    null
+  );
+
+  // Auto-fill checkout fields from logged-in member profile once
+  if (customer && prefilledCustomerId !== customer.id) {
+    setPrefilledCustomerId(customer.id);
+    if (!name && customer.name) setName(customer.name);
+    if (!email && customer.email) setEmail(customer.email);
+    if (!phone && customer.phone) setPhone(customer.phone);
+    if (customer.default_shipping_address) {
+      const addr = customer.default_shipping_address;
+      if (countryCode === "TH" && addr.country_code) {
+        setCountryCode(addr.country_code);
+      }
+      if (!line1 && addr.line1) setLine1(addr.line1);
+      if (!line2 && addr.line2) setLine2(addr.line2);
+      if (!district && addr.district) setDistrict(addr.district);
+      if (!province && addr.province) setProvince(addr.province);
+      if (!postalCode && addr.postal_code) setPostalCode(addr.postal_code);
+    }
+  }
 
   // Payment choice
   const [provider, setProvider] = useState<PaymentProvider>("paysolutions");
