@@ -30,7 +30,7 @@ import { useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { AdminProcurementPanel } from "./AdminProcurementPanel";
 import { AdminProductReviewModal } from "./AdminProductReviewModal";
-import { PREORDER_STAGES } from "./types";
+import { PREORDER_STAGES, PRODUCT_CATEGORIES } from "./types";
 import { formatMoney } from "@/lib/pricing";
 import type { FulfillmentStage, PreorderStage, ProductStatus } from "@/db/schema";
 
@@ -164,6 +164,7 @@ export function AdminClient() {
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
   const tStages = useTranslations("stages");
+  const tCat = useTranslations("categories");
   const locale = useLocale() as "th" | "en";
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -992,6 +993,95 @@ export function AdminClient() {
                   <option value="end_90">end_90 (e.g. 1,290)</option>
                   <option value="nearest_10">nearest_10 (e.g. 1,280)</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Category Target Net Margins (%) & Default Weights (g) */}
+            <div className="hairline-top pt-5 space-y-3">
+              <div>
+                <h3 className="font-display text-sm font-semibold text-[var(--ink-primary)]">
+                  {t("fxCatMarginsTitle")}
+                </h3>
+                <p className="thai-copy mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {t("fxCatMarginsDesc")}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {PRODUCT_CATEGORIES.map((cat) => (
+                  <div
+                    key={cat}
+                    className="surface-elevated rounded-xl border border-[var(--border-hairline)] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                        {tCat(cat)}
+                      </span>
+                      <span className="mono-num text-[11px] text-[var(--ink-subtle)]">
+                        {cat}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label
+                          htmlFor={`fx-margin-${cat}`}
+                          className="field-label text-[11px]"
+                        >
+                          {t("fxCatMarginLabel")}
+                        </label>
+                        <input
+                          id={`fx-margin-${cat}`}
+                          type="number"
+                          min={0}
+                          max={85}
+                          step="1"
+                          value={fx.category_margins[cat] ?? 20}
+                          onChange={(e) =>
+                            setFx({
+                              ...fx,
+                              category_margins: {
+                                ...fx.category_margins,
+                                [cat]: Math.min(
+                                  85,
+                                  Math.max(0, Number(e.target.value) || 0)
+                                ),
+                              },
+                            })
+                          }
+                          className="field-input mono-num py-1.5 text-sm font-semibold text-[var(--accent-emerald-text)]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`fx-weight-${cat}`}
+                          className="field-label text-[11px]"
+                        >
+                          {t("fxCatWeightLabel")}
+                        </label>
+                        <input
+                          id={`fx-weight-${cat}`}
+                          type="number"
+                          min={1}
+                          max={100000}
+                          step="50"
+                          value={fx.category_default_weights_g[cat] ?? 500}
+                          onChange={(e) =>
+                            setFx({
+                              ...fx,
+                              category_default_weights_g: {
+                                ...fx.category_default_weights_g,
+                                [cat]: Math.max(
+                                  1,
+                                  Math.round(Number(e.target.value) || 1)
+                                ),
+                              },
+                            })
+                          }
+                          className="field-input mono-num py-1.5 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
