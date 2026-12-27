@@ -277,19 +277,55 @@ export async function fetchNewsFromSources(options?: {
   };
 }
 
+export interface ExtractedSourceArticle {
+  og_image_url: string | null;
+  meta_description: string | null;
+  paragraphs: string[];
+  full_excerpt: string | null;
+}
+
+function extractMetaContent(html: string, keys: string[]): string | null {
+  for (const key of keys) {
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m =
+      html.match(
+        new RegExp(
+          `<meta\\b[^>]*(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']+)["'][^>]*>`,
+          "i"
+        )
+      ) ??
+      html.match(
+        new RegExp(
+          `<meta\\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["']${escaped}["'][^>]*>`,
+          "i"
+        )
+      );
+    if (m?.[1]?.trim()) {
+      return decodeHtmlEntities(m[1].trim());
+    }
+  }
+  return null;
+}
+
 /**
- * Best-effort SSRF-guarded plain-text excerpt fetch for grounding Gemini drafts.
- * Never bypasses paywalls or anti-bot walls; falls back cleanly to null on error.
+ * Best-effort SSRF-guarded extraction of og:image, meta description, and clean
+ * readable paragraphs from the public source article page (never bypasses paywalls).
  */
-export async function fetchSafePlainTextExcerpt(
+export async function fetchSafeArticleDetails(
   rawUrl: string,
-  maxChars = 4000,
+  maxChars = 5000,
   fetchImpl: typeof fetch = fetch
-): Promise<string | null> {
+): Promise<ExtractedSourceArticle> {
+  const empty: ExtractedSourceArticle = {
+    og_image_url: null,
+    meta_description: null,
+    paragraphs: [],
+    full_excerpt: null,
+  };
   try {
     assertSafeExternalUrl(rawUrl);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8_000);
+    const timer = setTimeout(() => controller.abort(), 9_000);
     try {
       const res = await fetchImpl(rawUrl, {
         headers: {
@@ -299,19 +335,82 @@ export async function fetchSafePlainTextExcerpt(
         signal: controller.signal,
         redirect: "follow",
       });
-      if (!res.ok) return null;
+      if (!res.ok) return empty;
       const contentType = res.headers.get("content-type") ?? "";
-      if (!contentType.includes("text/")) return null;
-      const html = (await res.text()).slice(0, 400_000);
-      const articleMatch =
-        html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ??
-        html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-      const bodyText = stripHtmlTags(articleMatch?.[1] ?? html);
-      return bodyText.length >= 120 ? bodyText.slice(0, maxChars) : null;
+      if (!contentType.includes("text/")) return empty;
+
+      const html = (await res.text()).slice(0, 500_000);
+
+      let ogImg = extractMetaContent(html, [
+        "og:image",
+        "og:image:secure_url",
+        "twitter:image",
+        "twitter:image:src",
+      ]);
+      if (ogImg) {
+        try {
+          ogImg = new URL(ogImg, rawUrl).toString();
+          assertSafeExternalUrl(ogImg);
+        } catch {
+          ogImg = null;
+        }
+      }
+
+      const metaDesc = extractMetaContent(html, [
+        "og:description",
+        "description",
+        "twitter:description",
+      ]);
+
+      const container =
+        html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] ??
+        html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ??
+        html;
+
+      const paragraphs: string[] = [];
+      const pRegex = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+      let match: RegExpExecArray | null;
+      let totalChars = 0;
+
+      while ((match = pRegex.exec(container)) !== null && totalChars < maxChars) {
+        const text = stripHtmlTags(match[1]);
+        if (text.length < 45) continue;
+        if (
+          /^(subscribe|sign up|cookie|privacy policy|read more|advertisement|share this)/i.test(
+            text
+          )
+        ) {
+          continue;
+        }
+        paragraphs.push(text);
+        totalChars += text.length;
+        if (paragraphs.length >= 12) break;
+      }
+
+      const fullExcerpt =
+        paragraphs.length > 0
+          ? paragraphs.join("\n\n").slice(0, maxChars)
+          : stripHtmlTags(container).slice(0, maxChars) || null;
+
+      return {
+        og_image_url: ogImg,
+        meta_description: metaDesc ? metaDesc.slice(0, 320) : null,
+        paragraphs,
+        full_excerpt: fullExcerpt && fullExcerpt.length >= 100 ? fullExcerpt : null,
+      };
     } finally {
       clearTimeout(timer);
     }
   } catch {
-    return null;
+    return empty;
   }
+}
+
+export async function fetchSafePlainTextExcerpt(
+  rawUrl: string,
+  maxChars = 4000,
+  fetchImpl: typeof fetch = fetch
+): Promise<string | null> {
+  const details = await fetchSafeArticleDetails(rawUrl, maxChars, fetchImpl);
+  return details.full_excerpt;
 }
