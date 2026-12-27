@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Check, BookOpen } from "lucide-react";
 import { getPublishedProducts } from "../../_lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
-import { CATEGORY_VISUAL_IMAGES } from "@/components/ProductVisual";
+import { CATEGORY_VISUAL_IMAGES } from "@/lib/category-visuals";
 import { Link } from "@/components/navigation";
 import { PRODUCT_CATEGORIES } from "@/components/types";
 import { getSiteUrl } from "@/lib/env";

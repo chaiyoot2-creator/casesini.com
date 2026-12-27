@@ -21,7 +21,8 @@ import {
 import { getPublishedProducts } from "./_lib/catalog";
 import { Link } from "@/components/navigation";
 import { ProductCard } from "@/components/ProductCard";
-import { CATEGORY_VISUAL_IMAGES, ProductVisual } from "@/components/ProductVisual";
+import { ProductVisual } from "@/components/ProductVisual";
+import { CATEGORY_VISUAL_IMAGES, HERO_SHOWCASE_IMAGE } from "@/lib/category-visuals";
 import { CUSTOMER_WORKFLOW_STAGES, PRODUCT_CATEGORIES } from "@/components/types";
 import { formatMoney } from "@/lib/pricing";
 import { getSiteUrl } from "@/lib/env";
@@ -87,8 +88,8 @@ export default async function HomePage({
       {/* 1. Bento Hero */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Primary Flagship Tile */}
-        <div className="surface-card tech-grid-bg tech-radial-bg relative overflow-hidden rounded-2xl p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between gap-6">
-          <div className="space-y-4">
+        <div className="surface-card tech-grid-bg tech-radial-bg relative overflow-hidden rounded-2xl p-6 sm:p-7 lg:col-span-7 flex flex-col justify-between gap-5">
+          <div className="space-y-3.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge-preorder">
                 <Clock className="h-3.5 w-3.5" />
@@ -99,11 +100,11 @@ export default async function HomePage({
               </span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold leading-[1.24] text-balance text-[var(--ink-primary)]">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-bold leading-[1.22] text-balance text-[var(--ink-primary)]">
               {t("heroTitle")}
             </h1>
 
-            <p className="thai-copy max-w-xl text-sm sm:text-base text-[var(--ink-muted)]">
+            <p className="thai-copy max-w-2xl text-sm sm:text-[15px] leading-relaxed text-[var(--ink-muted)]">
               {t("heroSubtitle")}
             </p>
           </div>
@@ -111,7 +112,7 @@ export default async function HomePage({
           {flagship && flagshipContent && flagshipVariant ? (
             <div className="surface-elevated overflow-hidden rounded-xl border border-[var(--border-strong)]">
               <div className="grid grid-cols-1 sm:grid-cols-12 items-center">
-                <div className="h-44 sm:h-40 sm:col-span-5 border-b sm:border-b-0 sm:border-r border-[var(--border-hairline)]">
+                <div className="h-48 sm:h-44 sm:col-span-5 border-b sm:border-b-0 sm:border-r border-[var(--border-hairline)]">
                   <ProductVisual
                     src={flagship.images[0] ?? flagshipVariant.hosted_image_url}
                     alt={flagshipContent.title}
@@ -121,7 +122,7 @@ export default async function HomePage({
                     priority
                   />
                 </div>
-                <div className="p-4 sm:col-span-7 space-y-2">
+                <div className="p-4 sm:col-span-7 space-y-2.5">
                   <div className="line-clamp-1 text-sm font-semibold text-[var(--ink-primary)]">
                     {flagshipContent.title}
                   </div>
@@ -150,11 +151,44 @@ export default async function HomePage({
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-3">
-              <Link href="/products" className="btn-primary">
-                <span>{t("heroCtaSecondary")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link href="/products" className="btn-primary">
+                  <span>{t("heroCtaSecondary")}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link href="/guides" className="btn-secondary">
+                  <span>{t("guidesViewAll")}</span>
+                </Link>
+              </div>
+
+              <div className="group relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] aspect-[16/9]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={HERO_SHOWCASE_IMAGE}
+                  alt={t("heroTitle")}
+                  loading="eager"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-1.5 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-3 pt-8">
+                  {(
+                    [
+                      "50 TOPS NPU",
+                      "128GB UNIFIED",
+                      "OCuLink 64Gbps",
+                      "600D ARAMID",
+                    ] as const
+                  ).map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-badge-overlay)] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[var(--ink-primary)] backdrop-blur-xs"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>
