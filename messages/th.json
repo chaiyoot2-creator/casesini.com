@@ -11,6 +11,7 @@
     "guidesDescription": "คู่มือเลือกซื้อ Mini PC, Local AI 128GB, Jetson Edge AI และ OCuLink eGPU พร้อมตารางเทียบสเปกจริงจากแค็ตตาล็อก CASESINI"
   },
   "nav": {
+    "categories": "หมวดหมู่สินค้า",
     "allProducts": "สินค้าทั้งหมด",
     "miniPc": "Mini PC",
     "edgeAi": "Edge AI",

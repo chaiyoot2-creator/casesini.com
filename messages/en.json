@@ -11,6 +11,7 @@
     "guidesDescription": "Practical buying guides comparing Local AI Mini PCs, 128GB unified memory boxes, Jetson Edge AI kits, and OCuLink eGPU docks with live CASESINI pricing."
   },
   "nav": {
+    "categories": "Categories",
     "allProducts": "All Products",
     "miniPc": "Mini PC",
     "edgeAi": "Edge AI",
