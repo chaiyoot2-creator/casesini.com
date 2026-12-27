@@ -20,9 +20,16 @@ Pipeline connection:
 ---
 
 ## Hard Safety & Privacy Guardrails (Never Violate)
-1. **Zero Anti-Bot / CAPTCHA Bypass:** Never solve, automate, click through, or bypass CAPTCHAs, sliders, `punish`, or `FAIL_SYS_USER_VALIDATE` on Taobao, Tmall, 1688, Alibaba, or AliExpress. If any platform prompts for login, QR scan, or human verification, **STOP immediately**, keep the browser tab open, and ask the user in Thai:
-   > *"หน้าค้นหา [ชื่อแพลตฟอร์ม] ขอให้สแกน QR / ยืนยันตัวตนด้วยตนเอง กรุณายืนยันในหน้าเบราว์เซอร์ที่เปิดอยู่ เมื่อเห็นผลการค้นหาแล้วพิมพ์ **`สแกนแล้ว`** เพื่อทำงานต่อในแท็บเดิมครับ"*
-   Resume inside the exact same authenticated browser tab once confirmed.
+1. **Zero Anti-Bot / CAPTCHA Bypass & Real-Chrome Handoff:**
+   - Never solve, automate, click through, or bypass CAPTCHAs, sliders (`slide to verify`), `punish`, or `FAIL_SYS_USER_VALIDATE` on Taobao, Tmall, 1688, Alibaba, or AliExpress.
+   - **Real Chrome Handoff Rule (Mandatory when built-in browser hits Slider / QR Login):**
+     - Built-in webview browsers often fail Alibaba / Taobao / 1688 `slide to verify` checks.
+     - Whenever ANY platform triggers `slide to verify`, CAPTCHA, or QR login that cannot be completed cleanly in the built-in browser:
+       1. **STOP immediately** on the built-in browser for that platform.
+       2. **Send & open the exact search URL(s) directly in the user's real Google Chrome** (`Start-Process "chrome.exe" "<url>"` on Windows, or `open -a "Google Chrome" "<url>"` on macOS) AND display clickable links in chat for all requested sort modes (Best Sellers, Lowest Price, Newest).
+       3. Tell the user in Thai:
+          > *"เว็บ [ชื่อแพลตฟอร์ม] ติดหน้ายืนยันตัวตน (Slide to verify / QR Login) ซึ่งเบราว์เซอร์ในตัวไม่สามารถลากผ่านได้ ผมส่งและเปิดลิงก์ค้นหาไปที่ **Google Chrome** ให้แล้วครับ กรุณายืนยันตัวตน/เลือกดูใน Chrome แล้วส่งลิงก์สินค้าที่ถูกใจกลับมาเพื่อรัน `/tabao listing <URL>` ต่อได้เลย (หรือเชื่อมต่อ Chrome DevTools เพื่อให้ AI อ่านหน้า Chrome ที่ยืนยันแล้วต่อได้)"*
+       4. Continue scoring/reporting any other platforms that loaded cleanly without blocking.
 2. **Zero Fabricated Listings:** Every product title, CNY/USD price, MOQ, sales count, store name, trust badge, product URL, and shop URL MUST come strictly from verified live responses. Display `—` for any unavailable field.
 3. **Internal Sourcing Only:** Marketplace URLs, shop links, MOQs, and CNY/USD source prices are strictly for owner sourcing decisions and backend linking — NEVER expose them on public storefront pages, `/llms.txt`, `/feed/products.xml`, or customer messages.
 
