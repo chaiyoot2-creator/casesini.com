@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
+import dnsCallback from "node:dns";
 import fs from "node:fs/promises";
+import http from "node:http";
+import https from "node:https";
 import net from "node:net";
 import path from "node:path";
 import { getUploadDir } from "@/lib/env";
@@ -376,49 +379,115 @@ async function writeVerifiedImage(
   };
 }
 
-async function readResponseWithLimit(response: Response, maxBytes: number): Promise<Buffer> {
-  const declaredLen = response.headers.get("content-length");
-  if (declaredLen) {
-    const parsedLen = Number.parseInt(declaredLen, 10);
-    if (Number.isFinite(parsedLen) && parsedLen > maxBytes) {
-      throw new Error(`Remote image exceeds maximum allowed size of ${maxBytes} bytes (10MB)`);
-    }
-  }
-
-  if (!response.body) {
-    const arr = await response.arrayBuffer();
-    if (arr.byteLength > maxBytes) {
-      throw new Error(`Remote image exceeds maximum allowed size of ${maxBytes} bytes (10MB)`);
-    }
-    return Buffer.from(arr);
-  }
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => undefined);
-        throw new Error(`Remote image exceeds maximum allowed size of ${maxBytes} bytes (10MB)`);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  return Buffer.concat(chunks.map((c) => Buffer.from(c)));
+interface SafeHttpResult {
+  status: number;
+  location?: string;
+  contentType?: string;
+  buffer?: Buffer;
 }
 
 /**
- * Fetches a remote image safely (SSRF-guarded, 15s timeout, max 10MB, magic-byte MIME verified)
- * and persists it under `<UPLOAD_DIR>/products/`.
+ * Performs a single HTTP/HTTPS GET request with a custom DNS lookup hook that
+ * validates every resolved IP at socket-connect time, preventing DNS rebinding TOCTOU.
+ */
+function safeHttpGetOnce(
+  url: URL,
+  headers: Record<string, string>,
+  timeoutMs: number
+): Promise<SafeHttpResult> {
+  return new Promise((resolve, reject) => {
+    const mod = url.protocol === "https:" ? https : http;
+    let settled = false;
+    const finish = (err: Error | null, res?: SafeHttpResult) => {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve(res!);
+    };
+
+    const req = mod.request(
+      url,
+      {
+        method: "GET",
+        headers,
+        timeout: timeoutMs,
+        lookup: (hostname, options, cb) => {
+          dnsCallback.lookup(hostname, options, (err, address, family) => {
+            if (err) {
+              cb(err, address, family);
+              return;
+            }
+            if (Array.isArray(address)) {
+              for (const rec of address) {
+                if (isBlockedIp(rec.address)) {
+                  cb(new Error(`Blocked SSRF target IP resolved for ${hostname}`), address, family);
+                  return;
+                }
+              }
+            } else if (typeof address === "string" && isBlockedIp(address)) {
+              cb(new Error(`Blocked SSRF target IP resolved for ${hostname}`), address, family);
+              return;
+            }
+            cb(null, address, family);
+          });
+        },
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const location = typeof res.headers.location === "string" ? res.headers.location : undefined;
+        const rawCt = res.headers["content-type"];
+        const contentType = Array.isArray(rawCt) ? rawCt[0] : rawCt;
+
+        if (status >= 300 && status < 400 && location) {
+          res.resume();
+          finish(null, { status, location, contentType });
+          return;
+        }
+
+        if (status < 200 || status >= 300) {
+          res.resume();
+          finish(null, { status, contentType });
+          return;
+        }
+
+        const headerMime = contentType?.split(";")[0]?.trim().toLowerCase();
+        const limit = headerMime?.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_MEDIA_BYTES;
+        const contentLength = Number(res.headers["content-length"]);
+        if (Number.isFinite(contentLength) && contentLength > limit) {
+          res.destroy();
+          finish(new Error(`Remote image exceeds maximum allowed size of ${limit} bytes`));
+          return;
+        }
+
+        const chunks: Buffer[] = [];
+        let total = 0;
+        res.on("data", (chunk: Buffer) => {
+          total += chunk.byteLength;
+          if (total > limit) {
+            res.destroy();
+            finish(new Error(`Remote image exceeds maximum allowed size of ${limit} bytes`));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", () => {
+          finish(null, { status, contentType, buffer: Buffer.concat(chunks) });
+        });
+        res.on("error", (err) => finish(err));
+      }
+    );
+
+    req.on("timeout", () => {
+      req.destroy(new Error(`Timed out after ${timeoutMs / 1000}s fetching remote image`));
+    });
+    req.on("error", (err) => finish(err));
+    req.end();
+  });
+}
+
+/**
+ * Fetches a remote image safely (SSRF-guarded with socket-level DNS validation,
+ * 15s timeout, max 10MB/25MB, magic-byte MIME verified) and persists it under `<UPLOAD_DIR>/products/`.
  */
 export async function saveMediaFromUrl(
   url: string,
@@ -426,70 +495,47 @@ export async function saveMediaFromUrl(
 ): Promise<SavedMediaResult> {
   let currentUrl = await assertSafeRemoteUrl(url);
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  let result: SafeHttpResult | null = null;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    result = await safeHttpGetOnce(
+      currentUrl,
+      buildFetchHeaders(currentUrl),
+      FETCH_TIMEOUT_MS
+    );
 
-  try {
-    let response: Response | null = null;
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      response = await fetch(currentUrl.toString(), {
-        method: "GET",
-        headers: buildFetchHeaders(currentUrl),
-        redirect: "manual",
-        signal: controller.signal,
-      });
-
-      if (
-        response.status >= 300 &&
-        response.status < 400 &&
-        response.headers.get("location")
-      ) {
-        if (hop === MAX_REDIRECTS) {
-          throw new Error("Too many redirects while fetching remote image");
-        }
-        const nextHref = new URL(
-          response.headers.get("location")!,
-          currentUrl
-        ).toString();
-        currentUrl = await assertSafeRemoteUrl(nextHref);
-        continue;
+    if (result.status >= 300 && result.status < 400 && result.location) {
+      if (hop === MAX_REDIRECTS) {
+        throw new Error("Too many redirects while fetching remote image");
       }
-      break;
+      const nextHref = new URL(result.location, currentUrl).toString();
+      currentUrl = await assertSafeRemoteUrl(nextHref);
+      continue;
     }
-
-    if (!response) {
-      throw new Error("Failed to fetch remote image");
-    }
-
-    if (!response.ok) {
-      throw new Error(`Remote server returned HTTP ${response.status} while fetching image`);
-    }
-
-    const headerMime = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-    const isDeclaredVideo = Boolean(headerMime?.startsWith("video/"));
-    const limit = isDeclaredVideo ? MAX_VIDEO_BYTES : MAX_MEDIA_BYTES;
-    const buffer = await readResponseWithLimit(response, limit);
-    const detectedMime = detectMediaMimeFromMagicBytes(buffer);
-
-    if (!detectedMime) {
-      throw new Error(
-        `Unsupported or unrecognized media format (Content-Type: ${headerMime ?? "unknown"}). Allowed: jpeg, png, webp, avif, mp4, webm`
-      );
-    }
-
-    if (headerMime && headerMime !== "application/octet-stream" && !isAllowedMediaMime(headerMime)) {
-      throw new Error(`Disallowed Content-Type header: ${headerMime}`);
-    }
-
-    return await writeVerifiedImage(buffer, detectedMime, prefix);
-  } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new Error(`Timed out after ${FETCH_TIMEOUT_MS / 1000}s fetching remote image`);
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeout);
+    break;
   }
+
+  if (!result) {
+    throw new Error("Failed to fetch remote image");
+  }
+
+  if (result.status < 200 || result.status >= 300 || !result.buffer) {
+    throw new Error(`Remote server returned HTTP ${result.status} while fetching image`);
+  }
+
+  const headerMime = result.contentType?.split(";")[0]?.trim().toLowerCase();
+  const detectedMime = detectMediaMimeFromMagicBytes(result.buffer);
+
+  if (!detectedMime) {
+    throw new Error(
+      `Unsupported or unrecognized media format (Content-Type: ${headerMime ?? "unknown"}). Allowed: jpeg, png, webp, avif, mp4, webm`
+    );
+  }
+
+  if (headerMime && headerMime !== "application/octet-stream" && !isAllowedMediaMime(headerMime)) {
+    throw new Error(`Disallowed Content-Type header: ${headerMime}`);
+  }
+
+  return await writeVerifiedImage(result.buffer, detectedMime, prefix);
 }
 
 /**

@@ -4,6 +4,7 @@ import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { toNumeric } from "@/lib/pricing";
 import { buildLineBindUrl } from "@/lib/notifications/templates";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,22 @@ export async function GET(request: Request) {
     return NextResponse.json(
       { error: "Both orderNumber and contact (email or last 4 digits of phone) are required." },
       { status: 400 }
+    );
+  }
+
+  const ip = getClientIp(request);
+  const rl = checkRateLimit({
+    key: `order-track:${ip}:${orderNumber.toUpperCase()}`,
+    limit: 15,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many tracking attempts. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
     );
   }
 

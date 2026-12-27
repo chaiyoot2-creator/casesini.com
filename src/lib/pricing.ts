@@ -187,10 +187,11 @@ export function calculateVariantPricing(
     : roundPriceUsd(Math.ceil(price_thb / rules.usd_to_thb));
 
   const netRevenueThb = price_thb * (1 - gatewayPct / 100);
-  const est_margin_pct =
+  const rawMarginPct =
     price_thb > 0
       ? Math.round(((netRevenueThb - landed_cost_thb) / price_thb) * 1000) / 10
       : 0;
+  const est_margin_pct = Math.max(-999.9, Math.min(999.9, rawMarginPct));
 
   return {
     base_cost_thb: round2(base_cost_thb),

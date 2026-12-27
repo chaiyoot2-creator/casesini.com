@@ -147,12 +147,12 @@ describe("6-stage workflow, private hand-carry fields & Email/LINE OA notificati
     expect(batchData.batch.carrier_person).toBe("SECRET_COURIER_SOMSAK");
 
     // 3. Reject unsigned/bad LINE webhook (401)
-    const bindPayload = JSON.stringify({
+    const unverifiedBindPayload = JSON.stringify({
       events: [
         {
           type: "message",
-          replyToken: "reply-tok-123",
-          source: { type: "user", userId: "U_LINE_BUYER_999" },
+          replyToken: "reply-tok-unverified",
+          source: { type: "user", userId: "U_ATTACKER_000" },
           message: { type: "text", text: `BIND ${orderNumber}` },
         },
       ],
@@ -164,12 +164,42 @@ describe("6-stage workflow, private hand-carry fields & Email/LINE OA notificati
           "content-type": "application/json",
           "x-line-signature": "invalid-sig",
         },
-        body: bindPayload,
+        body: unverifiedBindPayload,
       })
     );
     expect(badLineRes.status).toBe(401);
 
-    // 4. Valid signed LINE webhook binds order to U_LINE_BUYER_999
+    // 3b. Signed LINE webhook WITHOUT phone last-4 or HMAC bind token MUST NOT hijack line_user_id
+    const unverifiedOkSigRes = await lineWebhookPOST(
+      new Request("https://casesini.skillhall.art/api/webhooks/line", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-line-signature": signLineBody(unverifiedBindPayload, "test-line-secret-xyz"),
+        },
+        body: unverifiedBindPayload,
+      })
+    );
+    expect(unverifiedOkSigRes.status).toBe(200);
+    const dbCheck = await ensureDbReady();
+    const [orderAfterHijackAttempt] = await dbCheck
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, orderId))
+      .limit(1);
+    expect(orderAfterHijackAttempt?.line_user_id).toBeNull();
+
+    // 4. Valid signed LINE webhook with last-4 phone proof (9988) binds order to U_LINE_BUYER_999
+    const bindPayload = JSON.stringify({
+      events: [
+        {
+          type: "message",
+          replyToken: "reply-tok-123",
+          source: { type: "user", userId: "U_LINE_BUYER_999" },
+          message: { type: "text", text: `BIND ${orderNumber} 9988` },
+        },
+      ],
+    });
     const okLineRes = await lineWebhookPOST(
       new Request("https://casesini.skillhall.art/api/webhooks/line", {
         method: "POST",

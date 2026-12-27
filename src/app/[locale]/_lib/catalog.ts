@@ -55,7 +55,6 @@ function mapPublicProduct(
     id: p.id,
     slug: p.slug,
     category: p.category,
-    source_platform: p.source_platform,
     eta_min_days: p.eta_min_days,
     eta_max_days: p.eta_max_days,
     th_content: p.th_content,

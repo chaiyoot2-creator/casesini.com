@@ -146,6 +146,7 @@ export async function GET(request: Request) {
       b.eta_arrival_th &&
         b.stage !== "arrived_th" &&
         b.stage !== "shipped" &&
+        b.stage !== "delivered" &&
         b.eta_arrival_th < todayStr
     );
 

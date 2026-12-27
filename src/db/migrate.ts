@@ -206,4 +206,7 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_order_items_procurement_status ON order_items(procurement_status);`,
   `CREATE INDEX IF NOT EXISTS idx_notification_logs_order_id ON notification_logs(order_id);`,
   `CREATE INDEX IF NOT EXISTS idx_orders_line_user_id ON orders(line_user_id);`,
+  `CREATE INDEX IF NOT EXISTS idx_orders_gateway_txn_id ON orders(gateway_transaction_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_fx_rules_single_active ON fx_rules(is_active) WHERE is_active = true;`,
+  `ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1;`,
 ];

@@ -989,7 +989,7 @@ export function AdminClient() {
                   type="checkbox"
                   checked={respectOverrides}
                   onChange={(e) => setRespectOverrides(e.target.checked)}
-                  className="h-4 w-4 accent-[#F59E0B]"
+                  className="h-4 w-4 accent-[var(--accent-amber)]"
                 />
                 <span>{t("fxRespectOverrides")}</span>
               </label>
@@ -1573,11 +1573,26 @@ export function AdminClient() {
                 onChange={(e) => setNextStage(e.target.value as PreorderStage)}
                 className="field-input mono-num"
               >
-                {PREORDER_STAGES.map((stage) => (
-                  <option key={stage} value={stage}>
-                    {stage} — {tStages(`${stage}.label`)}
-                  </option>
-                ))}
+                {(() => {
+                  const normalizedCurrent =
+                    advancingOrder.fulfillment_stage === "in_transit"
+                      ? "china_warehouse"
+                      : advancingOrder.fulfillment_stage;
+                  const currentIdx = PREORDER_STAGES.indexOf(
+                    normalizedCurrent as PreorderStage
+                  );
+                  const forwardStages =
+                    currentIdx >= 0
+                      ? PREORDER_STAGES.slice(currentIdx + 1)
+                      : PREORDER_STAGES;
+                  const list =
+                    forwardStages.length > 0 ? forwardStages : PREORDER_STAGES;
+                  return list.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {stage} — {tStages(`${stage}.label`)}
+                    </option>
+                  ));
+                })()}
               </select>
             </div>
 

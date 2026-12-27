@@ -7,8 +7,9 @@ import {
   buildAdminCookieHeader,
   createAdminSessionToken,
   getAdminSessionSecret,
-  verifyPassword,
+  verifyPasswordAsync,
 } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,22 @@ export async function POST(request: Request) {
   }
 
   const email = parsed.data.email.toLowerCase();
+  const ip = getClientIp(request);
+  const rl = checkRateLimit({
+    key: `admin-login:${ip}:${email}`,
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many login attempts. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    );
+  }
+
   const db = await ensureDbReady();
 
   const [admin] = await db
@@ -49,7 +66,11 @@ export async function POST(request: Request) {
     .where(eq(schema.adminUsers.email, email))
     .limit(1);
 
-  if (!admin || !admin.is_active || !verifyPassword(parsed.data.password, admin.password_hash)) {
+  if (
+    !admin ||
+    !admin.is_active ||
+    !(await verifyPasswordAsync(parsed.data.password, admin.password_hash))
+  ) {
     return NextResponse.json(
       { error: "Invalid email or password" },
       { status: 401 }
@@ -67,6 +88,7 @@ export async function POST(request: Request) {
     email: admin.email,
     name: admin.name,
     role: admin.role,
+    ver: admin.token_version,
   });
 
   const response = NextResponse.json({

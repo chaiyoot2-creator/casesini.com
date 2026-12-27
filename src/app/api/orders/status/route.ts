@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Lightweight status polling endpoint for PromptPay QR modal auto-refresh.
- * Verifies `ref` matches `payment_ref` or `orderNumber`.
+ * Strictly verifies `ref` matches `payment_ref`.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -38,9 +38,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  const refMatches =
-    safeTokenEqual(ref, order.payment_ref) ||
-    safeTokenEqual(ref, order.order_number);
+  const refMatches = safeTokenEqual(ref, order.payment_ref);
 
   if (!refMatches) {
     return NextResponse.json(

@@ -85,7 +85,34 @@ export async function POST(request: Request) {
       });
     }
 
-    const capture = await capturePayPalOrder(paypal_order_id);
+    let capture: Awaited<ReturnType<typeof capturePayPalOrder>>;
+    try {
+      capture = await capturePayPalOrder(paypal_order_id);
+    } catch (err) {
+      if (err instanceof Error && err.name === "PayPalOrderAlreadyCapturedError") {
+        const [reloaded] = await db
+          .select()
+          .from(schema.orders)
+          .where(eq(schema.orders.id, order.id))
+          .limit(1);
+        if (reloaded && reloaded.payment_status === "paid") {
+          return NextResponse.json({
+            ok: true,
+            already_paid: true,
+            order: {
+              id: reloaded.id,
+              order_number: reloaded.order_number,
+              payment_status: reloaded.payment_status,
+              fulfillment_stage: reloaded.fulfillment_stage,
+              currency: reloaded.currency,
+              total_amount: reloaded.total_amount,
+              gateway_transaction_id: reloaded.gateway_transaction_id,
+            },
+          });
+        }
+      }
+      throw err;
+    }
     if (capture.status.toUpperCase() !== "COMPLETED") {
       return NextResponse.json(
         {

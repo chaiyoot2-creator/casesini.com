@@ -334,7 +334,7 @@
     "loginTitle": "เข้าสู่ระบบผู้ดูแล",
     "loginDesc": "เข้าสู่ระบบด้วยอีเมลและรหัสผ่านแอดมิน (session แบบ signed httpOnly cookie และเข้ารหัส scrypt)",
     "emailLabel": "อีเมลผู้ดูแล",
-    "emailPlaceholder": "admin@casesini.skillhall.art",
+    "emailPlaceholder": "admin@casesini.com",
     "passwordLabel": "รหัสผ่าน",
     "passwordPlaceholder": "กรอกรหัสผ่าน...",
     "showPassword": "แสดงรหัสผ่าน",

@@ -106,11 +106,20 @@ export async function POST(request: Request) {
       .set({ verified: false, processed: false })
       .where(eq(schema.paymentWebhookLogs.id, logId));
 
-    return NextResponse.json({
-      ok: false,
-      verified: false,
-      reason: verification.reason ?? "s2s_verification_failed",
-    });
+    const reason = verification.reason ?? "s2s_verification_failed";
+    const isTransient =
+      reason === "gateway_network_error" ||
+      reason === "gateway_http_429" ||
+      /^gateway_http_5\d\d$/.test(reason);
+
+    return NextResponse.json(
+      {
+        ok: false,
+        verified: false,
+        reason,
+      },
+      { status: isTransient ? 503 : 200 }
+    );
   }
 
   const settlement = await settlePaidOrder({

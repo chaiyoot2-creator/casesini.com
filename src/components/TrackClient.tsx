@@ -47,7 +47,9 @@ export function TrackClient({
 
   const [orderNumber, setOrderNumber] = useState(initialOrderNumber);
   const [contact, setContact] = useState(initialContact);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(
+    Boolean(initialOrderNumber.trim() && initialContact.trim())
+  );
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TrackResult | null>(null);
 
@@ -104,6 +106,9 @@ export function TrackClient({
         if (!active) return;
         setResult(null);
         setError(t("errorGeneric"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
     return () => {

@@ -15,7 +15,7 @@ export async function sendResendEmail(params: {
 }): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from =
-    process.env.EMAIL_FROM?.trim() || "CASESINI <orders@casesini.skillhall.art>";
+    process.env.EMAIL_FROM?.trim() || "CASESINI <orders@casesini.com>";
 
   if (!apiKey) {
     return {
@@ -37,6 +37,7 @@ export async function sendResendEmail(params: {
         subject: params.subject,
         html: params.html,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {

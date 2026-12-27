@@ -94,7 +94,7 @@ docker compose up -d --build
 docker compose ps
 
 # ทดสอบ Health ผ่าน loopback
-curl -i http://127.0.0.1:3100/api/health
+curl -i http://127.0.0.1:3150/api/health
 ```
 
 > หมายเหตุ: หากเปลี่ยนค่า `NEXT_PUBLIC_*` ใน `.env` ภายหลัง ให้รัน `docker compose up -d --build casesini-web` เพื่อให้ Next.js ฝังค่าใหม่ตอน build

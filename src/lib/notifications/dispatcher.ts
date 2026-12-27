@@ -1,10 +1,12 @@
 import { eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
+import { getSiteUrl } from "@/lib/env";
 import { generateId } from "@/lib/payments/config";
 import { sendResendEmail } from "./email";
 import { pushLineFlexMessage } from "./line";
 import {
+  escapeHtml,
   renderStageEmail,
   renderStageLineFlex,
   type NotificationOrderSnapshot,
@@ -204,7 +206,7 @@ export async function notifyAdminNewPaidOrder(orderId: string): Promise<void> {
       null;
     const adminLineId = process.env.ADMIN_LINE_USER_ID?.trim() || null;
     const now = new Date();
-    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://casesini.skillhall.art").replace(/\/+$/, "");
+    const siteBase = getSiteUrl();
 
     const subject = `[ADMIN BUY LINK] ออเดอร์ใหม่ ${order.order_number} (${items.length} รายการ)`;
     const textLines = items.map((it, i) => {
@@ -214,27 +216,34 @@ export async function notifyAdminNewPaidOrder(orderId: string): Promise<void> {
     });
     const preview = textLines.join("\n").slice(0, 600);
 
+    const safeHref = (url: string | null | undefined): string | null => {
+      if (!url) return null;
+      const trimmed = url.trim();
+      return /^https?:\/\//i.test(trimmed) ? escapeHtml(trimmed) : null;
+    };
+
     const htmlRows = items
-      .map(
-        (it) => `<tr>
+      .map((it) => {
+        const buyHref = safeHref(it.source_url);
+        return `<tr>
           <td style="padding:8px;border-bottom:1px solid #E2E7EF;font-size:13px;">
-            <strong>${it.title_snapshot}</strong><br/>
-            <span style="font-family:monospace;color:#475569;">${it.sku} • ${it.supplier_sku_id || "-"}</span><br/>
-            <span>${it.source_variant_name || ""}</span>
+            <strong>${escapeHtml(it.title_snapshot)}</strong><br/>
+            <span style="font-family:monospace;color:#475569;">${escapeHtml(it.sku)} • ${escapeHtml(it.supplier_sku_id || "-")}</span><br/>
+            <span>${escapeHtml(it.source_variant_name || "")}</span>
           </td>
           <td style="padding:8px;border-bottom:1px solid #E2E7EF;font-family:monospace;text-align:center;">×${it.qty}</td>
           <td style="padding:8px;border-bottom:1px solid #E2E7EF;font-size:12px;">
-            ${it.source_url ? `<a href="${it.source_url}" style="color:#0E7490;font-weight:700;">เปิดลิงก์สั่งซื้อ →</a>` : "—"}
+            ${buyHref ? `<a href="${buyHref}" style="color:#0E7490;font-weight:700;">เปิดลิงก์สั่งซื้อ →</a>` : "—"}
           </td>
-        </tr>`
-      )
+        </tr>`;
+      })
       .join("");
 
     const html = `<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;padding:20px;color:#0F172A;">
-      <h2 style="margin:0 0 8px;">ออเดอร์ชำระแล้ว: ${order.order_number}</h2>
-      <p style="margin:0 0 14px;color:#475569;">ลูกค้า: ${order.customer_name} • ยอด: ${order.currency} ${order.total_amount}</p>
+      <h2 style="margin:0 0 8px;">ออเดอร์ชำระแล้ว: ${escapeHtml(order.order_number)}</h2>
+      <p style="margin:0 0 14px;color:#475569;">ลูกค้า: ${escapeHtml(order.customer_name)} • ยอด: ${escapeHtml(order.currency)} ${escapeHtml(String(order.total_amount))}</p>
       <table style="width:100%;border-collapse:collapse;border:1px solid #E2E7EF;">${htmlRows}</table>
-      <p style="margin-top:16px;"><a href="${siteBase}/th/admin?tab=procurement" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#F59E0B;color:#0B0D10;text-decoration:none;font-weight:700;">เปิดคิวจัดซื้อใน Admin →</a></p>
+      <p style="margin-top:16px;"><a href="${escapeHtml(siteBase)}/th/admin?tab=procurement" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#F59E0B;color:#0B0D10;text-decoration:none;font-weight:700;">เปิดคิวจัดซื้อใน Admin →</a></p>
     </body></html>`;
 
     if (adminEmail) {

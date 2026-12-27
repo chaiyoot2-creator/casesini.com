@@ -341,32 +341,6 @@ export async function POST(request: Request) {
       };
     }
 
-    await db.insert(schema.orders).values({
-      id: orderId,
-      order_number: orderNumber,
-      customer_name: input.customer_name,
-      customer_email: input.customer_email.toLowerCase(),
-      customer_phone: input.customer_phone,
-      shipping_address: input.shipping_address,
-      locale: input.locale,
-      currency: effectiveCurrency,
-      subtotal: subtotal.toFixed(2),
-      shipping_fee: shippingFee.toFixed(2),
-      total_amount: totalAmount.toFixed(2),
-      payment_provider: input.payment_provider,
-      payment_status: "pending",
-      payment_ref: paymentRef,
-      gateway_transaction_id: null,
-      payment_meta: paymentMeta,
-      preorder_consent_at: now,
-      batch_id: null,
-      fulfillment_stage: "awaiting_payment",
-      tracking_number: null,
-      carrier: null,
-      created_at: now,
-      updated_at: now,
-    });
-
     const itemRows = resolvedItems.map((item) => ({
       id: generateId("oi"),
       order_id: orderId,
@@ -384,15 +358,43 @@ export async function POST(request: Request) {
       source_currency_snapshot: item.variant.source_currency,
     }));
 
-    await db.insert(schema.orderItems).values(itemRows);
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.orders).values({
+        id: orderId,
+        order_number: orderNumber,
+        customer_name: input.customer_name,
+        customer_email: input.customer_email.toLowerCase(),
+        customer_phone: input.customer_phone,
+        shipping_address: input.shipping_address,
+        locale: input.locale,
+        currency: effectiveCurrency,
+        subtotal: subtotal.toFixed(2),
+        shipping_fee: shippingFee.toFixed(2),
+        total_amount: totalAmount.toFixed(2),
+        payment_provider: input.payment_provider,
+        payment_status: "pending",
+        payment_ref: paymentRef,
+        gateway_transaction_id: null,
+        payment_meta: paymentMeta,
+        preorder_consent_at: now,
+        batch_id: null,
+        fulfillment_stage: "awaiting_payment",
+        tracking_number: null,
+        carrier: null,
+        created_at: now,
+        updated_at: now,
+      });
 
-    await db.insert(schema.orderTimelineEvents).values({
-      id: generateId("evt"),
-      order_id: orderId,
-      stage: "awaiting_payment",
-      note_th: STAGE_DEFAULT_NOTES.awaiting_payment.th,
-      note_en: STAGE_DEFAULT_NOTES.awaiting_payment.en,
-      created_at: now,
+      await tx.insert(schema.orderItems).values(itemRows);
+
+      await tx.insert(schema.orderTimelineEvents).values({
+        id: generateId("evt"),
+        order_id: orderId,
+        stage: "awaiting_payment",
+        note_th: STAGE_DEFAULT_NOTES.awaiting_payment.th,
+        note_en: STAGE_DEFAULT_NOTES.awaiting_payment.en,
+        created_at: now,
+      });
     });
 
     const etaMin = Math.min(...resolvedItems.map((i) => i.product.eta_min_days));

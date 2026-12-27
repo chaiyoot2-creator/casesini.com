@@ -294,6 +294,7 @@ export const adminUsers = pgTable("admin_users", {
   password_hash: text("password_hash").notNull(),
   role: text("role").$type<"owner" | "staff">().notNull().default("owner"),
   is_active: boolean("is_active").notNull().default(true),
+  token_version: integer("token_version").notNull().default(1),
   last_login_at: timestamp("last_login_at", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

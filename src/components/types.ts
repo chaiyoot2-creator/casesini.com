@@ -1,7 +1,6 @@
 import type {
   ProductCategory,
   ProductLocalizedContent,
-  SourcePlatform,
   StockStatus,
   TierPrice,
   PreorderStage,
@@ -35,13 +34,12 @@ export interface PublicVariant {
 
 /**
  * Strictly public-safe product DTO.
- * Never includes source_url, source_item_id, source_endpoint_used, or source_price_range.
+ * Never includes source_platform, source_url, source_item_id, source_endpoint_used, or source_price_range.
  */
 export interface PublicProduct {
   id: string;
   slug: string;
   category: ProductCategory;
-  source_platform: SourcePlatform;
   eta_min_days: number;
   eta_max_days: number;
   th_content: ProductLocalizedContent;

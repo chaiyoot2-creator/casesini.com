@@ -302,6 +302,7 @@ export async function capturePayPalOrder(
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         Accept: "application/json",
+        "PayPal-Request-Id": `cap-${paypalOrderId}`,
       },
       body: "{}",
       signal: AbortSignal.timeout(15_000),
@@ -309,6 +310,12 @@ export async function capturePayPalOrder(
   );
 
   if (!response.ok) {
+    const errBody = await response.text().catch(() => "");
+    if (response.status === 422 && errBody.includes("ORDER_ALREADY_CAPTURED")) {
+      const err = new Error("ORDER_ALREADY_CAPTURED");
+      err.name = "PayPalOrderAlreadyCapturedError";
+      throw err;
+    }
     throw new Error(`PayPal capture order failed (${response.status})`);
   }
 

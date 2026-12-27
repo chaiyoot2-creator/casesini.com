@@ -848,6 +848,7 @@ export function AdminProcurementPanel({
                               <div className="flex items-center gap-2 min-w-0">
                                 <input
                                   type="checkbox"
+                                  aria-label={`${it.order_number} ${it.sku}`}
                                   checked={selectedItemIds.includes(it.id)}
                                   onChange={() => toggleItemSelection(it.id)}
                                   className="h-3.5 w-3.5 accent-[var(--accent-amber)]"

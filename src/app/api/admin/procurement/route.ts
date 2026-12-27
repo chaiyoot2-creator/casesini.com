@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       db
         .select()
         .from(schema.preorderBatches)
-        .where(notInArray(schema.preorderBatches.stage, ["shipped"])),
+        .where(notInArray(schema.preorderBatches.stage, ["shipped", "delivered"])),
       db
         .select({ id: schema.orderItems.id })
         .from(schema.orderItems)

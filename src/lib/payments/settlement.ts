@@ -27,6 +27,7 @@ export type SettlePaidOrderResult =
       ok: false;
       reason:
         | "order_not_found"
+        | "order_already_refunded"
         | "currency_mismatch"
         | "amount_mismatch"
         | "invalid_input";
@@ -89,6 +90,10 @@ export async function settlePaidOrder(
     };
   }
 
+  if (order.payment_status === "refunded") {
+    return { ok: false, reason: "order_already_refunded" };
+  }
+
   if (order.payment_status === "paid") {
     return { ok: true, alreadyPaid: true, order };
   }
@@ -105,47 +110,64 @@ export async function settlePaidOrder(
       ? "pending_procurement"
       : order.fulfillment_stage;
 
-  // Conditional update guarantees idempotency under concurrent webhook + capture races
-  const updatedRows = await db
-    .update(schema.orders)
-    .set({
-      payment_status: "paid",
-      fulfillment_stage: nextFulfillmentStage,
-      gateway_transaction_id: input.gatewayTransactionId,
-      payment_meta: mergedMeta,
-      updated_at: now,
-    })
-    .where(
-      and(
-        eq(schema.orders.id, order.id),
-        ne(schema.orders.payment_status, "paid")
+  // Atomic transaction: conditional order update + single timeline event
+  const txResult = await db.transaction(async (tx) => {
+    const updatedRows = await tx
+      .update(schema.orders)
+      .set({
+        payment_status: "paid",
+        fulfillment_stage: nextFulfillmentStage,
+        gateway_transaction_id: input.gatewayTransactionId,
+        payment_meta: mergedMeta,
+        updated_at: now,
+      })
+      .where(
+        and(
+          eq(schema.orders.id, order.id),
+          ne(schema.orders.payment_status, "paid"),
+          ne(schema.orders.payment_status, "refunded")
+        )
       )
-    )
-    .returning();
+      .returning();
 
-  if (updatedRows.length === 0) {
-    const [reloaded] = await db
-      .select()
-      .from(schema.orders)
-      .where(eq(schema.orders.id, order.id))
-      .limit(1);
-    return { ok: true, alreadyPaid: true, order: reloaded ?? order };
+    if (updatedRows.length === 0) {
+      const [reloaded] = await tx
+        .select()
+        .from(schema.orders)
+        .where(eq(schema.orders.id, order.id))
+        .limit(1);
+      if (reloaded?.payment_status === "refunded") {
+        return { kind: "refunded" as const };
+      }
+      return { kind: "already_paid" as const, order: reloaded ?? order };
+    }
+
+    const updatedOrder = updatedRows[0];
+    const providerLabel =
+      updatedOrder.payment_provider === "paysolutions"
+        ? "PaySolutions"
+        : "PayPal";
+
+    await tx.insert(schema.orderTimelineEvents).values({
+      id: generateId("evt"),
+      order_id: updatedOrder.id,
+      stage: "pending_procurement",
+      note_th: `ยืนยันยอดชำระผ่าน ${providerLabel} เรียบร้อยแล้ว ${STAGE_DEFAULT_NOTES.pending_procurement.th}`,
+      note_en: `${providerLabel} payment verified. ${STAGE_DEFAULT_NOTES.pending_procurement.en}`,
+      created_at: now,
+    });
+
+    return { kind: "settled" as const, order: updatedOrder };
+  });
+
+  if (txResult.kind === "refunded") {
+    return { ok: false, reason: "order_already_refunded" };
+  }
+  if (txResult.kind === "already_paid") {
+    return { ok: true, alreadyPaid: true, order: txResult.order };
   }
 
-  const updatedOrder = updatedRows[0];
-  const providerLabel =
-    updatedOrder.payment_provider === "paysolutions"
-      ? "PaySolutions"
-      : "PayPal";
-
-  await db.insert(schema.orderTimelineEvents).values({
-    id: generateId("evt"),
-    order_id: updatedOrder.id,
-    stage: "pending_procurement",
-    note_th: `ยืนยันยอดชำระผ่าน ${providerLabel} เรียบร้อยแล้ว ${STAGE_DEFAULT_NOTES.pending_procurement.th}`,
-    note_en: `${providerLabel} payment verified. ${STAGE_DEFAULT_NOTES.pending_procurement.en}`,
-    created_at: now,
-  });
+  const updatedOrder = txResult.order;
 
   await notifyOrderStageChange({
     orderId: updatedOrder.id,

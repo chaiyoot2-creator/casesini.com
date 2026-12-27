@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ensureDbReady, ensureDefaultFxRules, fxRowToInput } from "@/db";
 import * as schema from "@/db/schema";
 import { verifyAdminRequest } from "@/lib/auth";
-import { calculateVariantPricing, toNumeric } from "@/lib/pricing";
+import { calculateVariantPricing, calculateWholesaleTiers, toNumeric } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -131,12 +131,49 @@ export async function POST(request: Request) {
       Math.abs(oldUsd - calc.price_usd) > 0.001 ||
       Math.abs(oldMargin - calc.est_margin_pct) > 0.01;
 
+    const sourcePrice = toNumeric(variant.source_price, 0);
+    const sourceRegular =
+      variant.source_regular_price != null
+        ? toNumeric(variant.source_regular_price, 0)
+        : null;
+
+    let compareAtThb: number | null = null;
+    let compareAtUsd: number | null = null;
+    if (sourceRegular != null && sourceRegular > sourcePrice) {
+      const regCalc = calculateVariantPricing(
+        {
+          source_price: sourceRegular,
+          source_currency: variant.source_currency,
+          category: product.category,
+          weight_g: variant.weight_g,
+        },
+        rules
+      );
+      if (regCalc.price_thb > calc.price_thb) {
+        compareAtThb = regCalc.price_thb;
+        compareAtUsd = regCalc.price_usd;
+      }
+    }
+
+    const wholesaleTiers = calculateWholesaleTiers(
+      variant.tier_prices,
+      {
+        source_currency: variant.source_currency,
+        category: product.category,
+        weight_g: variant.weight_g,
+      },
+      rules
+    );
+
     if (!dry_run) {
       await db
         .update(schema.productVariants)
         .set({
           price_thb: String(calc.price_thb),
           price_usd: String(calc.price_usd),
+          compare_at_thb: compareAtThb != null ? String(compareAtThb) : null,
+          compare_at_usd: compareAtUsd != null ? String(compareAtUsd) : null,
+          wholesale_tiers_thb: wholesaleTiers,
           est_margin_pct: String(calc.est_margin_pct),
           weight_estimated: calc.weight_estimated,
           ...(respect_overrides

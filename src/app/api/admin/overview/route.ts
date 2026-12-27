@@ -54,6 +54,7 @@ export async function GET(request: Request) {
     in_transit: 0,
     arrived_th: 0,
     shipped: 0,
+    delivered: 0,
   };
 
   let paidThb = 0;
@@ -74,7 +75,9 @@ export async function GET(request: Request) {
     }
   }
 
-  const activeBatches = allBatches.filter((b) => b.stage !== "shipped").length;
+  const activeBatches = allBatches.filter(
+    (b) => b.stage !== "shipped" && b.stage !== "delivered"
+  ).length;
 
   return NextResponse.json({
     products: productsByStatus,

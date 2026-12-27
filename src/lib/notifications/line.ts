@@ -69,6 +69,7 @@ export async function pushLineFlexMessage(params: {
           },
         ],
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -113,6 +114,7 @@ export async function replyLineMessages(params: {
         replyToken: params.replyToken,
         messages: params.messages,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {

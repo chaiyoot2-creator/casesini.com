@@ -682,8 +682,10 @@ describe("CASESINI Payments, Webhooks, Tracking & Admin APIs", () => {
       })
     );
     expect(newPwLogin.status).toBe(200);
+    // Rotate authHeaders cookie to the newly issued post-password-change session
+    authHeaders.cookie = (newPwLogin.headers.get("set-cookie") ?? "").split(";")[0];
 
-    // 4. Session & Overview work with cookie
+    // 4. Session & Overview work with rotated cookie (old cookie was revoked on password change)
     const sessionRes = await adminSessionGET(
       new Request("https://casesini.skillhall.art/api/admin/session", {
         headers: authHeaders,

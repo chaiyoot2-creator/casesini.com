@@ -9,7 +9,21 @@ export interface AdminSessionPayload {
   email: string;
   name: string;
   role: "owner" | "staff";
+  ver?: number;
   exp: number; // unix epoch seconds
+}
+
+const revokedAdminMinVersions = new Map<string, number>();
+
+export function invalidateAdminSessionsBefore(adminId: string, minValidVersion: number): void {
+  const prev = revokedAdminMinVersions.get(adminId) ?? 0;
+  if (minValidVersion > prev) {
+    revokedAdminMinVersions.set(adminId, minValidVersion);
+  }
+}
+
+export function clearRevokedAdminCache(): void {
+  revokedAdminMinVersions.clear();
 }
 
 export interface AdminSessionResult {
@@ -42,6 +56,17 @@ export function hashPassword(password: string): string {
   return `scrypt$${salt}$${derived}`;
 }
 
+export async function hashPasswordAsync(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = await new Promise<Buffer>((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, key) => {
+      if (err) reject(err);
+      else resolve(key);
+    });
+  });
+  return `scrypt$${salt}$${derived.toString("hex")}`;
+}
+
 /**
  * Constant-time password verification against a stored `scrypt$...` hash.
  */
@@ -64,6 +89,30 @@ export function verifyPassword(
   }
 }
 
+export async function verifyPasswordAsync(
+  password: string,
+  storedHash: string | null | undefined
+): Promise<boolean> {
+  if (!password || !storedHash) return false;
+  const parts = storedHash.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const [, salt, hashHex] = parts;
+  if (!salt || !hashHex) return false;
+  try {
+    const derived = await new Promise<Buffer>((resolve, reject) => {
+      crypto.scrypt(password, salt, 64, (err, key) => {
+        if (err) reject(err);
+        else resolve(key);
+      });
+    });
+    const expected = Buffer.from(hashHex, "hex");
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
 export function getAdminToken(): string | undefined {
   const token = process.env.CASESINI_MCP_ADMIN_TOKEN?.trim();
   return token ? token : undefined;
@@ -72,6 +121,10 @@ export function getAdminToken(): string | undefined {
 export function getAdminSessionSecret(): string | undefined {
   const explicit = process.env.ADMIN_SESSION_SECRET?.trim();
   if (explicit) return explicit;
+  // Require dedicated ADMIN_SESSION_SECRET in production (key separation from MCP bearer token)
+  if (process.env.NODE_ENV === "production") {
+    return undefined;
+  }
   const fallbackToken = getAdminToken();
   return fallbackToken ? fallbackToken : undefined;
 }
@@ -110,6 +163,7 @@ export function createAdminSessionToken(
     email: admin.email,
     name: admin.name,
     role: admin.role,
+    ver: admin.ver ?? 1,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const bodyB64 = base64UrlEncode(JSON.stringify(payload));
@@ -153,11 +207,17 @@ export function verifyAdminSessionToken(
     if (parsed.exp <= Math.floor(Date.now() / 1000)) {
       return null;
     }
+    const ver = typeof parsed.ver === "number" ? parsed.ver : 1;
+    const minValid = revokedAdminMinVersions.get(parsed.id);
+    if (minValid !== undefined && ver < minValid) {
+      return null;
+    }
     return {
       id: parsed.id,
       email: parsed.email,
       name: parsed.name,
       role: parsed.role,
+      ver,
       exp: parsed.exp,
     };
   } catch {
@@ -177,6 +237,39 @@ export function verifyAdminBearer(request: Request): boolean {
 }
 
 /**
+ * Defense-in-depth CSRF check for cookie-authenticated mutating requests.
+ * Rejects cross-site Origin or Sec-Fetch-Site headers; allows same-origin
+ * and non-browser requests where neither header is sent.
+ */
+export function verifySameOrigin(request: Request): boolean {
+  const method = request.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
+    return true;
+  }
+
+  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return false;
+  }
+
+  const origin = request.headers.get("origin")?.trim();
+  if (!origin) return true;
+
+  try {
+    const originHost = new URL(origin).origin;
+    const reqUrl = new URL(request.url);
+    if (originHost === reqUrl.origin) return true;
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    if (siteUrl && originHost === new URL(siteUrl).origin) return true;
+  } catch {
+    return false;
+  }
+
+  return false;
+}
+
+/**
  * Returns full authentication state for a Request (accepts either
  * Bearer CASESINI_MCP_ADMIN_TOKEN or a signed HttpOnly session cookie).
  */
@@ -185,6 +278,9 @@ export function getAdminSession(request: Request): AdminSessionResult {
   const cookieToken = parseCookieValue(cookieHeader, ADMIN_SESSION_COOKIE);
   const payload = verifyAdminSessionToken(cookieToken);
   if (payload) {
+    if (!verifySameOrigin(request)) {
+      return { authenticated: false };
+    }
     return {
       authenticated: true,
       via: "cookie",
@@ -193,6 +289,7 @@ export function getAdminSession(request: Request): AdminSessionResult {
         email: payload.email,
         name: payload.name,
         role: payload.role,
+        ver: payload.ver,
       },
     };
   }

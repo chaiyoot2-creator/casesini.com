@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { getUploadDir } from "@/lib/env";
 import {
   detectMediaMimeFromMagicBytes,
   EXT_TO_MIME,
@@ -36,12 +37,18 @@ export async function GET(
   }
 
   try {
-    const stat = await fs.stat(safePath);
-    if (!stat.isFile()) {
+    const lstat = await fs.lstat(safePath);
+    if (lstat.isSymbolicLink() || !lstat.isFile()) {
       return NextResponse.json({ error: "Media file not found" }, { status: 404 });
     }
+    const realBase = await fs.realpath(path.resolve(getUploadDir()));
+    const realFile = await fs.realpath(safePath);
+    const rel = path.relative(realBase, realFile);
+    if (rel.startsWith("..") || path.isAbsolute(rel)) {
+      return NextResponse.json({ error: "Forbidden media path" }, { status: 403 });
+    }
 
-    const bytes = await fs.readFile(safePath);
+    const bytes = await fs.readFile(realFile);
     const ext = path.extname(safePath).toLowerCase();
     const mime = detectMediaMimeFromMagicBytes(bytes) ?? EXT_TO_MIME[ext];
 

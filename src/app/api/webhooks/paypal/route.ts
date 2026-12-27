@@ -45,7 +45,7 @@ async function resolvePayPalWebhookOrder(
       .from(schema.orders)
       .where(eq(schema.orders.payment_ref, relatedOrderId))
       .limit(1);
-    if (byRef) return byRef;
+    if (byRef && byRef.payment_provider === "paypal") return byRef;
   }
 
   const orderNumber = resource.custom_id ?? resource.invoice_id;
@@ -55,7 +55,7 @@ async function resolvePayPalWebhookOrder(
       .from(schema.orders)
       .where(eq(schema.orders.order_number, orderNumber))
       .limit(1);
-    if (byNum) return byNum;
+    if (byNum && byNum.payment_provider === "paypal") return byNum;
   }
 
   const captureId =
@@ -66,7 +66,7 @@ async function resolvePayPalWebhookOrder(
       .from(schema.orders)
       .where(eq(schema.orders.gateway_transaction_id, captureId))
       .limit(1);
-    if (byTxn) return byTxn;
+    if (byTxn && byTxn.payment_provider === "paypal") return byTxn;
   }
 
   return null;
@@ -101,9 +101,9 @@ export async function POST(request: Request) {
   }
 
   const eventId = event.id?.trim() || null;
-  const logId = generateId("wh_pp");
+  let logId = generateId("wh_pp");
 
-  // Deduplicate verified events by PayPal event_id
+  // Deduplicate verified events by PayPal event_id ONLY when already processed=true
   if (eventId) {
     const inserted = await db
       .insert(schema.paymentWebhookLogs)
@@ -119,11 +119,22 @@ export async function POST(request: Request) {
       .returning();
 
     if (inserted.length === 0) {
-      return NextResponse.json({
-        ok: true,
-        duplicate: true,
-        event_id: eventId,
-      });
+      const [existingLog] = await db
+        .select()
+        .from(schema.paymentWebhookLogs)
+        .where(eq(schema.paymentWebhookLogs.event_id, eventId))
+        .limit(1);
+
+      if (existingLog?.processed) {
+        return NextResponse.json({
+          ok: true,
+          duplicate: true,
+          event_id: eventId,
+        });
+      }
+      if (existingLog) {
+        logId = existingLog.id;
+      }
     }
   } else {
     await db.insert(schema.paymentWebhookLogs).values({
@@ -180,10 +191,24 @@ export async function POST(request: Request) {
     });
 
     if (!settlement.ok) {
-      return NextResponse.json({
-        ok: false,
-        reason: settlement.reason,
-      });
+      if (settlement.reason === "order_already_refunded") {
+        await db
+          .update(schema.paymentWebhookLogs)
+          .set({ processed: true })
+          .where(eq(schema.paymentWebhookLogs.id, logId));
+      }
+      const isDeterministic =
+        settlement.reason === "amount_mismatch" ||
+        settlement.reason === "currency_mismatch" ||
+        settlement.reason === "order_already_refunded" ||
+        settlement.reason === "invalid_input";
+      return NextResponse.json(
+        {
+          ok: false,
+          reason: settlement.reason,
+        },
+        { status: isDeterministic ? 200 : 503 }
+      );
     }
 
     await db

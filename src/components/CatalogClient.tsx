@@ -39,6 +39,33 @@ export function CatalogClient({ products }: CatalogClientProps) {
       : "featured"
   );
 
+  // Sync local filter state when URL search params change (e.g. Back/Forward or nav links)
+  const spCat = searchParams.get("category") ?? "all";
+  const spQ = searchParams.get("q") ?? "";
+  const spSort = (searchParams.get("sort") as SortMode) || "featured";
+  const normalizedSpCat = PRODUCT_CATEGORIES.includes(spCat as ProductCategory)
+    ? spCat
+    : "all";
+  const normalizedSpSort: SortMode = [
+    "featured",
+    "price-asc",
+    "price-desc",
+    "newest",
+  ].includes(spSort)
+    ? spSort
+    : "featured";
+
+  const [prevSearchKey, setPrevSearchKey] = useState(
+    `${normalizedSpCat}|${spQ}|${normalizedSpSort}`
+  );
+  const currentSearchKey = `${normalizedSpCat}|${spQ}|${normalizedSpSort}`;
+  if (currentSearchKey !== prevSearchKey) {
+    setPrevSearchKey(currentSearchKey);
+    setCategory(normalizedSpCat);
+    setQuery(spQ);
+    setSort(normalizedSpSort);
+  }
+
   const syncUrl = (nextCat: string, nextQ: string, nextSort: SortMode) => {
     const params = new URLSearchParams();
     if (nextCat && nextCat !== "all") params.set("category", nextCat);
@@ -79,7 +106,6 @@ export function CatalogClient({ products }: CatalogClientProps) {
       const haystack = [
         p.slug,
         p.category,
-        p.source_platform,
         content.title,
         content.intro,
         ...content.keywords,

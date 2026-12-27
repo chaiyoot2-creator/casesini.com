@@ -6,13 +6,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const timestamp = new Date().toISOString();
+  const isProd = process.env.NODE_ENV === "production";
   try {
     const db = await ensureDbReady();
     await db.execute(sql`SELECT 1`);
     return NextResponse.json({
       status: "ok",
       db: "connected",
-      driver: getDbDriver(),
+      ...(isProd ? {} : { driver: getDbDriver() }),
       timestamp,
     });
   } catch (error) {
@@ -21,7 +22,7 @@ export async function GET() {
       {
         status: "error",
         db: "disconnected",
-        driver: getDbDriver(),
+        ...(isProd ? {} : { driver: getDbDriver() }),
         timestamp,
       },
       { status: 503 }

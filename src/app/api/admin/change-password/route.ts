@@ -3,7 +3,14 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
-import { getAdminSession, hashPassword, verifyPassword } from "@/lib/auth";
+import {
+  buildAdminCookieHeader,
+  createAdminSessionToken,
+  getAdminSession,
+  hashPasswordAsync,
+  invalidateAdminSessionsBefore,
+  verifyPasswordAsync,
+} from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -47,20 +54,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Admin account not found" }, { status: 404 });
   }
 
-  if (!verifyPassword(parsed.data.current_password, admin.password_hash)) {
+  if (!(await verifyPasswordAsync(parsed.data.current_password, admin.password_hash))) {
     return NextResponse.json(
       { error: "Current password is incorrect" },
       { status: 401 }
     );
   }
 
+  const nextVersion = (admin.token_version ?? 1) + 1;
+  const newHash = await hashPasswordAsync(parsed.data.new_password);
+
   await db
     .update(schema.adminUsers)
     .set({
-      password_hash: hashPassword(parsed.data.new_password),
+      password_hash: newHash,
+      token_version: nextVersion,
       updated_at: new Date(),
     })
     .where(eq(schema.adminUsers.id, admin.id));
 
-  return NextResponse.json({ ok: true });
+  // Immediately revoke all prior cookies for this admin account
+  invalidateAdminSessionsBefore(admin.id, nextVersion);
+
+  // Issue a fresh cookie for the caller so their active session stays signed in
+  const freshToken = createAdminSessionToken({
+    id: admin.id,
+    email: admin.email,
+    name: admin.name,
+    role: admin.role,
+    ver: nextVersion,
+  });
+
+  const response = NextResponse.json({ ok: true });
+  response.headers.set("Set-Cookie", buildAdminCookieHeader(freshToken));
+  return response;
 }

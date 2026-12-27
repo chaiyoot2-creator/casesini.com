@@ -25,7 +25,7 @@
   /* ---- Ink / Typography Contrast (WCAG AA/AAA on Obsidian & Graphite) ---- */
   --ink-primary: #f3f5f8;
   --ink-muted: #9aa4b2;
-  --ink-subtle: #64748b;
+  --ink-subtle: #8492a6;
   --ink-inverse: #0b0d10;
   --ink-on-emerald: #0b0d10;
 
@@ -141,7 +141,7 @@ html[data-theme="light"] {
 
   --ink-primary: #0f172a;
   --ink-muted: #475569;
-  --ink-subtle: #64748b;
+  --ink-subtle: #4b5563;
   --ink-inverse: #0b0d10;
   --ink-on-emerald: #ffffff;
 
@@ -159,7 +159,7 @@ html[data-theme="light"] {
   --accent-cyan-soft: rgba(8, 145, 178, 0.1);
   --accent-cyan-border: rgba(14, 116, 144, 0.3);
 
-  --accent-emerald: #059669;
+  --accent-emerald: #047857;
   --accent-emerald-text: #047857;
   --accent-emerald-soft: rgba(5, 150, 105, 0.1);
   --accent-emerald-border: rgba(4, 120, 87, 0.28);

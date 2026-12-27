@@ -29,7 +29,6 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const t = useTranslations("pdp");
   const tCommon = useTranslations("common");
   const tCat = useTranslations("categories");
-  const tPlat = useTranslations("platforms");
   const locale = useLocale() as "th" | "en";
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -75,11 +74,9 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     setSelectedId(target.id);
     setQty(Math.max(1, target.moq));
     if (target.hosted_image_url) {
-      const idx = gallery.indexOf(target.hosted_image_url);
-      if (idx >= 0) {
-        setActiveImageIdx(idx);
-        setShowVideo(false);
-      }
+      const baseIdx = product.images.indexOf(target.hosted_image_url);
+      setActiveImageIdx(baseIdx >= 0 ? baseIdx : 0);
+      setShowVideo(false);
     }
     router.replace(
       `/products/${product.slug}?sku=${encodeURIComponent(target.sku)}`,
@@ -308,9 +305,6 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               </span>
               <span className="badge-spec">
                 {CATEGORY_CODES[product.category]}
-              </span>
-              <span className="badge-spec text-[var(--ink-primary)]">
-                {tPlat(product.source_platform)}
               </span>
               <span
                 className={

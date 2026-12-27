@@ -778,7 +778,7 @@ export function CheckoutClient() {
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-1 h-5 w-5 shrink-0 accent-[#F59E0B]"
+                className="mt-1 h-5 w-5 shrink-0 accent-[var(--accent-amber)]"
               />
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-amber-text)]">
@@ -793,7 +793,7 @@ export function CheckoutClient() {
           </section>
 
           {formError ? (
-            <div className="callout-rose flex items-center gap-2.5 text-sm">
+            <div role="alert" className="callout-rose flex items-center gap-2.5 text-sm">
               <AlertTriangle className="h-4.5 w-4.5 shrink-0 text-[var(--accent-rose-text)]" />
               <span>{formError}</span>
             </div>
@@ -863,7 +863,7 @@ export function CheckoutClient() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || Boolean(createdOrder?.payment.paypal)}
               className="btn-primary w-full"
             >
               {submitting ? (

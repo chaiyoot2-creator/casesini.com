@@ -139,6 +139,10 @@ export async function POST(request: Request) {
         source_currency: cur,
         category: product.category,
         weight_g: target.weight_g,
+        override_thb:
+          target.override_thb != null ? toNumeric(target.override_thb, 0) : null,
+        override_usd:
+          target.override_usd != null ? toNumeric(target.override_usd, 0) : null,
       },
       rules
     );
@@ -161,8 +165,10 @@ export async function POST(request: Request) {
       }
     }
 
+    const effectiveTierPrices =
+      incoming.tier_prices !== undefined ? incoming.tier_prices : target.tier_prices;
     const tiers = calculateWholesaleTiers(
-      incoming.tier_prices !== undefined ? incoming.tier_prices : target.tier_prices,
+      effectiveTierPrices,
       { source_currency: cur, category: product.category, weight_g: target.weight_g },
       rules
     );
@@ -186,6 +192,7 @@ export async function POST(request: Request) {
           source_regular_price: String(regularPrice),
           source_promo_price: promoPrice != null ? String(promoPrice) : null,
           source_currency: cur,
+          tier_prices: effectiveTierPrices,
           wholesale_tiers_thb: tiers,
           compare_at_thb: compareAtThb != null ? String(compareAtThb) : null,
           compare_at_usd: compareAtUsd != null ? String(compareAtUsd) : null,

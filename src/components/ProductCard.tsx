@@ -19,7 +19,6 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const tCommon = useTranslations("common");
-  const tPlat = useTranslations("platforms");
   const locale = useLocale() as "th" | "en";
   const { currency, addItem, showToast } = useStore();
   const [justAdded, setJustAdded] = useState(false);
@@ -97,10 +96,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
         </div>
         <div className="pointer-events-none absolute top-3 right-3 flex items-center gap-1.5">
-          <span className="badge-spec bg-[var(--bg-badge-overlay)] text-[var(--ink-primary)] backdrop-blur-xs">
-            {tPlat(product.source_platform)}
-          </span>
-          <span className="badge-spec bg-[var(--bg-badge-overlay)] hidden sm:inline-flex backdrop-blur-xs">
+          <span className="badge-spec bg-[var(--bg-badge-overlay)] inline-flex backdrop-blur-xs">
             {CATEGORY_CODES[product.category]}
           </span>
         </div>

@@ -6,7 +6,10 @@ import {
   replyLineMessages,
   verifyLineWebhookSignature,
 } from "@/lib/notifications/line";
-import { renderStageLineFlex } from "@/lib/notifications/templates";
+import {
+  renderStageLineFlex,
+  verifyLineBindProof,
+} from "@/lib/notifications/templates";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,7 @@ interface LineEvent {
   };
 }
 
-const ORDER_NUMBER_REGEX = /(CSN-\d{6}-\d{4,6})/i;
+const ORDER_NUMBER_REGEX = /(CSN-\d{6}-\d{4,6})(?:\s+([A-Za-z0-9]{4,32}))?/i;
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -58,10 +61,11 @@ export async function POST(request: Request) {
     const replyToken = evt.replyToken;
     if (!lineUserId || !text) continue;
 
-    // 1. Check if message contains an order number (e.g. "BIND CSN-202612-0001" or "CSN-202612-0001")
+    // 1. Check if message contains an order number (e.g. "BIND CSN-202612-0001 <sig|last4phone>")
     const match = ORDER_NUMBER_REGEX.exec(text);
     if (match) {
       const orderNumber = match[1].toUpperCase();
+      const proofToken = match[2] ?? null;
       const [order] = await db
         .select()
         .from(schema.orders)
@@ -76,6 +80,30 @@ export async function POST(request: Request) {
               {
                 type: "text",
                 text: `ไม่พบเลขออเดอร์ ${orderNumber} กรุณาตรวจสอบอีกครั้งครับ`,
+              },
+            ],
+          });
+        }
+        handled += 1;
+        continue;
+      }
+
+      const alreadyOwner = order.line_user_id === lineUserId;
+      const verified =
+        alreadyOwner ||
+        verifyLineBindProof(order.order_number, proofToken, order.customer_phone);
+
+      if (!verified) {
+        if (replyToken) {
+          await replyLineMessages({
+            replyToken,
+            messages: [
+              {
+                type: "text",
+                text:
+                  order.locale === "en"
+                    ? `To verify ownership for ${order.order_number}, please send: BIND ${order.order_number} <last 4 digits of your phone> (or use the LINE link from your order email).`
+                    : `เพื่อยืนยันตัวตนสำหรับออเดอร์ ${order.order_number} กรุณาส่ง: BIND ${order.order_number} <เบอร์โทร 4 ตัวท้าย> (หรือกดลิงก์จากอีเมลยืนยันคำสั่งซื้อครับ)`,
               },
             ],
           });

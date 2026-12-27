@@ -334,7 +334,7 @@
     "loginTitle": "Admin Sign In",
     "loginDesc": "Sign in with your admin email and password (scrypt-hashed, signed httpOnly session cookie).",
     "emailLabel": "Admin Email",
-    "emailPlaceholder": "admin@casesini.skillhall.art",
+    "emailPlaceholder": "admin@casesini.com",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter your password...",
     "showPassword": "Show password",
