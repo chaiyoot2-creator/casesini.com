@@ -29,6 +29,7 @@ import {
 import { useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { AdminProcurementPanel } from "./AdminProcurementPanel";
+import { AdminProductReviewModal } from "./AdminProductReviewModal";
 import { PREORDER_STAGES } from "./types";
 import { formatMoney } from "@/lib/pricing";
 import type { FulfillmentStage, PreorderStage, ProductStatus } from "@/db/schema";
@@ -215,6 +216,9 @@ export function AdminClient() {
   const [seoHealth, setSeoHealth] = useState<SeoHealthView | null>(null);
   const [pingingIndexNow, setPingingIndexNow] = useState(false);
   const [lastIndexNowMessage, setLastIndexNowMessage] = useState<string | null>(
+    null
+  );
+  const [reviewingProductId, setReviewingProductId] = useState<string | null>(
     null
   );
 
@@ -859,6 +863,14 @@ export function AdminClient() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setReviewingProductId(p.id)}
+                              className="btn-secondary btn-sm"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>{t("actionReviewEdit")}</span>
+                            </button>
                             {p.status !== "published" ? (
                               <button
                                 type="button"
@@ -1526,6 +1538,19 @@ export function AdminClient() {
             </div>
           </section>
         </div>
+      ) : null}
+
+      {/* Product Review & Edit Modal */}
+      {reviewingProductId ? (
+        <AdminProductReviewModal
+          key={reviewingProductId}
+          productId={reviewingProductId}
+          onClose={() => setReviewingProductId(null)}
+          onSaved={async (msg) => {
+            showToast(msg, "success");
+            await loadAll();
+          }}
+        />
       ) : null}
 
       {/* Advance Order Stage Modal */}
