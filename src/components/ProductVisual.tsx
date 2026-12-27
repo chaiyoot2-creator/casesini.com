@@ -3,6 +3,15 @@
 import React, { useState } from "react";
 import type { ProductCategory } from "@/db/schema";
 
+export const CATEGORY_VISUAL_IMAGES: Record<ProductCategory, string> = {
+  "mini-pc": "/images/categories/mini-pc.webp",
+  "edge-ai": "/images/categories/edge-ai.webp",
+  "local-ai": "/images/categories/local-ai.webp",
+  gadgets: "/images/categories/gadgets.webp",
+  "phone-cases": "/images/categories/phone-cases.webp",
+  accessories: "/images/categories/accessories.webp",
+};
+
 interface ProductVisualProps {
   src?: string | null;
   alt: string;
@@ -211,19 +220,29 @@ export function ProductVisual({
   stampLabel,
   priority = false,
 }: ProductVisualProps) {
-  const [imgError, setImgError] = useState(false);
-  const showRealImage = Boolean(src && src.trim().length > 0 && !imgError);
+  const [primaryError, setPrimaryError] = useState(false);
+  const [fallbackError, setFallbackError] = useState(false);
 
-  if (showRealImage) {
+  const hasPrimary = Boolean(src && src.trim().length > 0 && !primaryError);
+  const resolvedSrc = hasPrimary
+    ? src!.trim()
+    : !fallbackError
+      ? CATEGORY_VISUAL_IMAGES[category]
+      : null;
+
+  if (resolvedSrc) {
     return (
       <div className={`relative h-full w-full overflow-hidden bg-[var(--bg-subtle)] ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src!}
+          src={resolvedSrc}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
-          onError={() => setImgError(true)}
+          onError={() => {
+            if (hasPrimary) setPrimaryError(true);
+            else setFallbackError(true);
+          }}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </div>

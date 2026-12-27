@@ -21,7 +21,7 @@ import {
 import { getPublishedProducts } from "./_lib/catalog";
 import { Link } from "@/components/navigation";
 import { ProductCard } from "@/components/ProductCard";
-import { ProductVisual } from "@/components/ProductVisual";
+import { CATEGORY_VISUAL_IMAGES, ProductVisual } from "@/components/ProductVisual";
 import { CUSTOMER_WORKFLOW_STAGES, PRODUCT_CATEGORIES } from "@/components/types";
 import { formatMoney } from "@/lib/pricing";
 import { getSiteUrl } from "@/lib/env";
@@ -268,7 +268,7 @@ export default async function HomePage({
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PRODUCT_CATEGORIES.map((cat) => {
             const Icon = CATEGORY_ICONS[cat];
             const count = products.filter((p) => p.category === cat).length;
@@ -276,23 +276,42 @@ export default async function HomePage({
               <Link
                 key={cat}
                 href={`/category/${cat}`}
-                className="surface-card-interactive group flex flex-col gap-3 rounded-xl p-4"
+                className="surface-card-interactive group flex flex-col overflow-hidden rounded-2xl"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent-cyan-text)] group-hover:border-[var(--accent-cyan-border)]">
-                    <Icon className="h-4.5 w-4.5" />
-                  </span>
-                  <span className="mono-num text-xs text-[var(--ink-subtle)]">
-                    {count}
-                  </span>
+                <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={CATEGORY_VISUAL_IMAGES[cat]}
+                    alt={tCat(cat)}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                  />
+                  <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-badge-overlay)] px-2.5 py-1.5 text-[var(--accent-cyan-text)] backdrop-blur-xs">
+                    <Icon className="h-3.5 w-3.5" />
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase">
+                      {cat}
+                    </span>
+                  </div>
+                  {count > 0 ? (
+                    <span className="mono-num pointer-events-none absolute top-3 right-3 rounded-md border border-[var(--border-strong)] bg-[var(--bg-badge-overlay)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] backdrop-blur-xs">
+                      {count}
+                    </span>
+                  ) : null}
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-amber-text)]">
-                    {tCat(cat)}
-                  </h3>
-                  <p className="thai-copy mt-0.5 line-clamp-2 text-[11px] text-[var(--ink-muted)]">
-                    {tCatDesc(cat)}
-                  </p>
+                <div className="flex flex-1 flex-col justify-between gap-2 p-4">
+                  <div>
+                    <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent-amber-text)]">
+                      {tCat(cat)}
+                    </h3>
+                    <p className="thai-copy mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+                      {tCatDesc(cat)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 pt-1 text-xs font-semibold text-[var(--accent-amber-text)]">
+                    <span>{t("viewAll")}</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
                 </div>
               </Link>
             );

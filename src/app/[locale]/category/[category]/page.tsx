@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Check, BookOpen } from "lucide-react";
 import { getPublishedProducts } from "../../_lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
+import { CATEGORY_VISUAL_IMAGES } from "@/components/ProductVisual";
 import { Link } from "@/components/navigation";
 import { PRODUCT_CATEGORIES } from "@/components/types";
 import { getSiteUrl } from "@/lib/env";
@@ -121,39 +122,54 @@ export default async function CategoryLandingPage({
       </nav>
 
       {/* Hero Header */}
-      <header className="surface-card rounded-2xl p-6 sm:p-8 space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="badge-preorder">{tCommon("preorderBadge")}</span>
-          <span className="badge-spec">
-            {tSeo("categoryCount", { count: categoryProducts.length })}
-          </span>
-        </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink-primary)]">
-          {seo.h1}
-        </h1>
-        <p className="thai-copy max-w-3xl text-sm leading-relaxed text-[var(--ink-muted)]">
-          {seo.intro}
-        </p>
+      <header className="surface-card overflow-hidden rounded-2xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="p-6 sm:p-8 space-y-4 lg:col-span-7 flex flex-col justify-center">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge-preorder">{tCommon("preorderBadge")}</span>
+              <span className="badge-spec">
+                {tSeo("categoryCount", { count: categoryProducts.length })}
+              </span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink-primary)]">
+              {seo.h1}
+            </h1>
+            <p className="thai-copy max-w-3xl text-sm leading-relaxed text-[var(--ink-muted)]">
+              {seo.intro}
+            </p>
 
-        {/* Category Switcher Pills */}
-        <div className="flex flex-wrap gap-2 pt-2">
-          {PRODUCT_CATEGORIES.map((cat) => {
-            const label = getCategorySeo(cat, safeLocale).name;
-            const active = cat === category;
-            return (
-              <Link
-                key={cat}
-                href={`/category/${cat}`}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber-text)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
+            {/* Category Switcher Pills */}
+            <div className="flex flex-wrap gap-2 pt-2">
+              {PRODUCT_CATEGORIES.map((cat) => {
+                const label = getCategorySeo(cat, safeLocale).name;
+                const active = cat === category;
+                return (
+                  <Link
+                    key={cat}
+                    href={`/category/${cat}`}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? "border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber-text)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[260px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={CATEGORY_VISUAL_IMAGES[category]}
+              alt={seo.name}
+              loading="eager"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </div>
         </div>
       </header>
 
