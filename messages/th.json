@@ -211,7 +211,21 @@
     "faqTitle": "คำถามที่พบบ่อยเกี่ยวกับการพรีออเดอร์",
     "moreInCategory": "ดูสินค้าทั้งหมดในหมวด {category}",
     "weightEstimatedNote": "น้ำหนักประเมินตามหมวดหมู่เพื่อคำนวณค่าขนส่ง",
-    "unavailable": "ตัวเลือกนี้หมดชั่วคราว"
+    "unavailable": "ตัวเลือกนี้หมดชั่วคราว",
+    "selectModelLabel": "1. เลือกรุ่น / สเปกหลัก",
+    "selectConfigLabel": "2. เลือกแพ็กเกจ RAM / SSD",
+    "selectAxisSecondary": "2. เลือกตัวเลือกย่อย",
+    "startingFrom": "เริ่ม {price}",
+    "selectedSpecSummary": "สเปกของตัวเลือกที่เลือก",
+    "notAvailableForModel": "หมด",
+    "attrCpu": "ชิปประมวลผล",
+    "attrMemory": "หน่วยความจำ",
+    "attrNetwork": "เครือข่าย",
+    "attrStorage": "ช่องเก็บข้อมูล",
+    "attrWifi": "ไร้สาย",
+    "attrColor": "สีตัวเครื่อง",
+    "attrExtras": "อุปกรณ์ในชุด",
+    "attrConfig": "แพ็กเกจ"
   },
   "cart": {
     "title": "ตะกร้าพรีออเดอร์",

@@ -35,9 +35,24 @@ This orchestrator executes **7 strict stages** and **ALWAYS STOPS at Stage 7 for
 
 ---
 
-## Stage 2 — Deep Multi-Modal Extraction (Text + Image OCR + Video)
+## Stage 2 — Deep Multi-Modal Extraction (Text + Complete Option Matrix + Image OCR + Video)
 
-1. **From JSON / DOM text:** extract original `title`, `variants[]` (`supplier_sku_id`, `source_variant_name`, `source_price`, `source_currency` `CNY|USD`, `moq`, `tier_prices[]`, `source_image_url`), `price_range`, `specs{}`, all gallery `image_urls[]`, and detail-description `detail_image_urls[]`.
+1. **Complete Multi-Axis Variant & Option Matrix Extraction (CRITICAL):**
+   - Extract **ALL real option axes** from Taobao / Tmall / 1688 / Alibaba (e.g., Axis 1 `颜色分类` / `型号` / `版本` + Axis 2 `套餐类型` / `内存容量` / `尺码`), covering **every real SKU combination** on the product page.
+   - If a real combination exists on the page with `stock = 0`, **include it** with `stock_status: "out_of_stock"` rather than silently dropping it, so the storefront option matrix stays complete and trustworthy.
+   - **Never lose per-option specs or bonuses:** Read the full Chinese text of every option (e.g., `M10 DDR4 【双网2.5G 双通道内存 双硬盘位】（冰河蓝） 送WiFi5+电源适`, `N100旗舰版 DDR5 【双硬盘位 双网2.5G WIFI 6】（钛金灰） 送WiFi6+...`) and map every verified detail into **clean structured `attributes`** so CASESINI renders a crisp 2-step flagship selector instead of a 30-row truncated list:
+     - **Primary Axis (`edition` or `model`):** Short, scannable model label (`M10 DDR4`, `N100 Flagship DDR5`, `L10-12450H DDR4`, `U10-125H DDR5`) — **≤ 24 chars**.
+     - **Secondary Axis (`config` or `storage` / `size`):** Ultra-clean pill label (`Barebone`, `8GB + 128GB`, `16GB + 512GB`, `16GB + 2TB`) — **≤ 22 chars**.
+     - **Structured Per-Option Spec Keys (shown neatly as badges on the model card & selected-option summary):**
+       - `cpu`: exact CPU & core count if stated (e.g., `AMD R2314`, `Intel N100`, `Core i5-12450H (8-Core)`, `Core Ultra 5 125H (14-Core)`)
+       - `memory_type`: e.g., `Dual-Ch DDR4`, `DDR5`
+       - `network`: e.g., `Dual 2.5G LAN`, `Dual 1G LAN`
+       - `storage_slots`: e.g., `Dual M.2`
+       - `wifi`: e.g., `WiFi 6`, `WiFi 5`
+       - `color`: clean bilingual-friendly color name (e.g., `Glacier Blue`, `Titanium Gray`, `Avocado Green`, `Emerald Green`)
+       - `extras`: verified included items from option text (e.g., `WiFi 5 + Power Adapter`, `WiFi 6 + Power Adapter`)
+   - **Per-Option Swatch Thumbnails (`source_image_url` → `hosted_image_url`):** Extract the swatch thumbnail image for every distinct Color / Model in `颜色分类` (when present) so each model card displays its real chassis/color photo and switches the main preview on click.
+   - Extract original `title`, `supplier_sku_id`, exact raw Chinese `source_variant_name` (private Admin-only for fast supplier ordering), `source_price`, `source_regular_price`, `source_promo_price`, `source_currency` (`CNY|USD`), `moq`, `tier_prices[]`, `price_range`, `specs{}`, all gallery `image_urls[]`, and detail-description `detail_image_urls[]`.
 2. **From Product Images (Vision OCR — Mandatory):**
    - Download main gallery images + key Chinese specification infographic images to a scratch folder (`<scratch>/<item_id>/raw/`).
    - Call **`read_file`** on those images to read specs hidden inside Chinese graphics (CPU/GPU/NPU TOPS, RAM/SSD slots, ports, dimensions `mm`, wattage `W`, weight `g`, material, box contents).
@@ -76,7 +91,7 @@ Build and **verify exact character counts** before creating the draft:
    - Category: one of `mini-pc | edge-ai | local-ai | gadgets | phone-cases | accessories`
 2. **Thai (`th`) SEO Block** (per `taobao-product-seo`):
    - `title`: crisp TH/EN model title
-   - `meta_title`: **≤ 60 characters**
+   - `meta_title`: **≤ 50 characters** — **NEVER append `| CASESINI`** (Next.js layout appends `| CASESINI` automatically!)
    - `meta_description`: **140–160 characters**
    - `intro`: 2–3 natural Thai sentences
    - `bullets`: **5 factual bullets** from verified `text` + `image_ocr` specs
@@ -84,8 +99,14 @@ Build and **verify exact character counts** before creating the draft:
    - `target_audience`: 1 sentence
    - `keywords`: **15 comma-separated keywords**
 3. **English (`en`) SEO Block** (symmetric to `th`, zero superlatives):
-   - `title`, `meta_title` (**≤ 60 chars**), `meta_description` (**140–160 chars**), `intro`, **5 `bullets`**, `specs`, `target_audience`, **15 `keywords`**.
-4. **Image & Video SEO Map:** every image has a clean SEO filename + descriptive EN/TH alt text idea.
+   - `title`, `meta_title` (**≤ 50 chars**, **NEVER append `| CASESINI`**), `meta_description` (**140–160 chars**), `intro`, **5 `bullets`**, `specs`, `target_audience`, **15 `keywords`**.
+4. **Concise, Scannable Variant Naming Rules (ANTI-BLOAT — MANDATORY):**
+   - Keep `name_th` and `name_en` **short, clean, and ≤ 48 characters** so they never truncate awkwardly in Cart, Checkout, Emails, LINE, or Admin tables.
+   - Standard pattern: `<Short Edition> (<Short Color>) · <Short Config>`
+     - **Good TH:** `M10 DDR4 (ฟ้า) · 8GB + 128GB` / `U10-125H DDR5 (เขียวมรกต) · Barebone`
+     - **Good EN:** `M10 DDR4 (Glacier Blue) · 8GB + 128GB` / `U10-125H DDR5 (Emerald) · Barebone`
+     - **Bad (FORBIDDEN):** `M10 (AMD R2314 · DDR4 · Dual 2.5G · สีฟ้า Glacier Blue) — 8GB RAM + 128GB SSD` (too verbose — put `cpu`, `network`, `storage_slots`, `wifi`, `extras` inside `attributes` instead, where the storefront displays them cleanly as structured badges!).
+5. **Image & Video SEO Map:** every gallery image AND every unique option swatch image has a clean SEO filename + descriptive EN/TH alt text (`image_alts` map).
 
 ---
 

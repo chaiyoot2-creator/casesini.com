@@ -211,7 +211,21 @@
     "faqTitle": "Pre-Order Frequently Asked Questions",
     "moreInCategory": "Browse all {category}",
     "weightEstimatedNote": "Weight estimated from category default for logistics calc",
-    "unavailable": "Currently unavailable"
+    "unavailable": "Currently unavailable",
+    "selectModelLabel": "1. Select Model / Edition",
+    "selectConfigLabel": "2. Select RAM / SSD Package",
+    "selectAxisSecondary": "2. Select Option",
+    "startingFrom": "From {price}",
+    "selectedSpecSummary": "Selected Option Specs",
+    "notAvailableForModel": "N/A",
+    "attrCpu": "Processor",
+    "attrMemory": "Memory",
+    "attrNetwork": "Networking",
+    "attrStorage": "Storage Slots",
+    "attrWifi": "Wireless",
+    "attrColor": "Finish",
+    "attrExtras": "Included",
+    "attrConfig": "Package"
   },
   "cart": {
     "title": "Pre-Order Cart",

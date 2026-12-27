@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Check,
   Clock,
+  Cpu,
   Minus,
   Plus,
   ShieldCheck,
@@ -14,12 +15,141 @@ import {
   ChevronRight,
   Layers,
   Play,
+  SlidersHorizontal,
   Truck,
 } from "lucide-react";
 import { Link, useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
-import { CATEGORY_CODES, formatDualPrice, type PublicProduct } from "./types";
+import {
+  CATEGORY_CODES,
+  formatDualPrice,
+  type PublicProduct,
+  type PublicVariant,
+} from "./types";
+
+const PRIMARY_AXIS_KEYS = ["edition", "model", "version", "color"] as const;
+const SECONDARY_AXIS_KEYS = ["config", "storage", "ram_ssd", "capacity", "size"] as const;
+
+function getColorSwatchHex(color?: string): string | null {
+  if (!color) return null;
+  const c = color.toLowerCase();
+  if (c.includes("glacier") || c.includes("ice blue")) return "#60a5fa";
+  if (c.includes("blue") || c.includes("ฟ้า") || c.includes("น้ำเงิน")) return "#3b82f6";
+  if (c.includes("titanium") || c.includes("space gray") || c.includes("gunmetal") || c.includes("เทา")) return "#71717a";
+  if (c.includes("avocado") || c.includes("อะโวคาโด")) return "#84a955";
+  if (c.includes("emerald") || c.includes("มรกต")) return "#10b981";
+  if (c.includes("green") || c.includes("เขียว")) return "#22c55e";
+  if (c.includes("silver") || c.includes("เงิน")) return "#cbd5e1";
+  if (c.includes("black") || c.includes("ดำ") || c.includes("obsidian")) return "#18181b";
+  if (c.includes("white") || c.includes("ขาว")) return "#f8fafc";
+  if (c.includes("gold") || c.includes("ทอง")) return "#eab308";
+  if (c.includes("red") || c.includes("แดง")) return "#ef4444";
+  return null;
+}
+
+function formatShortConfigPill(raw: string, locale: "th" | "en"): { main: string; sub?: string } {
+  const trimmed = raw.trim();
+  if (/^barebone/i.test(trimmed)) {
+    return {
+      main: "Barebone",
+      sub: locale === "th" ? "ไม่รวม RAM/SSD" : "No RAM/SSD",
+    };
+  }
+  const compact = trimmed
+    .replace(/\s*RAM\s*\+\s*/i, " + ")
+    .replace(/\s*SSD$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { main: compact };
+}
+
+interface PrimaryGroupInfo {
+  value: string;
+  thumbnail: string | null;
+  color: string | null;
+  specChips: string[];
+  minPriceThb: number;
+  minPriceUsd: number;
+  hasAvailable: boolean;
+}
+
+function buildMultiAxisModel(variants: PublicVariant[]) {
+  if (variants.length < 3) return null;
+
+  let primaryKey: string | null = null;
+  for (const key of PRIMARY_AXIS_KEYS) {
+    const vals = variants.map((v) => v.attributes?.[key]?.trim() || "");
+    if (vals.every(Boolean) && new Set(vals).size >= 2) {
+      primaryKey = key;
+      break;
+    }
+  }
+  if (!primaryKey) return null;
+
+  let secondaryKey: string | null = null;
+  for (const key of SECONDARY_AXIS_KEYS) {
+    if (key === primaryKey) continue;
+    const vals = variants.map((v) => v.attributes?.[key]?.trim() || "");
+    if (vals.every(Boolean) && new Set(vals).size >= 2) {
+      secondaryKey = key;
+      break;
+    }
+  }
+  if (!secondaryKey) return null;
+
+  const primaryOrder: string[] = [];
+  const primaryMap = new Map<string, PublicVariant[]>();
+  const secondaryOrder: string[] = [];
+
+  for (const v of variants) {
+    const pVal = v.attributes[primaryKey].trim();
+    const sVal = v.attributes[secondaryKey].trim();
+    if (!primaryMap.has(pVal)) {
+      primaryMap.set(pVal, []);
+      primaryOrder.push(pVal);
+    }
+    primaryMap.get(pVal)!.push(v);
+    if (!secondaryOrder.includes(sVal)) {
+      secondaryOrder.push(sVal);
+    }
+  }
+
+  const primaryGroups: PrimaryGroupInfo[] = primaryOrder.map((pVal) => {
+    const groupVars = primaryMap.get(pVal)!;
+    const availableVars = groupVars.filter((v) => v.stock_status !== "out_of_stock");
+    const priceSource = availableVars.length > 0 ? availableVars : groupVars;
+    const cheapest = priceSource.reduce((best, cur) =>
+      cur.price_thb < best.price_thb ? cur : best
+    );
+    const rep = groupVars[0];
+    const attrs = rep.attributes || {};
+    const chipKeys = ["cpu", "memory_type", "network", "storage_slots", "wifi"];
+    const specChips: string[] = [];
+    for (const ck of chipKeys) {
+      const val = attrs[ck]?.trim();
+      if (val && !pVal.toLowerCase().includes(val.toLowerCase())) {
+        specChips.push(val);
+      }
+    }
+    return {
+      value: pVal,
+      thumbnail: groupVars.find((v) => v.hosted_image_url)?.hosted_image_url ?? null,
+      color: primaryKey === "color" ? null : attrs.color?.trim() || null,
+      specChips,
+      minPriceThb: cheapest.price_thb,
+      minPriceUsd: cheapest.price_usd,
+      hasAvailable: availableVars.length > 0,
+    };
+  });
+
+  return {
+    primaryKey,
+    secondaryKey,
+    primaryGroups,
+    secondaryValues: secondaryOrder,
+  };
+}
 
 interface ProductDetailClientProps {
   product: PublicProduct;
@@ -54,6 +184,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
   const activeVariant =
     variants.find((v) => v.id === selectedId) ?? initialVariant;
+
+  const multiAxis = useMemo(() => buildMultiAxisModel(variants), [variants]);
 
   const gallery = useMemo(() => {
     const imgs: string[] = [...product.images];
@@ -369,59 +501,317 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               ) : null}
             </div>
 
-            {/* Variant Selector */}
-            <div className="space-y-2.5">
-              <label className="field-label flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
-                <span>{t("variantsLabel")}</span>
-              </label>
-              <div className="grid grid-cols-1 gap-2">
-                {variants.map((variant) => {
-                  const isSelected = variant.id === activeVariant.id;
-                  const disabled = variant.stock_status === "out_of_stock";
-                  const vName = locale === "th" ? variant.name_th : variant.name_en;
-                  const vPrice = formatDualPrice(
-                    variant.price_thb,
-                    variant.price_usd,
-                    currency,
-                    locale
-                  );
-                  return (
-                    <button
-                      key={variant.id}
-                      type="button"
-                      onClick={() => handleSelectVariant(variant.id)}
-                      disabled={disabled}
-                      aria-pressed={isSelected}
-                      className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                        disabled
-                          ? "cursor-not-allowed border-[var(--border-hairline)] bg-[var(--bg-surface)] opacity-50 line-through"
-                          : isSelected
-                            ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]"
-                            : "border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-                          {vName}
-                        </div>
-                        <div className="mono-num flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
-                          <span>{variant.sku}</span>
-                          {variant.moq > 1 ? (
-                            <span className="text-[var(--accent-amber-text)]">
-                              {tCommon("moq", { count: variant.moq })}
+            {/* Variant Selector — Auto 2-Step Flagship Selector or Compact Single-Axis */}
+            {multiAxis ? (
+              <div className="space-y-4">
+                {/* Step 1: Model / Edition */}
+                <div className="space-y-2">
+                  <label className="field-label flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Cpu className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
+                      <span>{t("selectModelLabel")}</span>
+                    </span>
+                    <span className="mono-num text-[11px] font-normal text-[var(--ink-subtle)]">
+                      {multiAxis.primaryGroups.length}
+                    </span>
+                  </label>
+                  <div className="grid grid-cols-1 gap-2">
+                    {multiAxis.primaryGroups.map((group) => {
+                      const activePrimary =
+                        activeVariant.attributes?.[multiAxis.primaryKey]?.trim() || "";
+                      const activeSecondary =
+                        activeVariant.attributes?.[multiAxis.secondaryKey]?.trim() || "";
+                      const isSelected = activePrimary === group.value;
+                      const minPrice = formatDualPrice(
+                        group.minPriceThb,
+                        group.minPriceUsd,
+                        currency,
+                        locale
+                      );
+                      const swatchHex = getColorSwatchHex(group.color ?? undefined);
+
+                      const handleSelectPrimary = () => {
+                        const candidates = variants.filter(
+                          (v) => v.attributes?.[multiAxis.primaryKey]?.trim() === group.value
+                        );
+                        const exactMatch = candidates.find(
+                          (v) =>
+                            v.attributes?.[multiAxis.secondaryKey]?.trim() === activeSecondary &&
+                            v.stock_status !== "out_of_stock"
+                        );
+                        const firstAvailable = candidates.find(
+                          (v) => v.stock_status !== "out_of_stock"
+                        );
+                        const target = exactMatch ?? firstAvailable ?? candidates[0];
+                        if (target) handleSelectVariant(target.id);
+                      };
+
+                      return (
+                        <button
+                          key={group.value}
+                          type="button"
+                          onClick={handleSelectPrimary}
+                          aria-pressed={isSelected}
+                          className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                            isSelected
+                              ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-xs"
+                              : "border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]"
+                          } ${!group.hasAvailable ? "opacity-55" : ""}`}
+                        >
+                          {group.thumbnail ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={group.thumbnail}
+                              alt={group.value}
+                              className="h-11 w-11 shrink-0 rounded-lg border border-[var(--border-hairline)] object-cover"
+                            />
+                          ) : null}
+
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-bold leading-snug text-[var(--ink-primary)]">
+                                {group.value}
+                              </span>
+                              {group.color ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
+                                  {swatchHex ? (
+                                    <span
+                                      className="h-2 w-2 rounded-full border border-black/15"
+                                      style={{ backgroundColor: swatchHex }}
+                                    />
+                                  ) : null}
+                                  <span>{group.color}</span>
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {group.specChips.length > 0 ? (
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+                                {group.specChips.map((chip, idx) => (
+                                  <React.Fragment key={chip}>
+                                    {idx > 0 ? (
+                                      <span className="text-[var(--ink-subtle)]">·</span>
+                                    ) : null}
+                                    <span>{chip}</span>
+                                  </React.Fragment>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div className="shrink-0 text-right">
+                            <div className="mono-num text-xs font-bold text-[var(--ink-primary)]">
+                              {t("startingFrom", { price: minPrice.primary })}
+                            </div>
+                            {isSelected ? (
+                              <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--accent-amber-text)]">
+                                <Check className="h-3 w-3" />
+                              </span>
+                            ) : null}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 2: RAM / SSD Configuration Grid */}
+                <div className="space-y-2">
+                  <label className="field-label flex items-center gap-1.5">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
+                    <span>
+                      {multiAxis.secondaryKey === "config" ||
+                      multiAxis.secondaryKey === "storage" ||
+                      multiAxis.secondaryKey === "ram_ssd"
+                        ? t("selectConfigLabel")
+                        : t("selectAxisSecondary")}
+                    </span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {multiAxis.secondaryValues.map((sVal) => {
+                      const activePrimary =
+                        activeVariant.attributes?.[multiAxis.primaryKey]?.trim() || "";
+                      const activeSecondary =
+                        activeVariant.attributes?.[multiAxis.secondaryKey]?.trim() || "";
+                      const matched = variants.find(
+                        (v) =>
+                          v.attributes?.[multiAxis.primaryKey]?.trim() === activePrimary &&
+                          v.attributes?.[multiAxis.secondaryKey]?.trim() === sVal
+                      );
+                      const isSelected = activeSecondary === sVal && Boolean(matched);
+                      const disabled =
+                        !matched || matched.stock_status === "out_of_stock";
+                      const pill = formatShortConfigPill(sVal, locale);
+                      const pillPrice = matched
+                        ? formatDualPrice(
+                            matched.price_thb,
+                            matched.price_usd,
+                            currency,
+                            locale
+                          ).primary
+                        : null;
+
+                      return (
+                        <button
+                          key={sVal}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => matched && handleSelectVariant(matched.id)}
+                          aria-pressed={isSelected}
+                          className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-all ${
+                            disabled
+                              ? "cursor-not-allowed border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)] opacity-45"
+                              : isSelected
+                                ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-xs"
+                                : "border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]"
+                          }`}
+                        >
+                          <span
+                            className={`text-xs font-bold leading-tight text-[var(--ink-primary)] ${
+                              disabled ? "line-through" : ""
+                            }`}
+                          >
+                            {pill.main}
+                          </span>
+                          {pill.sub ? (
+                            <span className="text-[10px] leading-tight text-[var(--ink-subtle)]">
+                              {pill.sub}
                             </span>
                           ) : null}
-                        </div>
+                          <span
+                            className={`mono-num mt-0.5 text-[11px] font-semibold ${
+                              disabled
+                                ? "text-[var(--ink-subtle)]"
+                                : isSelected
+                                  ? "text-[var(--accent-amber-text)]"
+                                  : "text-[var(--ink-muted)]"
+                            }`}
+                          >
+                            {disabled ? t("notAvailableForModel") : pillPrice}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Selected Option Full Spec Summary */}
+                {(() => {
+                  const a = activeVariant.attributes || {};
+                  const summaryRows: Array<{ label: string; value: string }> = [];
+                  if (a.cpu) summaryRows.push({ label: t("attrCpu"), value: a.cpu });
+                  if (a.config) summaryRows.push({ label: t("attrConfig"), value: a.config });
+                  if (a.memory_type)
+                    summaryRows.push({ label: t("attrMemory"), value: a.memory_type });
+                  if (a.network)
+                    summaryRows.push({ label: t("attrNetwork"), value: a.network });
+                  if (a.storage_slots)
+                    summaryRows.push({ label: t("attrStorage"), value: a.storage_slots });
+                  if (a.wifi) summaryRows.push({ label: t("attrWifi"), value: a.wifi });
+                  if (a.color) summaryRows.push({ label: t("attrColor"), value: a.color });
+                  if (a.extras) summaryRows.push({ label: t("attrExtras"), value: a.extras });
+
+                  if (summaryRows.length === 0) return null;
+                  return (
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-cyan-text)]">
+                          {t("selectedSpecSummary")}
+                        </span>
+                        <span className="mono-num text-[11px] text-[var(--ink-subtle)]">
+                          {activeVariant.sku}
+                        </span>
                       </div>
-                      <span className="mono-num shrink-0 text-sm font-bold text-[var(--ink-primary)]">
-                        {vPrice.primary}
-                      </span>
-                    </button>
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                        {summaryRows.map((row) => (
+                          <div key={row.label} className="min-w-0">
+                            <dt className="text-[10px] text-[var(--ink-subtle)]">
+                              {row.label}
+                            </dt>
+                            <dd className="font-medium leading-snug text-[var(--ink-primary)]">
+                              {row.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
                   );
-                })}
+                })()}
               </div>
-            </div>
+            ) : (
+              <div className="space-y-2.5">
+                <label className="field-label flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
+                  <span>{t("variantsLabel")}</span>
+                </label>
+                <div className="grid grid-cols-1 gap-2">
+                  {variants.map((variant) => {
+                    const isSelected = variant.id === activeVariant.id;
+                    const disabled = variant.stock_status === "out_of_stock";
+                    const vName = locale === "th" ? variant.name_th : variant.name_en;
+                    const vPrice = formatDualPrice(
+                      variant.price_thb,
+                      variant.price_usd,
+                      currency,
+                      locale
+                    );
+                    const vChips = Object.entries(variant.attributes || {})
+                      .filter(([, val]) => Boolean(val?.trim()))
+                      .slice(0, 4)
+                      .map(([, val]) => val.trim());
+
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        onClick={() => handleSelectVariant(variant.id)}
+                        disabled={disabled}
+                        aria-pressed={isSelected}
+                        className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                          disabled
+                            ? "cursor-not-allowed border-[var(--border-hairline)] bg-[var(--bg-surface)] opacity-50 line-through"
+                            : isSelected
+                              ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]"
+                              : "border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {variant.hosted_image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={variant.hosted_image_url}
+                              alt={vName}
+                              className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border-hairline)] object-cover"
+                            />
+                          ) : null}
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold leading-snug text-[var(--ink-primary)]">
+                              {vName}
+                            </div>
+                            <div className="mono-num mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--ink-muted)]">
+                              <span>{variant.sku}</span>
+                              {vChips.length > 0 ? (
+                                <span className="font-sans text-[var(--ink-subtle)]">
+                                  · {vChips.join(" · ")}
+                                </span>
+                              ) : null}
+                              {variant.moq > 1 ? (
+                                <span className="text-[var(--accent-amber-text)]">
+                                  {tCommon("moq", { count: variant.moq })}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="mono-num shrink-0 text-sm font-bold text-[var(--ink-primary)]">
+                          {vPrice.primary}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* MOQ / Tier Pricing (Alibaba) */}
             {activeVariant.tier_prices && activeVariant.tier_prices.length > 0 ? (

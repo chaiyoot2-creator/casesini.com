@@ -25,15 +25,17 @@ Verify the handoff package includes:
 2. `slug`: clean lowercase SEO kebab-case URL slug (`<brand>-<model>-<product-type>`).
 3. `category`: one of `mini-pc | edge-ai | local-ai | gadgets | phone-cases | accessories`.
 4. **Full TH & EN SEO blocks:**
-   - `title`, `meta_title` (`≤ 60 chars` verified), `meta_description` (`140–160 chars` verified)
-   - `intro` (2–3 sentences), **5 spec-grounded `bullets`**, merged `specs{}` (`text` + `image_ocr`), `target_audience`, **15 `keywords` each**
-5. **All Variants (`variants[]`):**
-   - `sku`, `supplier_sku_id`, exact Chinese/original `source_variant_name` (needed for fast ordering!)
-   - `name_th`, `name_en`, `attributes`
+   - `title`, `meta_title` (`≤ 50 chars` verified — **never append `| CASESINI`** since Next.js layout adds it automatically), `meta_description` (`140–160 chars` verified)
+   - `intro` (2–3 sentences), **5 spec-grounded `bullets`**, merged `specs{}` (`text` + `image_ocr`), `target_audience`, **15 `keywords` each**, and `image_alts` per hosted image URL
+5. **All Variants (`variants[]` — Complete, Clean Multi-Axis Matrix):**
+   - `sku`, `supplier_sku_id`, exact Chinese/original `source_variant_name` (private Admin-only for fast ordering!)
+   - Concise `name_th`, `name_en` (**≤ 48 chars**, e.g. `M10 DDR4 (ฟ้า) · 8GB + 128GB` — never jam full spec paragraphs into the name!)
+   - Structured `attributes` for automatic 2-step storefront selector: `edition` (or `model`), `config` (or `storage`/`size`), plus concise verified per-option keys (`cpu`, `memory_type`, `network`, `storage_slots`, `wifi`, `color`, `extras`)
+   - Complete option coverage: include real out-of-stock combos as `stock_status: "out_of_stock"` rather than silently omitting them
    - `source_price` (current effective price), `source_regular_price`, `source_promo_price` (if on promo/sale!), `source_currency` (`CNY|USD`)
    - `moq`, `tier_prices[]` (wholesale breaks from Alibaba/1688/Taobao)
    - `weight_g` (null if unknown → `weight_estimated: true`)
-   - `source_image_url` + optimized localized `hosted_image_url`
+   - `source_image_url` + mirrored option swatch `hosted_image_url` (so each model/color card displays its real photo)
 6. **Localized SEO Media:** all WebP images (`1200×900`, `≤ 250 KB`, `<slug>-01-hero.webp`, etc.) + optional `video_url` (`<slug>-demo.mp4`).
 
 ### Execution Steps
