@@ -18,6 +18,7 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  Newspaper,
   RefreshCw,
   Send,
   Terminal,
@@ -30,11 +31,12 @@ import { useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { AdminProcurementPanel } from "./AdminProcurementPanel";
 import { AdminProductReviewModal } from "./AdminProductReviewModal";
+import { AdminContentPanel } from "./AdminContentPanel";
 import { PREORDER_STAGES, PRODUCT_CATEGORIES } from "./types";
 import { formatMoney } from "@/lib/pricing";
 import type { FulfillmentStage, PreorderStage, ProductStatus } from "@/db/schema";
 
-type AdminTab = "overview" | "fx" | "procurement" | "orders";
+type AdminTab = "overview" | "fx" | "procurement" | "orders" | "content";
 
 interface OverviewData {
   products?: {
@@ -172,7 +174,7 @@ export function AdminClient() {
 
   const initialTab = (searchParams.get("tab") as AdminTab) || "overview";
   const [tab, setTab] = useState<AdminTab>(
-    ["overview", "fx", "procurement", "orders"].includes(initialTab)
+    ["overview", "fx", "procurement", "orders", "content"].includes(initialTab)
       ? initialTab
       : "overview"
   );
@@ -681,6 +683,7 @@ export function AdminClient() {
               { id: "fx", label: t("tabFx"), Icon: TrendingUp },
               { id: "procurement", label: t("tabProcurement"), Icon: Boxes },
               { id: "orders", label: t("tabOrders"), Icon: Truck },
+              { id: "content", label: t("tabContent"), Icon: Newspaper },
             ] as const
           ).map(({ id, label, Icon }) => (
             <button
@@ -1181,6 +1184,21 @@ export function AdminClient() {
         <AdminProcurementPanel
           onReloadAll={loadAll}
           onOpenAdvanceOrder={(ord) => openAdvanceModal(ord)}
+        />
+      ) : null}
+
+      {/* TAB 5: SEO News & Content Studio */}
+      {tab === "content" ? (
+        <AdminContentPanel
+          products={products.map((p) => ({
+            slug: p.slug,
+            title:
+              locale === "th"
+                ? p.title_th || p.th_content?.title || p.slug
+                : p.title_en || p.en_content?.title || p.slug,
+            category: p.category,
+          }))}
+          onToast={showToast}
         />
       ) : null}
 

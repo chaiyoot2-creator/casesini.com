@@ -242,4 +242,96 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT REFERENCES customer_users(id) ON DELETE SET NULL;`,
   `CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id);`,
   `CREATE INDEX IF NOT EXISTS idx_customer_oauth_customer_id ON customer_oauth_accounts(customer_id);`,
+
+  // SEO News & Content Studio
+  `CREATE TABLE IF NOT EXISTS news_sources (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    feed_url TEXT NOT NULL UNIQUE,
+    site_url TEXT NOT NULL,
+    trust_tier TEXT NOT NULL DEFAULT 'tier1',
+    is_enabled BOOLEAN NOT NULL DEFAULT true,
+    last_fetched_at TIMESTAMPTZ,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS news_items (
+    id TEXT PRIMARY KEY,
+    source_id TEXT REFERENCES news_sources(id) ON DELETE SET NULL,
+    source_name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL UNIQUE,
+    summary TEXT,
+    image_url TEXT,
+    published_at TIMESTAMPTZ,
+    status TEXT NOT NULL DEFAULT 'new',
+    article_id TEXT,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS articles (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    article_type TEXT NOT NULL DEFAULT 'news_seo',
+    category TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    cover_image_url TEXT,
+    cover_image_alt_th TEXT,
+    cover_image_alt_en TEXT,
+    th_content JSONB NOT NULL,
+    en_content JSONB NOT NULL,
+    related_product_slugs JSONB NOT NULL DEFAULT '[]'::jsonb,
+    related_categories JSONB NOT NULL DEFAULT '[]'::jsonb,
+    source_references JSONB NOT NULL DEFAULT '[]'::jsonb,
+    scheduled_at TIMESTAMPTZ,
+    published_at TIMESTAMPTZ,
+    auto_indexnow BOOLEAN NOT NULL DEFAULT true,
+    indexnow_pinged_at TIMESTAMPTZ,
+    created_by TEXT NOT NULL DEFAULT 'admin',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS social_publish_jobs (
+    id TEXT PRIMARY KEY,
+    article_id TEXT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+    platform TEXT NOT NULL,
+    post_format TEXT NOT NULL DEFAULT 'photo',
+    sync_with_article BOOLEAN NOT NULL DEFAULT true,
+    status TEXT NOT NULL DEFAULT 'draft',
+    caption TEXT NOT NULL,
+    link_url TEXT,
+    image_url TEXT,
+    scheduled_at TIMESTAMPTZ,
+    published_at TIMESTAMPTZ,
+    external_post_id TEXT,
+    external_post_url TEXT,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (article_id, platform)
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS content_channel_settings (
+    id TEXT PRIMARY KEY,
+    is_enabled BOOLEAN NOT NULL DEFAULT false,
+    page_url TEXT,
+    page_id TEXT,
+    encrypted_token TEXT,
+    webhook_url TEXT,
+    default_hashtags TEXT,
+    last_tested_at TIMESTAMPTZ,
+    last_test_status TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+
+  `CREATE INDEX IF NOT EXISTS idx_news_items_category_status ON news_items(category, status);`,
+  `CREATE INDEX IF NOT EXISTS idx_news_items_published_at ON news_items(published_at DESC);`,
+  `CREATE INDEX IF NOT EXISTS idx_articles_status_scheduled ON articles(status, scheduled_at);`,
+  `CREATE INDEX IF NOT EXISTS idx_articles_category_status ON articles(category, status);`,
+  `CREATE INDEX IF NOT EXISTS idx_social_jobs_status_scheduled ON social_publish_jobs(status, scheduled_at);`,
 ];

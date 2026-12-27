@@ -240,6 +240,8 @@ export function buildArticleSchema(options: {
   description: string;
   publishedAt: string;
   updatedAt: string;
+  imageUrl?: string | null;
+  articleSection?: string;
 }) {
   const url = `${options.siteUrl}/${options.locale}/guides/${options.slug}`;
   return {
@@ -250,6 +252,10 @@ export function buildArticleSchema(options: {
     description: options.description,
     url,
     inLanguage: options.locale === "th" ? "th-TH" : "en-US",
+    ...(options.imageUrl
+      ? { image: [toAbsoluteUrl(options.siteUrl, options.imageUrl)] }
+      : {}),
+    ...(options.articleSection ? { articleSection: options.articleSection } : {}),
     datePublished: options.publishedAt,
     dateModified: options.updatedAt,
     author: {

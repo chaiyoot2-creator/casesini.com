@@ -6,7 +6,7 @@ import * as schema from "@/db/schema";
 import { verifyAdminRequest } from "@/lib/auth";
 import { getSiteUrl } from "@/lib/env";
 import { PRODUCT_CATEGORIES } from "@/components/types";
-import { getAllGuides } from "@/lib/seo/guides";
+import { getPublishedArticles } from "@/lib/content/articles";
 import {
   getIndexNowKey,
   isPublicProductionHost,
@@ -33,13 +33,14 @@ export async function GET(request: Request) {
     .from(schema.products)
     .where(eq(schema.products.status, "published"));
 
+  const publishedGuides = await getPublishedArticles();
   const indexNowKey = getIndexNowKey();
   return NextResponse.json({
     site_url: siteUrl,
     is_public_host: isPublicProductionHost(siteUrl),
     published_products_count: published.length,
     category_pages_count: PRODUCT_CATEGORIES.length * 2,
-    guides_count: getAllGuides().length,
+    guides_count: publishedGuides.length,
     indexnow_configured: Boolean(indexNowKey),
     google_verification_configured: Boolean(
       process.env.GOOGLE_SITE_VERIFICATION?.trim()
@@ -88,6 +89,8 @@ export async function POST(request: Request) {
       .from(schema.products)
       .where(eq(schema.products.status, "published"));
 
+    const publishedGuides = await getPublishedArticles();
+
     urls = [
       `${siteUrl}/th`,
       `${siteUrl}/en`,
@@ -101,7 +104,7 @@ export async function POST(request: Request) {
         `${siteUrl}/th/category/${cat}`,
         `${siteUrl}/en/category/${cat}`,
       ]),
-      ...getAllGuides().flatMap((g) => [
+      ...publishedGuides.flatMap((g) => [
         `${siteUrl}/th/guides/${g.slug}`,
         `${siteUrl}/en/guides/${g.slug}`,
       ]),

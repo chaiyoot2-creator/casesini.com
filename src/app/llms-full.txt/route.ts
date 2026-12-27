@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublishedProducts } from "@/app/[locale]/_lib/catalog";
 import { getSiteUrl } from "@/lib/env";
-import { getAllGuides } from "@/lib/seo/guides";
+import { getPublishedArticles } from "@/lib/content/articles";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const siteUrl = getSiteUrl();
   const products = await getPublishedProducts();
-  const guides = getAllGuides();
+  const guides = await getPublishedArticles();
 
   const lines: string[] = [
     "# CASESINI — Complete Public Catalog & Buying Guides (llms-full.txt)",

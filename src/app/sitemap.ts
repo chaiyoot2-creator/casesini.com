@@ -4,7 +4,7 @@ import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { getSiteUrl } from "@/lib/env";
 import { PRODUCT_CATEGORIES } from "@/components/types";
-import { getAllGuides } from "@/lib/seo/guides";
+import { getPublishedArticles } from "@/lib/content/articles";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [];
+  const publishedGuides = await getPublishedArticles();
 
   // 1. Core storefront pages (TH + EN)
   for (const locale of ["th", "en"] as const) {
@@ -59,8 +60,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
 
-    // 3. Buying Guides & Comparison Articles
-    for (const guide of getAllGuides()) {
+    // 3. Published Buying Guides & News SEO Articles
+    for (const guide of publishedGuides) {
       entries.push({
         url: `${siteUrl}/${locale}/guides/${guide.slug}`,
         lastModified: new Date(guide.updatedAt),

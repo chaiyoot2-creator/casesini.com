@@ -237,6 +237,9 @@ export async function ensureDbReady(): Promise<AppDb> {
     await ensureDefaultFxRules(db);
     await ensureDefaultAdminUser(db);
 
+    const { seedDefaultContentData } = await import("@/lib/content/seed");
+    await seedDefaultContentData(db);
+
     if (driver === "pglite" && shouldSeedDemoData()) {
       const [{ value }] = await db
         .select({ value: count() })

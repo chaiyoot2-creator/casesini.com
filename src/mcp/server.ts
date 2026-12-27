@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { registerCatalogTools } from "@/mcp/tools/catalog";
+import { registerContentTools } from "@/mcp/tools/content";
 import { registerPricingTools } from "@/mcp/tools/pricing";
 import { registerPreorderTools } from "@/mcp/tools/preorder";
 import { registerPublicTools } from "@/mcp/tools/public";
@@ -16,6 +17,7 @@ export function createAdminMcpServer(): McpServer {
     version: "1.0.0",
   });
   registerCatalogTools(server);
+  registerContentTools(server);
   registerPricingTools(server);
   registerPreorderTools(server);
   return server;

@@ -37,16 +37,18 @@ export default function robots(): MetadataRoute.Robots {
     "Applebot",
   ];
 
+  const allowedPaths = ["/", "/api/media/"];
+
   return {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: allowedPaths,
         disallow: PRIVATE_PATHS,
       },
       ...allowedAiAndSearchBots.map((userAgent) => ({
         userAgent,
-        allow: "/",
+        allow: allowedPaths,
         disallow: PRIVATE_PATHS,
       })),
     ],

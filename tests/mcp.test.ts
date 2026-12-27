@@ -167,7 +167,7 @@ describe("CASESINI MCP Servers (Admin + Public) & Media Mirroring", () => {
       expect(getPublic.headers.get("allow")).toBe("POST");
     });
 
-    it("lists all 16 admin tools on /api/mcp and 3 public tools on /api/mcp/public", async () => {
+    it("lists all 21 admin tools on /api/mcp and 3 public tools on /api/mcp/public", async () => {
       const adminList = await sendMcpRequest(
         "admin",
         "tools/list",
@@ -187,6 +187,11 @@ describe("CASESINI MCP Servers (Admin + Public) & Media Mirroring", () => {
           "catalog_update_product",
           "catalog_publish_product",
           "catalog_search_products",
+          "content_list_news",
+          "content_create_article_draft",
+          "content_update_article",
+          "content_list_articles",
+          "content_schedule_publish",
           "pricing_get_fx_rules",
           "pricing_update_fx_rules",
           "pricing_recalculate_batch",
@@ -196,7 +201,7 @@ describe("CASESINI MCP Servers (Admin + Public) & Media Mirroring", () => {
           "orders_get_status",
         ])
       );
-      expect(adminTools).toHaveLength(16);
+      expect(adminTools).toHaveLength(21);
 
       const publicList = await sendMcpRequest("public", "tools/list", {}, null);
       expect(publicList.status).toBe(200);

@@ -51,6 +51,60 @@ export type PaymentStatus = "pending" | "paid" | "failed" | "expired" | "refunde
 export type OAuthProvider = "google" | "line" | "facebook";
 export type Locale = "th" | "en";
 export type Currency = "THB" | "USD";
+export type ArticleType = "buying_guide" | "news_seo";
+export type ArticleStatus = "draft" | "scheduled" | "published" | "archived";
+export type NewsItemStatus = "new" | "drafted" | "dismissed";
+export type SocialPlatform = "facebook_page" | "webhook" | "line_oa";
+export type SocialJobStatus =
+  | "draft"
+  | "scheduled"
+  | "publishing"
+  | "published"
+  | "failed"
+  | "cancelled";
+export type FacebookPostFormat = "photo" | "link";
+
+export interface ArticleComparisonRow {
+  spec: string;
+  colA: string;
+  colB: string;
+}
+
+export interface ArticleSection {
+  heading: string;
+  body: string;
+  bullets?: string[];
+  image_url?: string;
+  image_alt?: string;
+}
+
+export interface ArticleFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface ArticleLocalizedContent {
+  title: string;
+  metaTitle: string;
+  metaDescription: string;
+  tag: string;
+  readingTime: string;
+  directAnswer: string;
+  keywords?: string[];
+  comparisonTitle?: string;
+  comparisonColA?: string;
+  comparisonColB?: string;
+  comparisonRows?: ArticleComparisonRow[];
+  sections: ArticleSection[];
+  faqs?: ArticleFaqItem[];
+}
+
+export interface ArticleSourceRef {
+  title: string;
+  url: string;
+  publisher: string;
+  published_at?: string;
+}
 
 export interface ProductLocalizedContent {
   title: string;
@@ -367,8 +421,113 @@ export const notificationLogs = pgTable("notification_logs", {
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const newsSources = pgTable("news_sources", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category").$type<ProductCategory>().notNull(),
+  feed_url: text("feed_url").notNull().unique(),
+  site_url: text("site_url").notNull(),
+  trust_tier: text("trust_tier").$type<"tier1" | "tier2">().notNull().default("tier1"),
+  is_enabled: boolean("is_enabled").notNull().default(true),
+  last_fetched_at: timestamp("last_fetched_at", { withTimezone: true }),
+  last_error: text("last_error"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const newsItems = pgTable("news_items", {
+  id: text("id").primaryKey(),
+  source_id: text("source_id").references(() => newsSources.id, {
+    onDelete: "set null",
+  }),
+  source_name: text("source_name").notNull(),
+  category: text("category").$type<ProductCategory>().notNull(),
+  title: text("title").notNull(),
+  url: text("url").notNull().unique(),
+  summary: text("summary"),
+  image_url: text("image_url"),
+  published_at: timestamp("published_at", { withTimezone: true }),
+  status: text("status").$type<NewsItemStatus>().notNull().default("new"),
+  article_id: text("article_id"),
+  fetched_at: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const articles = pgTable("articles", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  article_type: text("article_type").$type<ArticleType>().notNull().default("news_seo"),
+  category: text("category").$type<ProductCategory>().notNull(),
+  status: text("status").$type<ArticleStatus>().notNull().default("draft"),
+  cover_image_url: text("cover_image_url"),
+  cover_image_alt_th: text("cover_image_alt_th"),
+  cover_image_alt_en: text("cover_image_alt_en"),
+  th_content: jsonb("th_content").$type<ArticleLocalizedContent>().notNull(),
+  en_content: jsonb("en_content").$type<ArticleLocalizedContent>().notNull(),
+  related_product_slugs: jsonb("related_product_slugs")
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  related_categories: jsonb("related_categories")
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  source_references: jsonb("source_references")
+    .$type<ArticleSourceRef[]>()
+    .notNull()
+    .default([]),
+  scheduled_at: timestamp("scheduled_at", { withTimezone: true }),
+  published_at: timestamp("published_at", { withTimezone: true }),
+  auto_indexnow: boolean("auto_indexnow").notNull().default(true),
+  indexnow_pinged_at: timestamp("indexnow_pinged_at", { withTimezone: true }),
+  created_by: text("created_by").notNull().default("admin"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const socialPublishJobs = pgTable("social_publish_jobs", {
+  id: text("id").primaryKey(),
+  article_id: text("article_id")
+    .notNull()
+    .references(() => articles.id, { onDelete: "cascade" }),
+  platform: text("platform").$type<SocialPlatform>().notNull(),
+  post_format: text("post_format")
+    .$type<FacebookPostFormat>()
+    .notNull()
+    .default("photo"),
+  sync_with_article: boolean("sync_with_article").notNull().default(true),
+  status: text("status").$type<SocialJobStatus>().notNull().default("draft"),
+  caption: text("caption").notNull(),
+  link_url: text("link_url"),
+  image_url: text("image_url"),
+  scheduled_at: timestamp("scheduled_at", { withTimezone: true }),
+  published_at: timestamp("published_at", { withTimezone: true }),
+  external_post_id: text("external_post_id"),
+  external_post_url: text("external_post_url"),
+  attempt_count: integer("attempt_count").notNull().default(0),
+  last_error: text("last_error"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const contentChannelSettings = pgTable("content_channel_settings", {
+  id: text("id").primaryKey(),
+  is_enabled: boolean("is_enabled").notNull().default(false),
+  page_url: text("page_url"),
+  page_id: text("page_id"),
+  encrypted_token: text("encrypted_token"),
+  webhook_url: text("webhook_url"),
+  default_hashtags: text("default_hashtags"),
+  last_tested_at: timestamp("last_tested_at", { withTimezone: true }),
+  last_test_status: text("last_test_status"),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type PaymentWebhookLogRow = typeof paymentWebhookLogs.$inferSelect;
 export type AdminUserRow = typeof adminUsers.$inferSelect;
 export type CustomerUserRow = typeof customerUsers.$inferSelect;
 export type CustomerOauthAccountRow = typeof customerOauthAccounts.$inferSelect;
 export type NotificationLogRow = typeof notificationLogs.$inferSelect;
+export type NewsSourceRow = typeof newsSources.$inferSelect;
+export type NewsItemRow = typeof newsItems.$inferSelect;
+export type ArticleRow = typeof articles.$inferSelect;
+export type SocialPublishJobRow = typeof socialPublishJobs.$inferSelect;
+export type ContentChannelSettingRow = typeof contentChannelSettings.$inferSelect;

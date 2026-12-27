@@ -3,7 +3,7 @@ import { getPublishedProducts } from "@/app/[locale]/_lib/catalog";
 import { getSiteUrl } from "@/lib/env";
 import { PRODUCT_CATEGORIES } from "@/components/types";
 import { CATEGORY_SEO_MAP } from "@/lib/seo/categories";
-import { getAllGuides } from "@/lib/seo/guides";
+import { getPublishedArticles } from "@/lib/content/articles";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const siteUrl = getSiteUrl();
   const products = await getPublishedProducts();
-  const guides = getAllGuides();
+  const guides = await getPublishedArticles();
 
   const lines: string[] = [
     "# CASESINI — Precision Hardware Lab & AI Pre-Order",

@@ -43,6 +43,15 @@ const serverEnvSchema = z.object({
   INDEXNOW_API_KEY: z.string().min(8).max(128).optional(),
   GOOGLE_SITE_VERIFICATION: z.string().optional(),
   BING_SITE_VERIFICATION: z.string().optional(),
+
+  // SEO News & Content Studio (Scheduled Auto-Publisher + Social Channels + Optional AI Draft)
+  CRON_SECRET: z.string().min(12).optional(),
+  CONTENT_ENCRYPTION_KEY: z.string().min(16).optional(),
+  FACEBOOK_PAGE_ID: z.string().optional(),
+  FACEBOOK_PAGE_ACCESS_TOKEN: z.string().optional(),
+  SOCIAL_WEBHOOK_URL: z.string().url().optional(),
+  SOCIAL_WEBHOOK_SECRET: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
