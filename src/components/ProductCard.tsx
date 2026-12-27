@@ -43,6 +43,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const topSpecs = extractTopSpecs(content.specs, 3);
   const primaryImage =
     product.images[0] ?? firstAvailable?.hosted_image_url ?? null;
+  const primaryAlt =
+    (primaryImage && content.image_alts?.[primaryImage]?.trim()) ||
+    content.title;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -81,7 +84,7 @@ export function ProductCard({ product }: ProductCardProps) {
       >
         <ProductVisual
           src={primaryImage}
-          alt={content.title}
+          alt={primaryAlt}
           category={product.category}
           sku={firstAvailable?.sku}
           stampLabel={tCommon("schematicStamp")}

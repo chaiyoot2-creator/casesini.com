@@ -67,6 +67,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   }, [product.images, activeVariant]);
 
   const currentImage = gallery[activeImageIdx] ?? gallery[0] ?? null;
+  const getImageAlt = (url: string | null, fallback: string) =>
+    (url && content.image_alts?.[url]?.trim()) || fallback;
 
   const handleSelectVariant = (variantId: string) => {
     const target = variants.find((v) => v.id === variantId);
@@ -173,7 +175,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               ) : (
                 <ProductVisual
                   src={currentImage}
-                  alt={content.title}
+                  alt={getImageAlt(currentImage, content.title)}
                   category={product.category}
                   sku={activeVariant.sku}
                   stampLabel={tCommon("schematicStamp")}
@@ -201,7 +203,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={url}
-                      alt={`${content.title} thumbnail ${idx + 1}`}
+                      alt={getImageAlt(url, `${content.title} thumbnail ${idx + 1}`)}
                       className="h-full w-full object-cover"
                     />
                   </button>

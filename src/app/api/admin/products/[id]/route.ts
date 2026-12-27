@@ -23,6 +23,7 @@ const localizedContentPatchSchema = z.object({
   specs: z.record(z.string(), z.string()).default({}),
   target_audience: z.string().max(1000).default(""),
   keywords: z.array(z.string()).default([]),
+  image_alts: z.record(z.string(), z.string().max(300)).optional(),
 });
 
 const variantPatchSchema = z.object({
@@ -51,6 +52,8 @@ const patchProductSchema = z.object({
   eta_max_days: z.number().int().min(1).max(120).optional(),
   th_content: localizedContentPatchSchema.optional(),
   en_content: localizedContentPatchSchema.optional(),
+  images: z.array(z.string().min(1).max(1000)).max(30).optional(),
+  video_url: z.string().min(1).max(1000).nullable().optional(),
   variants: z.array(variantPatchSchema).optional(),
 });
 
@@ -301,6 +304,9 @@ export async function PATCH(
     updateFields.th_content = parsed.data.th_content;
   if (parsed.data.en_content !== undefined)
     updateFields.en_content = parsed.data.en_content;
+  if (parsed.data.images !== undefined) updateFields.images = parsed.data.images;
+  if (parsed.data.video_url !== undefined)
+    updateFields.video_url = parsed.data.video_url;
 
   const [updated] = await db
     .update(schema.products)

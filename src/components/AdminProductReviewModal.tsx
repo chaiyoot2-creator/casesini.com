@@ -3,15 +3,21 @@
 import React, { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   ExternalLink,
   Film,
   Image as ImageIcon,
   Layers,
+  Link2,
   Loader2,
   Lock,
   Save,
+  Star,
   Tag,
+  Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { PRODUCT_CATEGORIES } from "./types";
@@ -101,6 +107,11 @@ export function AdminProductReviewModal({
     null
   );
   const [variantEdits, setVariantEdits] = useState<VariantEditState[]>([]);
+  const [imagesState, setImagesState] = useState<string[]>([]);
+  const [videoUrlState, setVideoUrlState] = useState<string | null>(null);
+  const [seoFilenameHint, setSeoFilenameHint] = useState("");
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
 
   useEffect(() => {
     if (!productId) return;
@@ -119,6 +130,9 @@ export function AdminProductReviewModal({
         setCategory(p.category);
         setEtaMin(p.eta_min_days);
         setEtaMax(p.eta_max_days);
+        setImagesState(p.images ?? []);
+        setVideoUrlState(p.video_url ?? null);
+        setSeoFilenameHint(`${p.slug}-${String((p.images?.length ?? 0) + 1).padStart(2, "0")}`);
         setThContent({
           title: p.th_content?.title ?? "",
           meta_title: p.th_content?.meta_title ?? "",
@@ -128,6 +142,7 @@ export function AdminProductReviewModal({
           specs: p.th_content?.specs ?? {},
           target_audience: p.th_content?.target_audience ?? "",
           keywords: p.th_content?.keywords ?? [],
+          image_alts: { ...(p.th_content?.image_alts ?? {}) },
         });
         setEnContent({
           title: p.en_content?.title ?? "",
@@ -138,6 +153,7 @@ export function AdminProductReviewModal({
           specs: p.en_content?.specs ?? {},
           target_audience: p.en_content?.target_audience ?? "",
           keywords: p.en_content?.keywords ?? [],
+          image_alts: { ...(p.en_content?.image_alts ?? {}) },
         });
         setVariantEdits(
           (p.variants ?? []).map((v) => ({
@@ -178,6 +194,155 @@ export function AdminProductReviewModal({
     }
   };
 
+  const updateImageAlt = (lang: "th" | "en", url: string, altText: string) => {
+    const setter = lang === "th" ? setThContent : setEnContent;
+    setter((prev) => {
+      if (!prev) return prev;
+      const nextAlts = { ...(prev.image_alts ?? {}) };
+      if (altText.trim()) {
+        nextAlts[url] = altText;
+      } else {
+        delete nextAlts[url];
+      }
+      return { ...prev, image_alts: nextAlts };
+    });
+  };
+
+  const handleUploadImageFile = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length || !product) return;
+
+    setUploadingMedia(true);
+    setError(null);
+    try {
+      const addedUrls: string[] = [];
+      let counter = imagesState.length + 1;
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const hint =
+          files.length === 1 && seoFilenameHint.trim()
+            ? seoFilenameHint.trim()
+            : `${product.slug}-${String(counter).padStart(2, "0")}`;
+        fd.append("filename_hint", hint);
+
+        const res = await fetch("/api/admin/media", {
+          method: "POST",
+          body: fd,
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d?.error || "Failed to upload image");
+        addedUrls.push(d.url);
+        counter += 1;
+      }
+
+      const nextImages = [...imagesState, ...addedUrls];
+      setImagesState(nextImages);
+      setSelectedImageIdx(nextImages.length - 1);
+      setSeoFilenameHint(
+        `${product.slug}-${String(nextImages.length + 1).padStart(2, "0")}`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleUploadImageFromUrl = async () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed || !product) return;
+    setUploadingMedia(true);
+    setError(null);
+    try {
+      const hint =
+        seoFilenameHint.trim() ||
+        `${product.slug}-${String(imagesState.length + 1).padStart(2, "0")}`;
+      const res = await fetch("/api/admin/media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed, filename_hint: hint }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d?.error || "Failed to mirror image URL");
+      const nextImages = [...imagesState, d.url];
+      setImagesState(nextImages);
+      setSelectedImageIdx(nextImages.length - 1);
+      setImageUrlInput("");
+      setSeoFilenameHint(
+        `${product.slug}-${String(nextImages.length + 1).padStart(2, "0")}`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to mirror image URL"
+      );
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleUploadVideoFile = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !product) return;
+
+    setUploadingMedia(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("filename_hint", `${product.slug}-demo`);
+      const res = await fetch("/api/admin/media", {
+        method: "POST",
+        body: fd,
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d?.error || "Failed to upload video");
+      setVideoUrlState(d.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload video");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleDeleteImage = (idx: number) => {
+    const targetUrl = imagesState[idx];
+    const nextImages = imagesState.filter((_, i) => i !== idx);
+    setImagesState(nextImages);
+    setSelectedImageIdx((prev) =>
+      nextImages.length === 0 ? 0 : Math.min(prev, nextImages.length - 1)
+    );
+    if (targetUrl) {
+      updateImageAlt("th", targetUrl, "");
+      updateImageAlt("en", targetUrl, "");
+    }
+  };
+
+  const handleMoveImage = (idx: number, delta: number) => {
+    const target = idx + delta;
+    if (target < 0 || target >= imagesState.length) return;
+    const copy = [...imagesState];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    setImagesState(copy);
+    setSelectedImageIdx(target);
+  };
+
+  const handleSetCoverImage = (idx: number) => {
+    if (idx <= 0 || idx >= imagesState.length) return;
+    const copy = [...imagesState];
+    const [moved] = copy.splice(idx, 1);
+    copy.unshift(moved);
+    setImagesState(copy);
+    setSelectedImageIdx(0);
+  };
+
   const handleSave = async (nextAction?: "publish" | "unpublish") => {
     if (!product || !thContent || !enContent) return;
     setSaving(true);
@@ -214,6 +379,8 @@ export function AdminProductReviewModal({
             eta_max_days: Number(etaMax) || 15,
             th_content: thContent,
             en_content: enContent,
+            images: imagesState,
+            video_url: videoUrlState,
             variants: variantsPayload,
           }),
         }
@@ -245,8 +412,10 @@ export function AdminProductReviewModal({
     }
   };
 
-  const images = product?.images ?? [];
+  const images = imagesState;
   const activeImage = images[selectedImageIdx] ?? images[0] ?? null;
+  const safeSelectedIdx =
+    images.length === 0 ? 0 : Math.min(selectedImageIdx, images.length - 1);
 
   return (
     <div
@@ -318,7 +487,7 @@ export function AdminProductReviewModal({
             [
               {
                 id: "media",
-                label: `${t("reviewTabMedia")} (${images.length}${product?.video_url ? "+1" : ""})`,
+                label: `${t("reviewTabMedia")} (${images.length}${videoUrlState ? "+1" : ""})`,
                 Icon: ImageIcon,
               },
               { id: "seo", label: t("reviewTabSeo"), Icon: Tag },
@@ -358,64 +527,275 @@ export function AdminProductReviewModal({
             <>
               {error ? <div className="callout-rose text-xs">{error}</div> : null}
 
-              {/* TAB 1: Media, Video & Source */}
+              {/* TAB 1: Media, Video, Alt Text & SEO Filename Manager */}
               {activeTab === "media" ? (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  <div className="space-y-3 lg:col-span-7">
-                    <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] aspect-[4/3] flex items-center justify-center">
+                  <div className="space-y-4 lg:col-span-7">
+                    {/* Active Image Preview */}
+                    <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] aspect-[4/3] flex items-center justify-center relative">
                       {activeImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={activeImage}
-                          alt={thContent.title}
+                          alt={
+                            thContent.image_alts?.[activeImage] ||
+                            thContent.title
+                          }
                           className="h-full w-full object-contain"
                         />
                       ) : (
                         <span className="text-xs text-[var(--ink-subtle)]">
-                          No images uploaded
+                          {t("reviewNoImages")}
                         </span>
                       )}
+                      {activeImage && safeSelectedIdx === 0 ? (
+                        <span className="badge-verified absolute top-2.5 left-2.5">
+                          <Star className="h-3 w-3" />
+                          {t("reviewCoverBadge")}
+                        </span>
+                      ) : null}
                     </div>
-                    {images.length > 1 ? (
+
+                    {/* Selected Image Actions & SEO Alt Text */}
+                    {activeImage ? (
+                      <div className="surface-elevated rounded-xl border border-[var(--border-hairline)] p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <code className="mono-num truncate text-[11px] text-[var(--accent-cyan-text)] max-w-[280px] sm:max-w-[360px]">
+                            {activeImage}
+                          </code>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {safeSelectedIdx > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleSetCoverImage(safeSelectedIdx)
+                                }
+                                className="btn-secondary btn-sm px-2 text-xs"
+                              >
+                                <Star className="h-3 w-3" />
+                                <span>{t("reviewSetCover")}</span>
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              disabled={safeSelectedIdx === 0}
+                              onClick={() =>
+                                handleMoveImage(safeSelectedIdx, -1)
+                              }
+                              className="btn-ghost btn-sm px-2"
+                              aria-label="Move image left"
+                            >
+                              <ArrowLeft className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={safeSelectedIdx >= images.length - 1}
+                              onClick={() =>
+                                handleMoveImage(safeSelectedIdx, 1)
+                              }
+                              className="btn-ghost btn-sm px-2"
+                              aria-label="Move image right"
+                            >
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteImage(safeSelectedIdx)}
+                              className="btn-ghost btn-sm px-2 text-[var(--accent-rose-text)] hover:bg-[var(--accent-rose-soft)]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>{t("reviewDeleteImage")}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="img-alt-th"
+                              className="field-label text-[11px]"
+                            >
+                              {t("reviewAltThLabel")}
+                            </label>
+                            <input
+                              id="img-alt-th"
+                              value={thContent.image_alts?.[activeImage] ?? ""}
+                              onChange={(e) =>
+                                updateImageAlt("th", activeImage, e.target.value)
+                              }
+                              placeholder={thContent.title}
+                              className="field-input py-1.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="img-alt-en"
+                              className="field-label text-[11px]"
+                            >
+                              {t("reviewAltEnLabel")}
+                            </label>
+                            <input
+                              id="img-alt-en"
+                              value={enContent.image_alts?.[activeImage] ?? ""}
+                              onChange={(e) =>
+                                updateImageAlt("en", activeImage, e.target.value)
+                              }
+                              placeholder={enContent.title}
+                              className="field-input py-1.5 text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {/* Thumbnail Strip */}
+                    {images.length > 0 ? (
                       <div className="grid grid-cols-5 gap-2">
                         {images.map((img, idx) => (
-                          <button
-                            key={img}
-                            type="button"
-                            onClick={() => setSelectedImageIdx(idx)}
-                            className={`overflow-hidden rounded-lg border aspect-[4/3] bg-[var(--bg-subtle)] ${
-                              idx === selectedImageIdx
-                                ? "border-[var(--accent-amber)] ring-1 ring-[var(--accent-amber)]"
-                                : "border-[var(--border-hairline)] opacity-75 hover:opacity-100"
-                            }`}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={img}
-                              alt={`Preview ${idx + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                          </button>
+                          <div key={`${img}-${idx}`} className="relative group">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedImageIdx(idx)}
+                              className={`w-full overflow-hidden rounded-lg border aspect-[4/3] bg-[var(--bg-subtle)] ${
+                                idx === safeSelectedIdx
+                                  ? "border-[var(--accent-amber)] ring-1 ring-[var(--accent-amber)]"
+                                  : "border-[var(--border-hairline)] opacity-80 hover:opacity-100"
+                              }`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={img}
+                                alt={
+                                  thContent.image_alts?.[img] ||
+                                  `Preview ${idx + 1}`
+                                }
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteImage(idx)}
+                              className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/75 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                              aria-label={`${t("reviewDeleteImage")} ${idx + 1}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
                         ))}
                       </div>
                     ) : null}
+
+                    {/* Add Image Box (Upload File or Mirror URL with SEO Filename) */}
+                    <div className="surface-elevated rounded-xl border border-[var(--border-strong)] p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                          {t("reviewAddImageHeading")}
+                        </span>
+                        <span className="mono-num text-[11px] text-[var(--ink-subtle)]">
+                          JPG / PNG / WebP / AVIF (≤10MB)
+                        </span>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="seo-filename-hint"
+                          className="field-label text-[11px]"
+                        >
+                          {t("reviewSeoFilenameLabel")}
+                        </label>
+                        <input
+                          id="seo-filename-hint"
+                          value={seoFilenameHint}
+                          onChange={(e) => setSeoFilenameHint(e.target.value)}
+                          placeholder={`${product.slug}-06-angle`}
+                          className="field-input mono-num py-1.5 text-xs"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="btn-primary btn-sm cursor-pointer">
+                          {uploadingMedia ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          <span>{t("reviewUploadFileBtn")}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif"
+                            multiple
+                            disabled={uploadingMedia}
+                            onChange={(e) => void handleUploadImageFile(e)}
+                            className="sr-only"
+                          />
+                        </label>
+
+                        <div className="flex flex-1 min-w-[200px] items-center gap-1.5">
+                          <input
+                            type="url"
+                            value={imageUrlInput}
+                            onChange={(e) => setImageUrlInput(e.target.value)}
+                            placeholder="https://... (URL รูปภาพ)"
+                            className="field-input py-1.5 text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={uploadingMedia || !imageUrlInput.trim()}
+                            onClick={() => void handleUploadImageFromUrl()}
+                            className="btn-secondary btn-sm shrink-0"
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                            <span>{t("reviewAddUrlBtn")}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
-                    {product.video_url ? (
-                      <div className="surface-elevated rounded-xl p-3 space-y-2">
+                    {/* Video Player + Upload / Remove */}
+                    <div className="surface-elevated rounded-xl p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
                           <Film className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
                           <span>{t("reviewVideoHeading")}</span>
                         </div>
+                        <div className="flex items-center gap-1.5">
+                          <label className="btn-secondary btn-sm cursor-pointer px-2 text-xs">
+                            <Upload className="h-3 w-3" />
+                            <span>{t("reviewUploadVideoBtn")}</span>
+                            <input
+                              type="file"
+                              accept="video/mp4,video/webm"
+                              disabled={uploadingMedia}
+                              onChange={(e) => void handleUploadVideoFile(e)}
+                              className="sr-only"
+                            />
+                          </label>
+                          {videoUrlState ? (
+                            <button
+                              type="button"
+                              onClick={() => setVideoUrlState(null)}
+                              className="btn-ghost btn-sm px-2 text-xs text-[var(--accent-rose-text)]"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      {videoUrlState ? (
                         <video
-                          src={product.video_url}
+                          src={videoUrlState}
                           controls
                           preload="metadata"
                           className="w-full max-h-56 rounded-lg bg-black"
                         />
-                      </div>
-                    ) : null}
+                      ) : (
+                        <p className="text-xs text-[var(--ink-subtle)]">
+                          {t("reviewNoVideo")}
+                        </p>
+                      )}
+                    </div>
 
                     {/* Internal Supplier Source Box */}
                     <div className="rounded-xl border border-[var(--accent-rose-border)]/70 bg-[var(--accent-rose-soft)] p-4 space-y-2">

@@ -61,6 +61,7 @@ export interface ProductLocalizedContent {
   specs: Record<string, string>;
   target_audience: string;
   keywords: string[];
+  image_alts?: Record<string, string>;
 }
 
 export interface TierPrice {
