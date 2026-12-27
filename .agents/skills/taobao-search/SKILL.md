@@ -1,119 +1,116 @@
 ---
 name: taobao-search
-description: Search Taobao and Tmall for products to source and sell on CASESINI (`casesini.com`). Translates Thai/English product queries into native Chinese Taobao keywords, fetches live search results safely via API-first / browser with mandatory human QR login pause on anti-bot gates, filters out bait prices/deposits, scores stores by Tmall Flagship / Gold & Blue Crown / Diamond / DSR trustworthiness first, estimates landed retail THB prices using CASESINI FX rules, and outputs Top 5 ranked tables for Best Sellers, Lowest Price, and Newest Arrivals with product & store links ready for 1-click handoff to `/tabao listing`. Triggers on `/taobao search`, `/taobao-search`, `/tabao search`, `taobao search`, or when the user asks to search Taobao for products to source or sell.
+description: Multi-marketplace product sourcing search for CASESINI (`casesini.com`) across Taobao/Tmall, 1688, Alibaba, and AliExpress in one command. Translates Thai/English queries into native Chinese keywords (for Taobao/Tmall/1688) and English export keywords (for Alibaba/AliExpress), fetches live results safely with mandatory human QR/login pause on anti-bot gates, filters out bait prices/deposits, scores store trustworthiness per platform (Tmall Flagship, Taobao Crowns, 1688 Super Factory/Power Merchant, Alibaba Verified Supplier/Trade Assurance, AliExpress Official/Choice), normalizes CNY/USD into estimated landed THB prices, and outputs Top 5 (or adaptive) ranked tables for Best Sellers, Lowest Price, and Newest Arrivals with product & store links ready for 1-click handoff to `/tabao listing`. Triggers on `/taobao search`, `/taobao-search`, `/tabao search`, `taobao search`, `/1688 search`, `/alibaba search`, `/aliexpress search`, or when the user asks to search China marketplaces for products to source or sell.
 ---
 
-# `/taobao search` — Trust-First Taobao & Tmall Product Sourcing Skill
+# `/taobao search` — Multi-Platform Trust-First Sourcing Skill (Taobao / Tmall / 1688 / Alibaba / AliExpress)
 
 Trigger examples:
-- `/taobao search มินิพีซี Ryzen AI 9 HX 370`
-- `/taobao search เคส aramid iphone 16 pro ขายดีที่สุด`
-- `/taobao-search oculink egpu dock --tmall-only --min-price=300 --max-price=1800`
-- `/tabao search จอ telemetry usb-c`
+- `/taobao search มินิพีซี Ryzen AI 9 HX 370` *(ค้นหาข้ามแพลตฟอร์มตามความเหมาะสม หรือระบุแหล่งที่ต้องการ)*
+- `/taobao search เคส aramid 600D iphone 16 pro --source=taobao,1688`
+- `/taobao search jetson orin nano super --source=alibaba,aliexpress`
+- `/taobao search oculink egpu dock ขายดีที่สุด --source=all --top=5`
+- `/1688 search โคมไฟตั้งโต๊ะ CNC` / `/alibaba search mini pc ai` / `/aliexpress search telemetry screen`
 
 Pipeline connection:
 ```
-/taobao search <สินค้า> ──▶ User picks #N ──▶ /tabao listing <URL> ──▶ /casesini listing (Publish)
+/taobao search <สินค้า>  ──▶  เทียบ 4 แพลตฟอร์ม + คัดร้านน่าเชื่อถือ  ──▶  คุณเลือก #N  ──▶  /tabao listing <URL>  ──▶  /casesini listing
 ```
 
 ---
 
 ## Hard Safety & Privacy Guardrails (Never Violate)
-1. **Zero Anti-Bot / CAPTCHA Bypass:** Never solve, automate, click through, or bypass CAPTCHAs, sliders, `punish`, or `FAIL_SYS_USER_VALIDATE`. If Taobao/Tmall prompts for login or QR scan, **STOP immediately**, keep the browser tab open, and ask the user in Thai:
-   > *"หน้าค้นหา Taobao ขอให้สแกน QR / ยืนยันตัวตนด้วยตนเอง กรุณาสแกนในหน้าเบราว์เซอร์ที่เปิดอยู่ เมื่อเห็นผลการค้นหาแล้วพิมพ์ **`สแกนแล้ว`** เพื่อทำงานต่อในแท็บเดิมครับ"*
+1. **Zero Anti-Bot / CAPTCHA Bypass:** Never solve, automate, click through, or bypass CAPTCHAs, sliders, `punish`, or `FAIL_SYS_USER_VALIDATE` on Taobao, Tmall, 1688, Alibaba, or AliExpress. If any platform prompts for login, QR scan, or human verification, **STOP immediately**, keep the browser tab open, and ask the user in Thai:
+   > *"หน้าค้นหา [ชื่อแพลตฟอร์ม] ขอให้สแกน QR / ยืนยันตัวตนด้วยตนเอง กรุณายืนยันในหน้าเบราว์เซอร์ที่เปิดอยู่ เมื่อเห็นผลการค้นหาแล้วพิมพ์ **`สแกนแล้ว`** เพื่อทำงานต่อในแท็บเดิมครับ"*
    Resume inside the exact same authenticated browser tab once confirmed.
-2. **Zero Fabricated Listings:** Every product title, CNY price, sales count, store name, store tier, product URL, and shop URL MUST come strictly from verified live search responses. If a field (e.g., DSR score or exact shop URL) is missing in the response, display `—` rather than guessing.
-3. **Internal Sourcing Only:** Taobao/Tmall URLs, shop links, and CNY source prices are strictly for the store owner's sourcing decisions and backend linking — NEVER expose them on public storefront pages, `/llms.txt`, `/feed/products.xml`, or customer messages.
+2. **Zero Fabricated Listings:** Every product title, CNY/USD price, MOQ, sales count, store name, trust badge, product URL, and shop URL MUST come strictly from verified live responses. Display `—` for any unavailable field.
+3. **Internal Sourcing Only:** Marketplace URLs, shop links, MOQs, and CNY/USD source prices are strictly for owner sourcing decisions and backend linking — NEVER expose them on public storefront pages, `/llms.txt`, `/feed/products.xml`, or customer messages.
 
 ---
 
-## Stage 1 — Parse Intent & Build Native Chinese Search Query
+## Stage 1 — Parse Intent, Platform Scope & Dual-Language Keywords
 
-1. Parse user request:
-   - **Query:** Product name / model / category (TH, EN, or ZH).
-   - **Sort mode(s):** Default = **all 3 rankings** (`sales`, `price`, `new`). If the user specifies only one (e.g., `ขายดีที่สุด` → `sales`, `ราคาถูกที่สุด` → `price`, `ออกใหม่ล่าสุด` → `new`), prioritize that mode.
-   - **Optional filters:** `--top=5` (default `5`), `--tmall-only`, `--min-price=<CNY>`, `--max-price=<CNY>`, `--category=<mini-pc|edge-ai|local-ai|gadgets|phone-cases|accessories>`.
-2. **Smart Thai/English → Native Chinese Query Translation:**
-   - Convert Thai/English terms into exact Taobao merchant keywords while keeping brand/chip model numbers intact (English/digits):
-     - `มินิพีซี / mini pc` → `迷你主机`
-     - `เคสอะรามิด 600D / aramid case` → `芳纶纤维 600D 凯夫拉 手机壳`
-     - `จอ telemetry / จอวัดอุณหภูมิคอม` → `桌面 副屏 监控屏 Type-C`
-     - `eGPU dock OCuLink` → `OCuLink 显卡坞`
-     - `บอร์ด Edge AI / Jetson` → `Jetson Orin Nano Super 开发板`
-     - `คีย์บอร์ดหมุนปุ่ม / macro knob deck` → `自定义 旋钮 宏键盘 CNC`
-   - Always show the exact Chinese query used in the final output so the user can refine it if needed.
+1. **Parse Command Options:**
+   - **Query:** Product name / chip / category (TH, EN, or ZH).
+   - **Platforms (`--source`):**
+     - Default: `taobao,1688,alibaba,aliexpress` (or focus on the subset explicitly named by the user, e.g., `--source=taobao,1688` for China domestic pricing or `--source=alibaba,aliexpress` for English/wholesale/global shipping).
+     - Note: If one platform hits an unauthenticated login wall and the user chooses to skip it, clearly report which platforms succeeded and which were skipped.
+   - **Sort mode(s):** Default = **all 3 rankings** (`sales`, `price`, `new`), or filter to one if requested (`ขายดีที่สุด` / `ราคาถูกที่สุด` / `ออกใหม่ล่าสุด`).
+   - **Result Count (`--top`):** Default **Top 5 per category**, **adaptive to quality** — never pad a Top 5 list with low-trust/irrelevant/bait items just to reach 5; if only 3–4 genuinely qualified listings exist, show those 3–4 cleanly (and if user requests `--top=10`, expand up to 10).
+   - **Optional Filters:** `--tmall-only`, `--verified-only` (only top-tier trusted stores across all 4 platforms), `--min-price=<num>`, `--max-price=<num>`, `--category=<mini-pc|edge-ai|local-ai|gadgets|phone-cases|accessories>`.
 
----
-
-## Stage 2 — Safe Live Fetch (API-First, Same-Tab Browser Session)
-
-Follow **`taobao-anti-bot-fetch`** discipline:
-1. Reuse an already-authenticated browser session if open; otherwise open `https://s.taobao.com/search?q=<URL_ENCODED_ZH_QUERY>`.
-2. **Check for Login / Anti-Bot Gate First:** If redirected to `login.taobao.com`, `sec.taobao.com`, or slider/QR challenge → pause cleanly per Hard Guardrail #1.
-3. **Collect Candidates Across the Requested Sort Modes:**
-   - **Best Sellers (`sales`):** `https://s.taobao.com/search?q=<Q>&sort=sale-desc`
-   - **Lowest Price (`price`):** `https://s.taobao.com/search?q=<Q>&sort=price-asc` *(apply `--min-price` / `--max-price` if provided, or collect top 30 items for anti-bait filtering)*
-   - **Newest Arrivals (`new`):** `https://s.taobao.com/search?q=<Q>&sort=date-desc` *(or filter items tagged `新品` / `新款`)*
-   - *(Optional `--tmall-only`)*: append `&tab=mall` (or filter `is_tmall === true`).
-4. **Extract Structured Fields Per Item** (preferring intercepted search JSON such as `mtop.relationrecommend.wirelessrecommend.recommend` / `window.g_page_config` / `itemsArray`, falling back to validated visible DOM cards):
-   - `item_id`
-   - `title_zh`
-   - `product_url` (clean canonical `https://item.taobao.com/item.htm?id=<id>` or `https://detail.tmall.com/item.htm?id=<id>`)
-   - `price_cny` (numeric)
-   - `sales_text` & `sales_count` (numeric parsed from e.g. `1万+人付款` → `10000`, `500+人付款` → `500`)
-   - `shop_name`
-   - `shop_url` (store homepage URL if present, e.g. `https://shop<id>.taobao.com` or `https://<brand>.tmall.com`)
-   - `is_tmall` (boolean)
-   - `is_flagship` (boolean — `旗舰店` / `官方旗舰店` / `品牌直营`)
-   - `shop_level` (`tmall_flagship | tmall | gold_crown | blue_crown | diamond | heart | unknown`)
-   - `shop_level_count` (1–5 for crowns/diamonds/hearts when visible)
-   - `dsr_desc`, `dsr_service`, `dsr_logistics` (0–5.0 when visible)
-   - `repeat_buyer_text` (e.g. `回头客`, `好评率99%` when visible)
-   - `is_new_arrival` (boolean — `新品` / `2026新款` / from `date-desc`)
-   - `source_sort` (`sales | price | new`)
+2. **Generate Dual-Language Search Keywords Automatically:**
+   - **Chinese Query (`ZH`) for Taobao / Tmall / 1688:** native merchant wording + exact model/chip identifiers (e.g., `迷你主机 Ryzen AI 9 HX370`, `芳纶纤维 600D 凯夫拉 手机壳 iPhone16Pro`, `OCuLink 显卡坞 CNC`).
+   - **English Query (`EN`) for Alibaba / AliExpress:** clean export/manufacturer keywords (e.g., `Ryzen AI 9 HX 370 mini PC OCuLink`, `600D aramid fiber MagSafe case iPhone 16 Pro`, `OCuLink 64Gbps eGPU dock CNC`).
+   - Always print both the ZH and EN queries used in the summary header.
 
 ---
 
-## Stage 3 — Trust-First Scoring, Anti-Bait Price Filter & THB Landed Estimate
+## Stage 2 — Safe Live Multi-Platform Fetch (API-First, Same-Tab Browser)
 
-Run the deterministic local scorer script on extracted items (or apply the exact same rules):
+For each active platform, reuse an already-authenticated browser session where available, intercept structured search JSON first before falling back to validated visible DOM, and pause cleanly on any login/QR gate:
+
+| Platform | Query Lang | Currency | Search Entry & Sort Parameters |
+|---|---|---|---|
+| **Taobao / Tmall** | `ZH` | `CNY` | `https://s.taobao.com/search?q=<ZH>` (`sort=sale-desc`, `sort=price-asc`, `sort=date-desc`; `&tab=mall` for Tmall) |
+| **1688** | `ZH` | `CNY` | `https://s.1688.com/selloffer/offer_search.htm?keywords=<ZH>` (Sort: `成交额/销量` Best Sellers, `价格从低到高` Lowest Price, `最新` Newest; prioritize `实力商家` / `超级工厂`) |
+| **Alibaba** | `EN` | `USD` | `https://www.alibaba.com/trade/search?SearchText=<EN>` (Filters: `Verified Supplier`, `Trade Assurance`; Sort: Best Match/Most Popular, Price Low→High, Newest) |
+| **AliExpress** | `EN` | `USD` | `https://www.aliexpress.com/w/wholesale-<EN-slug>.html` (`sortType=total_tranpro_desc` Orders/Sales, `price_asc` Lowest Price, `create_desc` Newest; prioritize `Choice` / `Official Store`) |
+
+### Structured Fields to Extract Per Candidate
+- `platform`: `taobao | tmall | 1688 | alibaba | aliexpress`
+- `item_id`, `title_orig` (`title_zh` / `title_en`), `product_url` (canonical item URL)
+- `price` (numeric) + `currency` (`CNY | USD`)
+- `moq` (integer, default `1`; important for `1688` & `alibaba`) + `tier_summary` (e.g. `10+ pcs: ¥4,100` when shown)
+- `sales_text` & `sales_count` (numeric)
+- `shop_name`, `shop_url`
+- Platform trust attributes (whatever is genuinely visible on the page):
+  - **Taobao/Tmall:** `is_tmall`, `is_flagship`, `shop_level` (`tmall_flagship|tmall|gold_crown|blue_crown|diamond|heart`), `shop_level_count` (1–5), `dsr_desc`, `dsr_service`, `dsr_logistics`, `repeat_buyer_text`
+  - **1688:** `is_super_factory` (`超级工厂`), `is_power_merchant` (`实力商家`), `years_active` (`诚信通 X年`), `repeat_rate_pct` (`回头率 %`)
+  - **Alibaba:** `is_verified_supplier` (`Verified Supplier` / `Verified PRO`), `trade_assurance`, `years_active`, `rating` (0–5.0)
+  - **AliExpress:** `is_official_store` (`Official Store` / `Brand+`), `is_choice` (`Choice`), `rating` (0–5.0), `positive_feedback_pct` (0–100)
+- `is_new_arrival` (boolean), `source_sort` (`sales | price | new`)
+
+---
+
+## Stage 3 — Unified Trust Scoring, Anti-Bait Filter & Cross-Currency THB Landed Estimate
+
+Run the deterministic multi-platform scorer script:
 ```bash
 node .agents/skills/taobao-search/scripts/score-results.mjs \
   --input "<scratch>/search-raw.json" \
   --category "<category>" \
   --top 5
 ```
-*(If CASESINI MCP is connected, call `pricing_get_fx_rules` first and pass `--cny-rate`, `--margin-pct`, etc. so the estimated THB retail prices match live store rules!)*
+*(Optional flags: `--platforms taobao,tmall,1688,alibaba,aliexpress`, `--verified-only`, `--cny-rate 5.05`, `--usd-rate 35.5`, `--margin-pct 28`, `--min-price`, `--max-price`. If CASESINI MCP is connected, pull live `cny_to_thb` / `usd_to_thb` via `pricing_get_fx_rules` first.)*
 
-### Store Trust Tier Priority (Built into `score-results.mjs`)
-1. **🥇 Tmall Official Flagship (`tmall_flagship`):** +100 base trust score (official brand store, highest reliability)
-2. **🥇 Tmall Store (`tmall`):** +88 base trust score
-3. **🥈 Taobao Gold Crown (`gold_crown`, `金冠` 1–5):** +82–90 trust score
-4. **🥈 Taobao Blue Crown (`blue_crown`, `皇冠` 1–5):** +70–78 trust score
-5. **🥉 Taobao Diamond (`diamond`, `钻` 3–5):** +52–60 trust score (1–2 diamonds: +40–45)
-6. **⚠️ Taobao Heart / New Shop (`heart`, `心` 1–5):** +15–25 trust score — flagged with `⚠️ ร้านใหม่/ดาวน้อย` and never ranked above Crown/Tmall stores in Best Sellers or Lowest Price unless no trusted stores exist.
-7. **DSR & Popularity Bonuses:** `+8` when average DSR ≥ 4.8 (`+4` when ≥ 4.7), `+6` when high repeat-buyer tag (`回头客`) or sales ≥ 100.
+### Platform-Specific Trust Tier Priority (Built into `score-results.mjs`)
+- **Taobao / Tmall:** 🥇 `Tmall Official Flagship` (100) → 🥇 `Tmall` (88) → 🥈 `Gold Crown 金冠` (82–90) → 🥈 `Blue Crown 皇冠` (70–78) → 🥉 `Diamond 钻 3–5` (55–61) → ⚠️ `Heart 心` (16–24, flagged)
+- **1688:** 🥇 `超级工厂 Super Factory` (98) → 🥇 `实力商家 Power Merchant` (90) → 🥈 `诚信通 ≥ 3 ปี + 回头率สูง` (72–84) → 🥉 `ร้าน 1688 ทั่วไป` (50) → ⚠️ `ร้านใหม่ < 1 ปี` (30, flagged)
+- **Alibaba:** 🥇 `Verified Supplier + Trade Assurance` (96) → 🥈 `Gold Supplier + Trade Assurance` (82) → 🥉 `Trade Assurance` (68) → ⚠️ `Unverified Supplier` (32, flagged)
+- **AliExpress:** 🥇 `Official Store / Brand+` (94) → 🥈 `AliExpress Choice / Top Brand` (82) → 🥉 `High Feedback ≥ 96%` (68) → ⚠️ `Low Feedback / Unrated` (30, flagged)
 
-### Anti-Bait Filter (Mandatory for Lowest Price Mode)
-Automatically exclude non-product / bait listings before picking the Lowest Price Top 5:
-- Titles containing deposit/filler terms: `定金`, `预付款`, `补差价`, `邮费`, `运费`, `专拍`, `赠品`, `空盒`, `配件专拍`, `链接补拍`, `咨询客服改价`
-- Extreme bait prices: items priced below **35% of the median CNY price** of the Best Sellers set (unless the user explicitly passed `--min-price` below that threshold).
+### Anti-Bait Filter (Applied Across All Platforms)
+- Excludes Chinese & English bait/deposit/filler titles: `定金`, `订金`, `预付款`, `补差价`, `邮费`, `运费`, `专拍`, `赠品`, `空盒`, `deposit only`, `shipping fee link`, `vip link`, `extra fee`, `difference link`, `price difference`.
+- Normalizes every price into **THB landed cost basis** before computing the median price floor (`35%` of median) so a `¥19` dust filter or `$1` fee link never pollutes either Best Sellers or Lowest Price — even when comparing CNY (Taobao/1688) and USD (Alibaba/AliExpress) side by side!
 
 ---
 
 ## Stage 4 — Present Ranked Results in Thai + 1-Click Handoff
 
-Present a concise, scannable Thai report:
-1. **Search Summary:** Thai/English query → Chinese Taobao query used, active filters, FX rate used (`1 CNY ≈ X.XX THB`).
-2. **Three Ranked Tables (Top 5 each, or the requested mode only):**
+Present a crisp, scannable Thai sourcing report:
+1. **Search Summary:** คำค้นภาษาจีน (`ZH` สำหรับ Taobao/Tmall/1688) + คำค้นภาษาอังกฤษ (`EN` สำหรับ Alibaba/AliExpress), แพลตฟอร์มที่ค้นหาได้, อัตราแลกเปลี่ยนที่ใช้ (`1 CNY ≈ X.XX THB`, `1 USD ≈ X.XX THB`).
+2. **Three Ranked Tables (Default Top 5 per category, adapted cleanly if fewer high-trust items exist):**
    - **🏆 อันดับขายดีที่สุด (Best Sellers — คัดร้านยอดนิยม/ดาวสูงก่อน)**
-   - **💰 อันดับราคาถูกที่สุด (Lowest Price — กรองราคาหลอก/มัดจำแล้ว)**
+   - **💰 อันดับราคาถูกที่สุด (Lowest Price — เทียบข้ามแพลตฟอร์มหลังกรองราคาหลอก/มัดจำ)**
    - **🆕 อันดับสินค้าออกใหม่ล่าสุด (Newest Arrivals)**
 
 Each table row includes:
-| # | สินค้า (สรุปไทย + จีน) | ราคาจีน (CNY) | ราคาขายไทยประมาณ (THB) | ยอดขาย | ร้านค้า & ความน่าเชื่อถือ | ลิงก์สินค้า & ลิงก์ร้าน |
-|---|---|---|---|---|---|---|
+| # | แพลตฟอร์ม | สินค้า (สรุปไทย + ชื่อเดิม) | ราคาต้นทาง (CNY/USD) & MOQ | ราคาขายไทยประมาณ (THB) | ยอดขาย | ร้านค้า & ระดับความน่าเชื่อถือ | ลิงก์สินค้า & ลิงก์ร้าน |
+|---|---|---|---|---|---|---|---|
 
-3. **Store Owner Recommendation (1–2 sentences):** Highlight the single best overall pick balancing store trust (Tmall Flagship / Gold Crown), sales velocity, and landed margin.
+3. **Sourcing Strategy Summary (2–3 bullets):**
+   - **คุ้มสุดสำหรับพรีออเดอร์รายชิ้น (MOQ 1):** แนะนำตัวเลือกที่ดีที่สุดจาก Taobao/Tmall หรือ AliExpress
+   - **คุ้มสุดสำหรับสั่งจำนวน/ราคาส่ง (MOQ สูงกว่า):** แนะนำโรงงาน/ผู้ผลิตจาก 1688 หรือ Alibaba (พร้อมระบุ MOQ)
 4. **1-Click Next Action Prompt:**
-   > *"พิมพ์หมายเลขที่ต้องการนำมาลงขาย เช่น **`ลงขาย #1`** หรือ **`/tabao listing <URL>`** เพื่อให้ผมดึงสเปกละเอียด, แปลรูปเป็นภาษาอังกฤษ, ทำ SEO 2 ภาษา และสร้าง Draft บน `casesini.com` ต่อทันทีครับ"*
+   > *"พิมพ์หมายเลขที่ต้องการนำมาลงขาย เช่น **`ลงขาย #1`** หรือ **`/tabao listing <URL>`** เพื่อดึงสเปกละเอียด, แปลรูปภาษาอังกฤษ, ทำ SEO 2 ภาษา และสร้าง Draft บน `casesini.com` ต่อทันทีครับ"*
