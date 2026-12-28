@@ -113,3 +113,27 @@ export function buildPlerdyScriptUrl(
   const bucket = Math.floor(nowMs / 300000);
   return `https://${host}/public/js/click/main.js?v=${bucket}`;
 }
+
+export interface PlerdyAdminLinks {
+  dashboard: string;
+  trafficValue: string;
+  heatmaps: string;
+  sessionReplay: string;
+  seoAudit: string;
+  ipExclusions: string;
+}
+
+/**
+ * Builds verified Plerdy admin deep-links for a given site ID (_suid).
+ */
+export function buildPlerdyAdminLinks(suid: number): PlerdyAdminLinks {
+  const id = Math.trunc(suid);
+  return {
+    dashboard: `https://app.plerdy.com/admin/dashboard/${id}`,
+    trafficValue: `https://app.plerdy.com/admin/lost-revenue-finder/${id}`,
+    heatmaps: `https://app.plerdy.com/admin/heatmaps?id=${id}`,
+    sessionReplay: `https://app.plerdy.com/admin/session-replay?id=${id}`,
+    seoAudit: `https://app.plerdy.com/admin/seo?id=${id}`,
+    ipExclusions: `https://app.plerdy.com/admin/data_collection/${id}?user_id=${id}&tab=ip`,
+  };
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildPlerdyAdminLinks,
   buildPlerdyScriptUrl,
   isAllowedPlerdyHost,
   isPlerdyExcludedPath,
@@ -101,6 +102,21 @@ describe("Plerdy analytics helpers", () => {
       expect(buildPlerdyScriptUrl("evil.example.com", nowMs)).toBe(
         `https://d.plerdy.com/public/js/click/main.js?v=${expectedBucket}`
       );
+    });
+  });
+
+  describe("buildPlerdyAdminLinks", () => {
+    it("returns all 6 verified HTTPS Plerdy admin links for site ID 85647", () => {
+      const links = buildPlerdyAdminLinks(85647);
+      expect(links).toEqual({
+        dashboard: "https://app.plerdy.com/admin/dashboard/85647",
+        trafficValue: "https://app.plerdy.com/admin/lost-revenue-finder/85647",
+        heatmaps: "https://app.plerdy.com/admin/heatmaps?id=85647",
+        sessionReplay: "https://app.plerdy.com/admin/session-replay?id=85647",
+        seoAudit: "https://app.plerdy.com/admin/seo?id=85647",
+        ipExclusions:
+          "https://app.plerdy.com/admin/data_collection/85647?user_id=85647&tab=ip",
+      });
     });
   });
 });
