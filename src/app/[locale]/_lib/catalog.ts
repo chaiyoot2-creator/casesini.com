@@ -61,6 +61,7 @@ function mapPublicProduct(
     en_content: p.en_content,
     images: p.images ?? [],
     video_url: p.video_url ?? null,
+    video_subtitles: p.video_subtitles ?? null,
     created_at: p.created_at.toISOString(),
     variants: variants
       .sort((a, b) => a.sort_order - b.sort_order)

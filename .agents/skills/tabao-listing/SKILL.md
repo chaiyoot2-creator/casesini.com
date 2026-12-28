@@ -71,12 +71,13 @@ Invoke **`taobao-image-localize`**:
 
 ---
 
-## Stage 4 — Video Handling (Run only if `has_video === true`)
+## Stage 4 — Video Handling & Bilingual Subtitles (Run only if `has_video === true`)
 
 Invoke **`taobao-video-extract`**:
 1. Localize the video cover/poster image to English via `taobao-image-localize`.
 2. Download & validate direct `.mp4`/`.webm` (`≤ 25 MB`). If HLS/protected/oversized, note clearly for manual replacement rather than inventing a link.
-3. Keep the validated video ready for MCP upload (`<seo-slug>-demo.mp4`).
+3. Generate **bilingual WebVTT subtitle tracks** (`<seo-slug>-sub-th.vtt` for Thai and `<seo-slug>-sub-en.vtt` for English) by inspecting the video frames/audio via `read_file`, syncing accurate cues with zero fabricated specs.
+4. Keep the validated video (`<seo-slug>-demo.mp4`) and `video_subtitles: { th, en }` ready for CASESINI MCP upload/staging.
 
 ---
 
@@ -114,7 +115,7 @@ Build and **verify exact character counts** before creating the draft:
 
 1. Upload every optimized WebP image via **`media_upload_base64`** (passing `filename_hint` = SEO filename without `.webp` so `/api/media/products/<seo-slug>-01-hero-<hash>.webp` stays readable!) — or `media_upload_from_url` for clean direct URLs.
 2. If a validated video exists, upload it with `filename_hint: "<seo-slug>-demo"`.
-3. Call **`catalog_create_draft_product`** with `status: "draft"`, full `source` traceability, symmetric `th`/`en` blocks, `variants[]` (including `source_image_url` + mirrored `hosted_image_url`), `images[]`, optional `video_url`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
+3. Call **`catalog_create_draft_product`** with `status: "draft"`, full `source` traceability, symmetric `th`/`en` blocks, `variants[]` (including `source_image_url` + mirrored `hosted_image_url`), `images[]`, optional `video_url`, optional `video_subtitles: { th, en }`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
    - If `is_duplicate: true`, report the existing product and ask whether to update instead of overwriting.
 
 ---
@@ -129,7 +130,7 @@ Present one crisp **Product Review Package** in Thai containing:
 2. **SEO Meta & Keywords Check:** Exact `th` / `en` `meta_title` (`XX/60 chars`), `meta_description` (`XXX/160 chars`), full Descriptions/5 Bullets, and 15 Keywords each.
 3. **Specs Extracted (with Source Tag):** Table showing each spec and whether it came from `text` or `image_ocr` (and listing any missing fields left `null` honestly).
 4. **Image Audit Table:** Every image's bucket, CN→EN translation summary, SEO filename, dimensions (`1200×900`), file size (`KB`), hosted URL, and QA status (display localized previews where helpful).
-5. **Video Status:** Uploaded `video_url` + localized cover (or note if HLS/protected/has baked-in Chinese audio/subtitles).
+5. **Video & Bilingual Subtitles Status:** Uploaded `video_url`, localized cover, and paired **TH (`sub-th.vtt`) + EN (`sub-en.vtt`)** subtitle cue summary (or note if HLS/protected/has baked-in Chinese audio/subtitles).
 6. **Pricing & Margin Table (from MCP):**
 
 | SKU | Variant (TH / EN) | Source Cost | Weight | Retail THB | Retail USD | Est. Margin % |

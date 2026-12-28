@@ -174,6 +174,11 @@ export const fxRules = pgTable("fx_rules", {
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export interface ProductVideoSubtitles {
+  th?: string | null;
+  en?: string | null;
+}
+
 export const products = pgTable("products", {
   id: text("id").primaryKey(),
   slug: text("slug").notNull().unique(),
@@ -194,6 +199,7 @@ export const products = pgTable("products", {
   en_content: jsonb("en_content").$type<ProductLocalizedContent>().notNull(),
   images: jsonb("images").$type<string[]>().notNull().default([]),
   video_url: text("video_url"),
+  video_subtitles: jsonb("video_subtitles").$type<ProductVideoSubtitles | null>(),
   auto_price_sync: boolean("auto_price_sync").notNull().default(true),
   last_price_synced_at: timestamp("last_price_synced_at", { withTimezone: true }),
   last_sync_status: text("last_sync_status"),

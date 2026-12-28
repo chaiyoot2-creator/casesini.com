@@ -225,7 +225,11 @@
     "attrWifi": "Wireless",
     "attrColor": "Finish",
     "attrExtras": "Included",
-    "attrConfig": "Package"
+    "attrConfig": "Package",
+    "subtitlesLabel": "Subtitles (CC)",
+    "subtitlesOff": "Off",
+    "subtitlesTh": "ไทย (TH)",
+    "subtitlesEn": "English"
   },
   "cart": {
     "title": "Pre-Order Cart",

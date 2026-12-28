@@ -225,7 +225,11 @@
     "attrWifi": "ไร้สาย",
     "attrColor": "สีตัวเครื่อง",
     "attrExtras": "อุปกรณ์ในชุด",
-    "attrConfig": "แพ็กเกจ"
+    "attrConfig": "แพ็กเกจ",
+    "subtitlesLabel": "คำบรรยาย (Subtitles)",
+    "subtitlesOff": "ปิด",
+    "subtitlesTh": "ไทย",
+    "subtitlesEn": "English"
   },
   "cart": {
     "title": "ตะกร้าพรีออเดอร์",

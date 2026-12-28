@@ -78,6 +78,7 @@ function serializePublicProduct(
     },
     images: p.images,
     video_url: p.video_url ?? null,
+    video_subtitles: p.video_subtitles ?? null,
     price_range: {
       min_thb: thbPrices.length > 0 ? Math.min(...thbPrices) : null,
       max_thb: thbPrices.length > 0 ? Math.max(...thbPrices) : null,

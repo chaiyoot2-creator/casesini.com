@@ -46,6 +46,7 @@ export interface PublicProduct {
   en_content: ProductLocalizedContent;
   images: string[];
   video_url?: string | null;
+  video_subtitles?: { th?: string | null; en?: string | null } | null;
   created_at: string;
   variants: PublicVariant[];
 }

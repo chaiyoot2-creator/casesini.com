@@ -36,11 +36,11 @@ Verify the handoff package includes:
    - `moq`, `tier_prices[]` (wholesale breaks from Alibaba/1688/Taobao)
    - `weight_g` (null if unknown → `weight_estimated: true`)
    - `source_image_url` + mirrored option swatch `hosted_image_url` (so each model/color card displays its real photo)
-6. **Localized SEO Media:** all WebP images (`1200×900`, `≤ 250 KB`, `<slug>-01-hero.webp`, etc.) + optional `video_url` (`<slug>-demo.mp4`).
+6. **Localized SEO Media:** all WebP images (`1200×900`, `≤ 250 KB`, `<slug>-01-hero.webp`, etc.) + optional `video_url` (`<slug>-demo.mp4`) and bilingual `video_subtitles: { th, en }` (`<slug>-sub-th.vtt`, `<slug>-sub-en.vtt`).
 
 ### Execution Steps
 1. Upload every optimized image via **`media_upload_base64`** (passing `filename_hint` = SEO base name) or **`media_upload_from_url`**. Upload validated `.mp4`/`.webm` video (if present) the same way.
-2. Call **`catalog_create_draft_product`** with `auto_price_sync: true`, permanent `source.url`, all variants (regular + promo + wholesale tiers), full TH/EN SEO, mirrored `images[]`, `video_url`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
+2. Call **`catalog_create_draft_product`** with `auto_price_sync: true`, permanent `source.url`, all variants (regular + promo + wholesale tiers), full TH/EN SEO, mirrored `images[]`, `video_url`, `video_subtitles: { th, en }`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
    - If `is_duplicate: true`, report the existing product and ask whether to update via `catalog_update_product` or sync via `pricing_sync_from_source`.
 3. Show the user the complete **Draft Review Table** (SEO URLs `/th/products/<slug>` & `/en/products/<slug>`, Meta char counts, 15 Keywords, Image/Video gallery summary, Variant Retail/Compare-At/Wholesale THB/USD & Margin %, linked `source.url`).
 4. **HARD STOP — Approval Gate:** Do **NOT** call `catalog_publish_product` until the user explicitly approves (`อนุมัติเผยแพร่` / `publish`).

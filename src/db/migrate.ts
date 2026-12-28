@@ -193,6 +193,7 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   );`,
 
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS video_url TEXT;`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS video_subtitles JSONB;`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS auto_price_sync BOOLEAN NOT NULL DEFAULT true;`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS last_price_synced_at TIMESTAMPTZ;`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS last_sync_status TEXT;`,

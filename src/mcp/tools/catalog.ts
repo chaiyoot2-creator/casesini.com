@@ -78,6 +78,7 @@ function serializeAdminProduct(
     en: p.en_content,
     images: p.images,
     video_url: p.video_url ?? null,
+    video_subtitles: p.video_subtitles ?? null,
     variants: variants
       .slice()
       .sort((a, b) => a.sort_order - b.sort_order)
@@ -172,6 +173,13 @@ export function registerCatalogTools(server: McpServer): void {
         variants: z.array(variantInputSchema).min(1),
         images: z.array(z.string()).optional().default([]),
         video_url: z.string().optional().nullable(),
+        video_subtitles: z
+          .object({
+            th: z.string().optional().nullable(),
+            en: z.string().optional().nullable(),
+          })
+          .optional()
+          .nullable(),
         auto_price_sync: z.boolean().optional().default(true),
         preorder: preorderEtaSchema.optional().default({
           eta_min_days: 7,
@@ -275,6 +283,7 @@ export function registerCatalogTools(server: McpServer): void {
           en_content: args.en,
           images: args.images,
           video_url: args.video_url ?? null,
+          video_subtitles: args.video_subtitles ?? null,
           auto_price_sync: args.auto_price_sync ?? true,
           last_price_synced_at: now,
           last_sync_status: "initial",
@@ -424,6 +433,13 @@ export function registerCatalogTools(server: McpServer): void {
         en: partialLocalizedContentSchema.optional(),
         images: z.array(z.string()).optional(),
         video_url: z.string().optional().nullable(),
+        video_subtitles: z
+          .object({
+            th: z.string().optional().nullable(),
+            en: z.string().optional().nullable(),
+          })
+          .optional()
+          .nullable(),
         preorder: preorderEtaSchema.partial().optional(),
         variants: z.array(variantInputSchema).optional(),
       },
@@ -499,6 +515,10 @@ export function registerCatalogTools(server: McpServer): void {
               args.video_url !== undefined
                 ? args.video_url
                 : existing.video_url,
+            video_subtitles:
+              args.video_subtitles !== undefined
+                ? args.video_subtitles
+                : existing.video_subtitles,
             updated_at: now,
           })
           .where(eq(schema.products.id, existing.id));

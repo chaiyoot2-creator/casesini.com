@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
+  Captions,
   Check,
   Clock,
   Cpu,
@@ -182,6 +183,37 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const [showVideo, setShowVideo] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
+  const subTh = product.video_subtitles?.th ?? null;
+  const subEn = product.video_subtitles?.en ?? null;
+  const hasSubtitles = Boolean(subTh || subEn);
+  const [subtitleLang, setSubtitleLang] = useState<"off" | "th" | "en">(() => {
+    if (locale === "th" && subTh) return "th";
+    if (locale === "en" && subEn) return "en";
+    if (subTh) return "th";
+    if (subEn) return "en";
+    return "off";
+  });
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const syncTextTracks = React.useCallback(
+    (lang: "off" | "th" | "en") => {
+      const video = videoRef.current;
+      if (!video || !video.textTracks) return;
+      for (let i = 0; i < video.textTracks.length; i++) {
+        const track = video.textTracks[i];
+        track.mode =
+          lang !== "off" && track.language === lang ? "showing" : "disabled";
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (showVideo) {
+      syncTextTracks(subtitleLang);
+    }
+  }, [showVideo, subtitleLang, syncTextTracks]);
+
   const activeVariant =
     variants.find((v) => v.id === selectedId) ?? initialVariant;
 
@@ -297,13 +329,35 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             <div className="surface-card aspect-[4/3] w-full overflow-hidden rounded-2xl">
               {showVideo && product.video_url ? (
                 <video
+                  ref={videoRef}
                   src={product.video_url}
                   poster={gallery[0] ?? undefined}
                   controls
                   playsInline
                   preload="metadata"
+                  crossOrigin="anonymous"
+                  onLoadedMetadata={() => syncTextTracks(subtitleLang)}
                   className="h-full w-full bg-black object-contain"
-                />
+                >
+                  {subTh ? (
+                    <track
+                      kind="subtitles"
+                      srcLang="th"
+                      label={t("subtitlesTh")}
+                      src={subTh}
+                      default={subtitleLang === "th"}
+                    />
+                  ) : null}
+                  {subEn ? (
+                    <track
+                      kind="subtitles"
+                      srcLang="en"
+                      label={t("subtitlesEn")}
+                      src={subEn}
+                      default={subtitleLang === "en"}
+                    />
+                  ) : null}
+                </video>
               ) : (
                 <ProductVisual
                   src={currentImage}
@@ -315,6 +369,54 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 />
               )}
             </div>
+
+            {showVideo && product.video_url && hasSubtitles ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ink-muted)]">
+                  <Captions className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
+                  {t("subtitlesLabel")}
+                </span>
+                <div className="inline-flex items-center gap-1" role="group" aria-label={t("subtitlesLabel")}>
+                  <button
+                    type="button"
+                    onClick={() => setSubtitleLang("off")}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                      subtitleLang === "off"
+                        ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] ring-1 ring-[var(--border-strong)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {t("subtitlesOff")}
+                  </button>
+                  {subTh ? (
+                    <button
+                      type="button"
+                      onClick={() => setSubtitleLang("th")}
+                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                        subtitleLang === "th"
+                          ? "bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan-text)] ring-1 ring-[var(--accent-cyan)]"
+                          : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                      }`}
+                    >
+                      {t("subtitlesTh")}
+                    </button>
+                  ) : null}
+                  {subEn ? (
+                    <button
+                      type="button"
+                      onClick={() => setSubtitleLang("en")}
+                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                        subtitleLang === "en"
+                          ? "bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan-text)] ring-1 ring-[var(--accent-cyan)]"
+                          : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                      }`}
+                    >
+                      {t("subtitlesEn")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
 
             {gallery.length > 1 || product.video_url ? (
               <div className="flex gap-2 overflow-x-auto pb-1">
