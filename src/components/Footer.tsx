@@ -136,6 +136,22 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/about"
+                  className="text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  {t("aboutLink")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/contact"
+                  className="text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  {t("contactLink")}
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/admin"
                   className="text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)]"
                 >
@@ -169,7 +185,12 @@ export function Footer() {
         </div>
 
         <div className="hairline-top mt-10 flex flex-col gap-2 pt-6 text-xs text-[var(--ink-subtle)] sm:flex-row sm:items-center sm:justify-between">
-          <p>{t("rights", { year: new Date().getFullYear() })}</p>
+          <div className="space-y-1">
+            <p>{t("rights", { year: new Date().getFullYear() })}</p>
+            <p className="text-[11px] text-[var(--ink-muted)]">
+              {t("companyLine")}
+            </p>
+          </div>
           <p>{t("domainNote")}</p>
         </div>
       </div>

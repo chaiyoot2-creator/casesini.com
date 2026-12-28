@@ -44,6 +44,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.85,
         alternates: { languages: buildAlternateLanguages(siteUrl, "/guides") },
+      },
+      {
+        url: `${siteUrl}/${locale}/about`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.7,
+        alternates: { languages: buildAlternateLanguages(siteUrl, "/about") },
+      },
+      {
+        url: `${siteUrl}/${locale}/contact`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.7,
+        alternates: { languages: buildAlternateLanguages(siteUrl, "/contact") },
       }
     );
 
