@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Clock, ShieldCheck, CreditCard, ArrowRight, BellRing } from "lucide-react";
 import { Link } from "./navigation";
 import { PRODUCT_CATEGORIES } from "./types";
+import { BrandLogo } from "./BrandLogo";
 
 export function Footer() {
   const t = useTranslations("footer");
@@ -17,16 +18,8 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column */}
           <div className="lg:col-span-4">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <span
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)]"
-                aria-hidden="true"
-              >
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--accent-cyan)]" />
-              </span>
-              <span className="font-display text-lg font-bold tracking-[0.08em] text-[var(--ink-primary)]">
-                CASESINI
-              </span>
+            <Link href="/" className="inline-flex items-center" aria-label="CASESINI Home">
+              <BrandLogo size="md" />
             </Link>
             <p className="thai-copy mt-4 max-w-sm text-sm text-[var(--ink-muted)]">
               {t("tagline")}

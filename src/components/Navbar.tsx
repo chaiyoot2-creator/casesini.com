@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Link, usePathname, useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
+import { BrandLogo } from "./BrandLogo";
 
 interface NavCategoryItem {
   href: string;
@@ -127,17 +128,10 @@ export function Navbar() {
 
             <Link
               href="/"
-              className="flex items-center gap-2.5 shrink-0 rounded-md focus-visible:outline-2"
+              className="flex items-center shrink-0 rounded-md focus-visible:outline-2"
+              aria-label="CASESINI Home"
             >
-              <span
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)]"
-                aria-hidden="true"
-              >
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--accent-cyan)]" />
-              </span>
-              <span className="font-display text-lg font-bold tracking-[0.08em] text-[var(--ink-primary)] whitespace-nowrap">
-                CASESINI
-              </span>
+              <BrandLogo size="md" />
             </Link>
           </div>
 
@@ -394,9 +388,7 @@ export function Navbar() {
           />
           <aside className="surface-card absolute inset-y-0 left-0 flex w-[84vw] max-w-xs flex-col rounded-none border-r border-[var(--border-strong)] p-5 shadow-2xl overflow-y-auto">
             <div className="mb-6 flex items-center justify-between">
-              <span className="font-display text-lg font-bold tracking-[0.08em]">
-                CASESINI
-              </span>
+              <BrandLogo size="sm" />
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
