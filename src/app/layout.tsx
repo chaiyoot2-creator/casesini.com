@@ -31,12 +31,9 @@ export function generateMetadata(): Metadata {
   const verification = getSearchVerificationMeta();
   return {
     metadataBase: new URL(siteUrl),
-    title: {
-      default: "CASESINI — Precision Hardware Lab & AI Pre-Order",
-      template: "%s | CASESINI",
-    },
+    title: "CASESINI — Mini PC, Homelab & AI Hardware Thailand",
     description:
-      "Curated mini PCs, Edge AI developer kits, local LLM workstations, desk telemetry gadgets, and aramid phone cases. 7–15 day direct pre-order to Thailand.",
+      "Pre-order curated Mini PCs for office, homelab & local AI, Edge AI boards, and CNC cases. 7–15 day delivery to Thailand with 6-stage tracking.",
     icons: {
       icon: [
         { url: "/favicon.ico", sizes: "any" },

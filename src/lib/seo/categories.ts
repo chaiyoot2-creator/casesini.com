@@ -30,16 +30,16 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
     slug: "mini-pc",
     th: {
       name: "Mini PC",
-      h1: "Mini PC ชิป AI & OCuLink สำหรับโต๊ะทำงานและ Homelab",
-      metaTitle: "มินิพีซี AI & OCuLink พรีออเดอร์ 7–15 วัน",
+      h1: "Mini PC มินิพีซีทำงาน ออฟฟิศ Homelab & AI พรีออเดอร์ไทย",
+      metaTitle: "Mini PC ทำงาน Homelab & AI เริ่ม ฿4,890",
       metaDescription:
-        "รวมมินิพีซีชิป AMD Ryzen AI, NPU 50 TOPS, พอร์ต OCuLink ต่อการ์ดจอแยกได้ รองรับ DDR5 96GB พรีออเดอร์ตรงถึงไทย 7–15 วัน พร้อม QC ก่อนส่ง",
+        "พรีออเดอร์ Mini PC ทำงานออฟฟิศ Dual 2.5G Homelab ชิป Intel Core / AMD Ryzen เริ่มต้น ฿4,890 ส่งตรงถึงไทย 7–15 วัน พร้อมตรวจ QC ก่อนส่ง",
       intro:
-        "คัดเฉพาะมินิพีซีที่ระบายความร้อนนิ่ง พอร์ตครบ (OCuLink, USB4, Dual 2.5GbE) และอัปเกรด RAM/NVMe ได้จริง เหมาะกับสาย dev, Homelab และรัน Local AI บนโต๊ะทำงานโดยไม่กินพื้นที่",
+        "รวมมินิพีซีคัดเฉพาะครบทุกงบและงานจริง ตั้งแต่รุ่นเริ่มต้น Dual 2.5GbE สำหรับ Homelab, NAS และ Soft Router (Limyee M10 เริ่ม ฿4,890), รุ่นประหยัดไฟทำงาน/เรียนออนไลน์ (ACEMAGIC W1 Ryzen 3 5400U), รุ่นออฟฟิศแรงระดับ Intel Core (HW7077) ไปจนถึงรุ่นสาย AI และ OCuLink",
       checklist: [
-        "เลือกเครื่องที่มีพอร์ต OCuLink 64Gbps หากวางแผนต่อการ์ดจอแยก (eGPU) ภายหลัง",
-        "งาน Local LLM 7B–14B ควรเริ่มที่ RAM 32GB DDR5 ขึ้นไป และ 64GB สำหรับโมเดลที่ใหญ่กว่า",
-        "เช็กจำนวนสล็อต M.2 NVMe (รุ่น 2–3 สล็อตช่วยแยก OS กับไฟล์โมเดล GGUF ได้สะดวก)",
+        "งาน Homelab, NAS, Proxmox หรือ Soft Router เปิด 24 ชม. แนะนำรุ่น Dual 2.5GbE ที่ระบายความร้อนนิ่ง",
+        "งานออฟฟิศ ประชุมออนไลน์ และมัลติทาสก์ เลือกชิป Intel Core หรือ AMD Ryzen คู่กับ RAM 16–32GB และ NVMe SSD",
+        "รุ่น Barebone (ไม่รวม RAM/SSD) คุ้มกว่าหากมีอะไหล่เดิมอยู่แล้ว ส่วนรุ่นสำเร็จรูปเปิดใช้งานได้ทันที",
       ],
       faqs: [
         {
@@ -61,16 +61,16 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
     },
     en: {
       name: "Mini PC",
-      h1: "AI Mini PCs & OCuLink Workstations for Quiet Desks",
-      metaTitle: "AI Mini PCs & OCuLink Rigs — 7–15 Day Pre-Order Thailand",
+      h1: "Office, Homelab & AI Mini PCs — Pre-Order Thailand",
+      metaTitle: "Office, Homelab & AI Mini PCs from ฿4,890",
       metaDescription:
-        "Pre-order curated AMD Ryzen AI mini PCs with 50 TOPS NPU, native OCuLink 64Gbps eGPU ports, and DDR5 expansion. Delivered to Thailand in 7–15 days with QC.",
+        "Pre-order Intel Core, AMD Ryzen & Dual 2.5GbE Mini PCs for office, homelab, and AI from ฿4,890. 7–15 day delivery to Thailand with origin QC.",
       intro:
-        "Compact desktop computers selected for quiet sustained loads, native OCuLink expansion, dual 2.5GbE networking, and real RAM/NVMe upgradability for developers and homelab builders.",
+        "Curated compact desktops covering real-world budgets and workloads: Dual 2.5GbE nodes for 24/7 Homelab, NAS, and soft routers (Limyee M10 from ฿4,890), quiet Ryzen 3 office/study rigs (ACEMAGIC W1), Intel Core desktop replacements (HW7077), and AI/OCuLink workstations.",
       checklist: [
-        "Pick a unit with native OCuLink (64Gbps) if you plan to add an external desktop GPU later.",
-        "Start at 32GB DDR5 for 7B–14B quantized local models, or 64GB+ for heavier context windows.",
-        "Check M.2 NVMe slot count so you can keep OS and large GGUF model libraries separate.",
+        "Choose Dual 2.5GbE networking and quiet sustained cooling for 24/7 Homelab, Proxmox, NAS, or router duties.",
+        "Pick Intel Core or AMD Ryzen paired with 16–32GB RAM and NVMe storage for smooth office multitasking.",
+        "Choose Barebone if you already own compatible RAM/SSD, or pick a pre-configured kit for ready-to-boot setup.",
       ],
       faqs: [
         {

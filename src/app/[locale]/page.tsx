@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   ArrowRight,
@@ -45,6 +46,20 @@ const CATEGORY_ICONS: Record<ProductCategory, React.ComponentType<{ className?: 
   "phone-cases": Smartphone,
   accessories: Cable,
 };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const safeLocale = locale === "en" ? "en" : "th";
+  const t = await getTranslations({ locale: safeLocale, namespace: "meta" });
+  return {
+    title: { absolute: t("siteTitle") },
+    description: t("siteDescription"),
+  };
+}
 
 export default async function HomePage({
   params,

@@ -23,6 +23,9 @@ import {
   serializeJsonLd,
 } from "@/lib/seo/schema";
 import { getPublishedProducts } from "@/app/[locale]/_lib/catalog";
+import { CATEGORY_SEO_MAP } from "@/lib/seo/categories";
+import thMessages from "../messages/th.json";
+import enMessages from "../messages/en.json";
 
 const FORBIDDEN_INTERNAL_STRINGS = [
   "taobao.com",
@@ -216,5 +219,22 @@ describe("CASESINI SEO, GEO & AI Discovery System", () => {
     expect(keyRes200.status).toBe(200);
     expect(await keyRes200.text()).toBe("casesini-test-key-123456");
     delete process.env.INDEXNOW_API_KEY;
+  });
+
+  it("homepage and mini-pc category metadata stay within SEO length bounds", () => {
+    expect(thMessages.meta.siteTitle.length).toBeLessThanOrEqual(60);
+    expect(enMessages.meta.siteTitle.length).toBeLessThanOrEqual(60);
+    expect(thMessages.meta.siteDescription.length).toBeGreaterThanOrEqual(70);
+    expect(thMessages.meta.siteDescription.length).toBeLessThanOrEqual(160);
+    expect(enMessages.meta.siteDescription.length).toBeGreaterThanOrEqual(70);
+    expect(enMessages.meta.siteDescription.length).toBeLessThanOrEqual(160);
+
+    const miniPc = CATEGORY_SEO_MAP["mini-pc"];
+    expect(`${miniPc.th.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
+    expect(`${miniPc.en.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
+    expect(miniPc.th.metaDescription.length).toBeGreaterThanOrEqual(70);
+    expect(miniPc.th.metaDescription.length).toBeLessThanOrEqual(160);
+    expect(miniPc.en.metaDescription.length).toBeGreaterThanOrEqual(70);
+    expect(miniPc.en.metaDescription.length).toBeLessThanOrEqual(160);
   });
 });

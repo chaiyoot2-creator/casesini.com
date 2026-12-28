@@ -49,11 +49,18 @@ export function PlerdyTracker({
       return;
     }
 
+    const w = window as PlerdyWindow;
+
     if (isPlerdyExcludedPath(pathname)) {
+      // If a user navigated via client-side SPA link from a tracked storefront
+      // page into an excluded route (/admin, /account, /login, /register, /track),
+      // force a clean hard navigation so Plerdy is completely unloaded from memory.
+      if (w.__plerdyCode) {
+        window.location.replace(window.location.href);
+      }
       return;
     }
 
-    const w = window as PlerdyWindow;
     if (w.__plerdyCode) {
       return;
     }
