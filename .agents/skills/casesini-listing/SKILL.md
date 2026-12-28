@@ -23,7 +23,13 @@ Use immediately after **`/tabao listing`** completes (or when the user supplies 
 Verify the handoff package includes:
 1. `source`: `{ platform, url, item_id, endpoint_used, fetched_at, price_range }` — **permanent backend link** required for auto price sync & instant customer-order buy links.
 2. `slug`: clean lowercase SEO kebab-case URL slug (`<brand>-<model>-<product-type>`).
-3. `category`: one of `mini-pc | edge-ai | local-ai | gadgets | phone-cases | accessories`.
+3. `category`: classify strictly using the 6-category rubric (never blindly copy the search term):
+   - `local-ai`: Local LLM / ComfyUI / AI workstations (Ryzen AI 9 / AI Max, Core Ultra 45+ TOPS NPU, 32–128GB RAM, OCuLink eGPU, Dual 10GbE SFP+ AI nodes)
+   - `edge-ai`: Edge AI dev kits & robotics boards (NVIDIA Jetson Orin, RK3588, Hailo-8, Coral, industrial vision boxes)
+   - `mini-pc`: Everyday office, multi-display, media, or compact budget/homelab Mini PCs (Intel N100/N150, Ryzen U-series, etc.)
+   - `gadgets`: Standalone desk/tech gear (eGPU docks, KVM switches, portable monitors, GaN chargers, USB4 hubs)
+   - `phone-cases`: Smartphone cases (Aramid/Kevlar, CNC, MagSafe)
+   - `accessories`: Cables, mounts, enclosures, adapters, and upgrade parts (OCuLink/SFP+ cables, NVMe enclosures, VESA brackets)
 4. **Full TH & EN SEO blocks:**
    - `title`, `meta_title` (`≤ 50 chars` verified — **never append `| CASESINI`** since Next.js layout adds it automatically), `meta_description` (`140–160 chars` verified)
    - `intro` (2–3 sentences), **5 spec-grounded `bullets`**, merged `specs{}` (`text` + `image_ocr`), `target_audience`, **15 `keywords` each**, and `image_alts` per hosted image URL

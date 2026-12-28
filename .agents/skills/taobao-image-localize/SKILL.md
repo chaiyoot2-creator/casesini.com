@@ -35,8 +35,10 @@ For each `has_chinese_text` or `promo_clutter` image (and any video cover with C
    - Replace every Chinese text label strictly with the verified English translation table (`"<CN>" → "<EN>"`).
    - Remove all Taobao/Tmall promotional stickers, price tags, QR codes, and watermarks (`双11`, `包邮`, `热卖`, etc.).
    - Use crisp modern sans-serif typography (`Space Grotesk` / `Inter` style) on clean neutral studio background (`#F6F7F9` or matching dark studio surface).
+   - **HERO CARD TOP SAFE ZONE RULE (MANDATORY for `01-hero`):** The CASESINI storefront `ProductCard` overlays the ETA badge (`7–15 วัน`) in the **top-left** and the Category pill (`MINI-PC` / `LOCAL-AI`) in the **top-right** across the top `18%` of the `4:3` card thumbnail. Therefore, **`01-hero` MUST be clean product photography with ZERO text, logos, or callout badges inside the top 18% safe zone** (prefer zero text overlays on `01-hero` altogether; place feature headlines and spec callouts on slides `02`–`NN` instead!).
 3. **Visual QA Gate (Mandatory):** Call `read_file` on the generated image and verify:
    - Zero leftover Chinese characters or garbled glyphs.
+   - For `01-hero`: verify the top 18% strip has **no text or logos** that would collide with storefront corner badges.
    - Every English word, number, and unit is spelled accurately and matches verified specs.
    - The product itself still looks identical to the real item (no hallucinated ports/buttons).
    - If any error appears, regenerate once with a tighter correction prompt. If still imperfect, flag it clearly in the final review table for the user.

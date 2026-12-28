@@ -85,11 +85,18 @@ Invoke **`taobao-video-extract`**:
 
 Build and **verify exact character counts** before creating the draft:
 
-1. **SEO URL Slug & Store Links:**
+1. **SEO URL Slug, Category Classification & Store Links:**
    - Lowercase English kebab-case slug containing brand/model/product-type (e.g. `minisforum-ai-x1-pro-ryzen-ai-9-hx-370`)
    - Thai URL: `<SITE_URL>/th/products/<slug>`
    - English URL: `<SITE_URL>/en/products/<slug>`
-   - Category: one of `mini-pc | edge-ai | local-ai | gadgets | phone-cases | accessories`
+   - **Category Auto-Classification Rubric (MANDATORY — evaluate hardware intent, never default blindly to search keyword):**
+     - `local-ai`: Mini workstations & AI PCs built for **Local LLM / ComfyUI / On-device AI** (e.g., Ryzen AI 9 HX 370/470, Ryzen AI Max 395, Intel Core Ultra with 45+ TOPS NPU / vPro, 32GB–128GB RAM capacity, dedicated OCuLink eGPU port, or Dual 10GbE SFP+ AI-node specs).
+     - `edge-ai`: Embedded AI dev kits, robotics & computer-vision compute boards/boxes (e.g., NVIDIA Jetson Orin Nano/NX/AGX, Hailo-8, RK3588/RK3576, Coral TPU, industrial Edge AI boxes).
+     - `mini-pc`: General-purpose, office, 3-display multitasking, media, or compact budget/homelab Mini PCs (e.g., Intel N100/N150, Ryzen 3/5 U-series, compact everyday Windows/Linux boxes without flagship AI NPU / OCuLink workstation positioning).
+     - `gadgets`: Standalone desk/mobile tech devices (e.g., eGPU docks, KVM switches, portable monitors, GaN chargers, USB4 hubs, macro pads, smart desk instruments).
+     - `phone-cases`: Smartphone cases (e.g., Aramid/Kevlar fiber, CNC aluminum, MagSafe protective cases).
+     - `accessories`: Cables, adapters, mounts, and upgrade parts (e.g., OCuLink cables, 10GbE SFP+ transceivers/cables, M.2 NVMe enclosures, VESA brackets, fans, thermal pads).
+   - Always include **Category + 1-line Classification Rationale** in the Stage 7 Review Package so the user can confirm or override it before publishing.
 2. **Thai (`th`) SEO Block** (per `taobao-product-seo`):
    - `title`: crisp TH/EN model title
    - `meta_title`: **≤ 50 characters** — **NEVER append `| CASESINI`** (Next.js layout appends `| CASESINI` automatically!)
@@ -126,7 +133,7 @@ Build and **verify exact character counts** before creating the draft:
 
 Present one crisp **Product Review Package** in Thai containing:
 
-1. **Draft Summary & SEO URLs:** Product ID, Category, ETA `7–15 วัน`, `/th/products/<slug>`, `/en/products/<slug>`, Admin Draft Link (`<SITE_URL>/th/admin`).
+1. **Draft Summary, Category Rationale & SEO URLs:** Product ID, Category + 1-line classification rationale (per 6-category rubric), ETA `7–15 วัน`, `/th/products/<slug>`, `/en/products/<slug>`, Admin Draft Link (`<SITE_URL>/th/admin`).
 2. **SEO Meta & Keywords Check:** Exact `th` / `en` `meta_title` (`XX/60 chars`), `meta_description` (`XXX/160 chars`), full Descriptions/5 Bullets, and 15 Keywords each.
 3. **Specs Extracted (with Source Tag):** Table showing each spec and whether it came from `text` or `image_ocr` (and listing any missing fields left `null` honestly).
 4. **Image Audit Table:** Every image's bucket, CN→EN translation summary, SEO filename, dimensions (`1200×900`), file size (`KB`), hosted URL, and QA status (display localized previews where helpful).
