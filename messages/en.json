@@ -750,5 +750,27 @@
     "saveChannelBtn": "Save Settings",
     "sourcesManagerTitle": "Trusted RSS News Sources",
     "addSourceBtn": "Add RSS Source"
+  },
+  "chatWidget": {
+    "fabLabel": "Chat with us",
+    "title": "Hardware & Pre-Order Support",
+    "subtitle": "Choose your preferred channel to reach CASESINI",
+    "close": "Close chat menu",
+    "recommendedBadge": "Fastest",
+    "hoursNote": "Fast reply daily 09:00–22:00 ICT (GMT+7)",
+    "channels": {
+      "line": {
+        "name": "LINE Official",
+        "desc": "Quickest for Thailand spec & pre-order help"
+      },
+      "facebook": {
+        "name": "Facebook Page",
+        "desc": "Message CASESINI · fb.com/casesini"
+      },
+      "whatsapp": {
+        "name": "WhatsApp",
+        "desc": "+66 86 983 7655 (Thailand & International)"
+      }
+    }
   }
 }

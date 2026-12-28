@@ -750,5 +750,27 @@
     "saveChannelBtn": "บันทึกการตั้งค่า",
     "sourcesManagerTitle": "จัดการแหล่งข่าว RSS ที่น่าเชื่อถือ",
     "addSourceBtn": "เพิ่มแหล่งข่าว RSS"
+  },
+  "chatWidget": {
+    "fabLabel": "แชทสอบถาม",
+    "title": "ปรึกษาสเปก & สอบถามพรีออเดอร์",
+    "subtitle": "เลือกช่องทางที่สะดวกเพื่อคุยกับทีมงาน CASESINI",
+    "close": "ปิดหน้าต่างแชท",
+    "recommendedBadge": "แนะนำ",
+    "hoursNote": "ตอบไวทุกวัน 09:00–22:00 น. (เวลาไทย)",
+    "channels": {
+      "line": {
+        "name": "LINE Official",
+        "desc": "แชทถามสเปก / เช็กคิวพรีออเดอร์เร็วที่สุด"
+      },
+      "facebook": {
+        "name": "Facebook Page",
+        "desc": "ทักแชทเพจ CASESINI · fb.com/casesini"
+      },
+      "whatsapp": {
+        "name": "WhatsApp",
+        "desc": "+66 86 983 7655 (ไทย & ต่างประเทศ)"
+      }
+    }
   }
 }

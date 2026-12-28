@@ -6,6 +6,12 @@ import { Clock, ShieldCheck, CreditCard, ArrowRight, BellRing } from "lucide-rea
 import { Link } from "./navigation";
 import { PRODUCT_CATEGORIES } from "./types";
 import { BrandLogo } from "./BrandLogo";
+import {
+  FacebookIcon,
+  LineIcon,
+  SOCIAL_CHAT_CHANNELS,
+  WhatsAppIcon,
+} from "./FloatingChatWidget";
 
 export function Footer() {
   const t = useTranslations("footer");
@@ -37,6 +43,37 @@ export function Footer() {
                 <CreditCard className="h-3.5 w-3.5" />
                 {t("trustPayments")}
               </span>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {SOCIAL_CHAT_CHANNELS.map((ch) => (
+                <a
+                  key={ch.id}
+                  href={ch.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                >
+                  <span
+                    className="flex h-4 w-4 items-center justify-center rounded-full text-white"
+                    style={{ backgroundColor: ch.brandBg }}
+                  >
+                    {ch.id === "line" ? (
+                      <LineIcon className="h-2.5 w-2.5" />
+                    ) : ch.id === "facebook" ? (
+                      <FacebookIcon className="h-2.5 w-2.5" />
+                    ) : (
+                      <WhatsAppIcon className="h-2.5 w-2.5" />
+                    )}
+                  </span>
+                  <span>
+                    {ch.id === "line"
+                      ? "LINE"
+                      : ch.id === "facebook"
+                      ? "Facebook"
+                      : "WhatsApp"}
+                  </span>
+                </a>
+              ))}
             </div>
           </div>
 

@@ -1,0 +1,218 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
+import { ExternalLink, MessageCircle, X } from "lucide-react";
+
+export const SOCIAL_CHAT_CHANNELS = [
+  {
+    id: "line",
+    href: "https://lin.ee/ytiGk2H",
+    brandBg: "#06C755",
+    recommended: true,
+    handle: "@casesini · lin.ee/ytiGk2H",
+  },
+  {
+    id: "facebook",
+    href: "https://www.facebook.com/casesini",
+    brandBg: "#1877F2",
+    recommended: false,
+    handle: "fb.com/casesini",
+  },
+  {
+    id: "whatsapp",
+    href: "https://wa.me/66869837655",
+    brandBg: "#25D366",
+    recommended: false,
+    handle: "+66 86 983 7655",
+  },
+] as const;
+
+export function LineIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
+    </svg>
+  );
+}
+
+export function FacebookIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+    </svg>
+  );
+}
+
+export function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.49 0 .14 5.35.14 11.93c0 2.1.55 4.15 1.59 5.96L0 24l6.28-1.65a11.9 11.9 0 0 0 5.79 1.48h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.18-3.49-8.42zM12.08 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.63-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.87-9.9 9.87zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35z" />
+    </svg>
+  );
+}
+
+function ChannelIcon({ id }: { id: (typeof SOCIAL_CHAT_CHANNELS)[number]["id"] }) {
+  if (id === "line") return <LineIcon className="h-5 w-5 text-white" />;
+  if (id === "facebook") return <FacebookIcon className="h-5 w-5 text-white" />;
+  return <WhatsAppIcon className="h-5 w-5 text-white" />;
+}
+
+export function FloatingChatWidget() {
+  const t = useTranslations("chatWidget");
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [open]);
+
+  // Keep Admin dashboards unobstructed
+  if (pathname?.includes("/admin")) {
+    return null;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6"
+    >
+      {/* Expandable Chat Channels Panel */}
+      {open ? (
+        <div
+          id="casesini-chat-popover"
+          role="dialog"
+          aria-label={t("title")}
+          className="w-[310px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl"
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-3.5">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                </span>
+                <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                  {t("title")}
+                </p>
+              </div>
+              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                {t("subtitle")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-lg p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+              aria-label={t("close")}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* 3 Direct Channels */}
+          <div className="space-y-2 p-3">
+            {SOCIAL_CHAT_CHANNELS.map((ch) => (
+              <a
+                key={ch.id}
+                href={ch.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              >
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm transition-transform group-hover:scale-105"
+                  style={{ backgroundColor: ch.brandBg }}
+                >
+                  <ChannelIcon id={ch.id} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                      {t(`channels.${ch.id}.name`)}
+                    </span>
+                    {ch.recommended ? (
+                      <span className="rounded-full bg-[var(--accent-emerald-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-emerald-text)]">
+                        {t("recommendedBadge")}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="truncate text-xs text-[var(--ink-muted)]">
+                    {t(`channels.${ch.id}.desc`)}
+                  </p>
+                </div>
+                <ExternalLink className="h-4 w-4 shrink-0 text-[var(--ink-subtle)] transition-colors group-hover:text-[var(--ink-primary)]" />
+              </a>
+            ))}
+          </div>
+
+          {/* Footer Note */}
+          <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-center text-[11px] text-[var(--ink-muted)]">
+            {t("hoursNote")}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Prominent Floating Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-controls="casesini-chat-popover"
+        aria-label={open ? t("close") : t("fabLabel")}
+        className="group inline-flex items-center gap-2.5 rounded-full border border-[var(--accent-amber)] bg-[var(--accent-amber)] px-4 py-3 text-sm font-semibold text-[#111318] shadow-[0_10px_30px_rgba(245,158,11,0.35)] transition-all hover:scale-[1.03] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-amber)] active:scale-95"
+      >
+        <span className="relative flex h-5 w-5 items-center justify-center">
+          {open ? (
+            <X className="h-5 w-5" />
+          ) : (
+            <>
+              <MessageCircle className="h-5 w-5 fill-current" />
+              <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-80" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[#111318] bg-emerald-500" />
+              </span>
+            </>
+          )}
+        </span>
+        <span className="whitespace-nowrap">{open ? t("close") : t("fabLabel")}</span>
+        {!open ? (
+          <span className="hidden items-center -space-x-1 sm:inline-flex" aria-hidden="true">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111318]/20 bg-[#06C755] text-white">
+              <LineIcon className="h-3 w-3" />
+            </span>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111318]/20 bg-[#1877F2] text-white">
+              <FacebookIcon className="h-3 w-3" />
+            </span>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111318]/20 bg-[#25D366] text-white">
+              <WhatsAppIcon className="h-3 w-3" />
+            </span>
+          </span>
+        ) : null}
+      </button>
+    </div>
+  );
+}

@@ -8,6 +8,7 @@ import { StoreProviders } from "@/components/StoreProviders";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
+import { FloatingChatWidget } from "@/components/FloatingChatWidget";
 import { buildLocaleAlternates, buildSocialMetadata } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
@@ -72,6 +73,7 @@ export default async function LocaleLayout({
           <main id="main-content" className="flex-1">{children}</main>
           <Footer />
           <CartDrawer />
+          <FloatingChatWidget />
         </div>
       </StoreProviders>
     </NextIntlClientProvider>
