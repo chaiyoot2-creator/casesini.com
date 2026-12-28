@@ -58,12 +58,12 @@ function buildProductFaqs(
     return [
       {
         question: `พรีออเดอร์ ${title} ใช้เวลากี่วันถึงไทย?`,
-        answer: `ระยะเวลาจัดส่งโดยประมาณ ${etaMin}–${etaMax} วันหลังยืนยันการชำระเงิน สินค้าผ่านการตรวจสภาพที่คลังจีนก่อนส่งต่อในไทย พร้อมแจ้งเตือนสถานะอัตโนมัติ 6 ขั้นตอนผ่าน Email และ LINE OA`,
+        answer: `ระยะเวลาจัดส่งโดยประมาณ ${etaMin}–${etaMax} วันหลังยืนยันการชำระเงิน สินค้าผ่านการตรวจสภาพที่คลังต้นทางก่อนส่งต่อในไทย พร้อมแจ้งเตือนสถานะอัตโนมัติ 6 ขั้นตอนผ่าน Email และ LINE OA`,
       },
       {
         question: "ราคาที่แสดงบนหน้าเว็บรวมค่าขนส่งและภาษีหรือยัง?",
         answer:
-          "ราคาสุทธิที่แสดงเป็น THB และ USD คำนวณรวมค่าขนส่งจีน→ไทยและบัฟเฟอร์ภาษีเบื้องต้นแล้ว ชำระปลอดภัยผ่าน PaySolutions (PromptPay QR, บัตรเครดิต/ผ่อนชำระ, TrueMoney) หรือ PayPal",
+          "ราคาสุทธิที่แสดงเป็น THB และ USD คำนวณรวมค่าขนส่งนำเข้า→ไทยและบัฟเฟอร์ภาษีเบื้องต้นแล้ว ชำระปลอดภัยผ่าน PaySolutions (PromptPay QR, บัตรเครดิต/ผ่อนชำระ, TrueMoney) หรือ PayPal",
       },
       {
         question: "ตรวจสอบสถานะคำสั่งพรีออเดอร์ได้อย่างไร?",
@@ -75,12 +75,12 @@ function buildProductFaqs(
   return [
     {
       question: `How long does pre-ordering ${title} take to reach Thailand?`,
-      answer: `Estimated delivery is ${etaMin}–${etaMax} days after payment verification. Units pass physical QC inspection at our China hub before local Thailand dispatch, with 6-stage automatic Email and LINE OA updates.`,
+      answer: `Estimated delivery is ${etaMin}–${etaMax} days after payment verification. Units pass physical QC inspection at our origin hub before local Thailand dispatch, with 6-stage automatic Email and LINE OA updates.`,
     },
     {
       question: "Do displayed THB/USD prices include shipping and customs buffer?",
       answer:
-        "Yes. Listed prices already include China-to-Thailand logistics and customs buffer estimates, payable via PaySolutions (PromptPay QR, cards, installments) or PayPal.",
+        "Yes. Listed prices already include international-to-Thailand logistics and customs buffer estimates, payable via PaySolutions (PromptPay QR, cards, installments) or PayPal.",
     },
     {
       question: "How can I track my pre-order progress?",

@@ -59,8 +59,8 @@ export const STAGE_DEFAULT_NOTES: Record<
     en: "Order placed with our verified supplier.",
   },
   china_warehouse: {
-    th: "สินค้าถึงคลังสินค้าในจีนและตรวจเช็กคุณภาพ (QC) เรียบร้อยแล้ว",
-    en: "Arrived at our China hub and passed initial quality check (QC).",
+    th: "สินค้าถึงคลังต้นทางและตรวจเช็กคุณภาพ (QC) เรียบร้อยแล้ว",
+    en: "Arrived at our origin hub and passed initial quality check (QC).",
   },
   in_transit: {
     th: "สินค้าอยู่ระหว่างดำเนินการนำเข้ามายังประเทศไทย",

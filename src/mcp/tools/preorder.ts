@@ -22,8 +22,8 @@ const DEFAULT_STAGE_NOTES: Record<
     en: "Supplier order has been placed.",
   },
   china_warehouse: {
-    th: "สินค้าถึงคลังสินค้าในประเทศจีนและอยู่ระหว่างตรวจสอบ QC",
-    en: "Arrived at China consolidation warehouse for initial QC.",
+    th: "สินค้าถึงคลังต้นทางและอยู่ระหว่างตรวจสอบ QC",
+    en: "Arrived at origin consolidation hub for initial QC.",
   },
   in_transit: {
     th: "สินค้าอยู่ระหว่างขนส่งระหว่างประเทศมายังประเทศไทย",

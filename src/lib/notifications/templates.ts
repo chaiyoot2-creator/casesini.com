@@ -71,15 +71,15 @@ const STAGE_COPY: Record<
   },
   china_warehouse: {
     th: {
-      subject: "สินค้าถึงคลังจีนแล้ว",
-      label: "ถึงคลังจีน (QC)",
+      subject: "สินค้าถึงคลังต้นทางแล้ว",
+      label: "ถึงคลังต้นทาง (QC)",
       desc: "สินค้าเดินทางถึงคลังต้นทางและผ่านการตรวจสอบคุณภาพเบื้องต้นเรียบร้อยแล้ว",
       color: "#06B6D4",
     },
     en: {
-      subject: "Arrived at China hub",
-      label: "China Hub QC",
-      desc: "Your items arrived at our China hub and passed initial quality check.",
+      subject: "Arrived at origin hub",
+      label: "Origin Hub QC",
+      desc: "Your items arrived at our origin hub and passed initial quality check.",
       color: "#06B6D4",
     },
   },

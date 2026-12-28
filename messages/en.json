@@ -38,7 +38,7 @@
   "footer": {
     "tagline": "Curated pre-order hardware lab for AI developers, homelab builders, and precision desk setups. Sourced directly from verified suppliers and delivered to Thailand in 7–15 days.",
     "trustPreorder": "7–15d Pre-Order",
-    "trustQc": "China Warehouse QC",
+    "trustQc": "Origin Hub QC",
     "trustPayments": "PaySolutions & PayPal",
     "categoriesHeading": "Categories",
     "supportHeading": "Orders & Tracking",
@@ -46,7 +46,7 @@
     "trackCardDesc": "Check your pre-order milestone anytime with your order number, or bind LINE OA for automatic status notifications.",
     "trackCardCta": "Track Pre-Order",
     "rights": "© {year} CASESINI Precision Hardware Lab. All rights reserved.",
-    "domainNote": "Prices shown in THB / USD include China→TH logistics and tax buffer estimates."
+    "domainNote": "Prices shown in THB / USD include international logistics and tax buffer estimates."
   },
   "common": {
     "preorderBadge": "Pre-Order 7–15d",
@@ -116,9 +116,9 @@
       "desc": "Supplier purchase order has been placed."
     },
     "china_warehouse": {
-      "label": "China QC",
-      "short": "China QC",
-      "desc": "Arrived at China warehouse and passed initial inspection."
+      "label": "Origin Hub QC",
+      "short": "Origin QC",
+      "desc": "Arrived at origin hub and passed initial quality inspection."
     },
     "in_transit": {
       "label": "In Transit",
@@ -152,11 +152,11 @@
     "trustEtaValue": "7–15d",
     "trustEtaLabel": "ETA to Thailand",
     "trustQcValue": "100%",
-    "trustQcLabel": "China Warehouse QC",
+    "trustQcLabel": "Origin Hub QC",
     "trustTrackValue": "6-Step",
     "trustTrackLabel": "Live Milestones",
-    "trustPoint1": "Physical inspection & QC photos at our Guangzhou hub",
-    "trustPoint2": "All-in landed price with China→TH freight & tax buffer",
+    "trustPoint1": "Physical inspection & QC photos at our origin hub before dispatch",
+    "trustPoint2": "All-in landed price with international freight & tax buffer",
     "trustPoint3": "Protected checkout via PaySolutions PromptPay, cards & PayPal",
     "trustPoint4": "Flexible credit card installments up to 36 months (from 0.65%/mo)",
     "installmentBannerBadge": "FLEXIBLE INSTALLMENTS · PAYSOLUTIONS",
@@ -170,13 +170,13 @@
     "trustTrackLink": "Track an existing pre-order",
     "alertsCardBadge": "LIVE ALERTS · EMAIL & LINE OA",
     "alertsCardTitle": "Automatic 6-Stage Order Alerts",
-    "alertsCardDesc": "Instant updates via Email and LINE OA from payment confirmation, supplier PO, China QC, Thailand hub arrival, to domestic tracking.",
+    "alertsCardDesc": "Instant updates via Email and LINE OA from payment confirmation, supplier PO, origin hub QC, Thailand hub arrival, to domestic tracking.",
     "alertsCardTag": "Auto Email + LINE OA",
     "alertsCardCta": "Track / Bind Alerts",
     "categoriesHeading": "Explore by Category",
     "categoriesSub": "Hardware selected and verified for practical lab workloads",
     "featuredHeading": "Featured Pre-Orders",
-    "featuredSub": "Prices include China→TH logistics and tax buffer estimates",
+    "featuredSub": "Prices include international logistics and tax buffer estimates",
     "viewAll": "View All",
     "guidesHeading": "AI Hardware Buying Guides",
     "guidesSub": "Direct side-by-side comparisons to help you pick the right rig",
@@ -192,7 +192,7 @@
   },
   "catalog": {
     "title": "Hardware Catalog",
-    "subtitle": "Every unit is pre-ordered direct from verified suppliers with China warehouse QC and 7–15 day ETA to Thailand.",
+    "subtitle": "Every unit is pre-ordered direct from verified suppliers with origin hub QC and 7–15 day ETA to Thailand.",
     "searchPlaceholder": "Search models, chips, or specs e.g. Ryzen, Orin, Aramid...",
     "sortLabel": "Sort",
     "sortFeatured": "Featured",
@@ -207,9 +207,9 @@
     "skuLabel": "SKU",
     "variantsLabel": "Configuration / Variant",
     "variantCount": "{count} options",
-    "priceNote": "Includes China→TH logistics and customs buffer estimate",
+    "priceNote": "Includes international logistics and customs buffer estimate",
     "preorderCalloutTitle": "{min}–{max} Day Pre-Order Terms (100% Upfront)",
-    "preorderCalloutBody": "Ordered from the source supplier upon payment verification, QC-checked at our China warehouse, and tracked across all 6 fulfillment stages.",
+    "preorderCalloutBody": "Ordered from the source supplier upon payment verification, QC-checked at our origin hub, and tracked across all 6 fulfillment stages.",
     "addToCartWithPrice": "Add to Cart — {price}",
     "tierPricingTitle": "Volume Tier Pricing",
     "tierUnit": "{qty}+ units",
@@ -251,7 +251,7 @@
     "subtotal": "Subtotal",
     "shippingNote": "Free shipping on orders over {threshold}",
     "freeShippingUnlocked": "Free shipping unlocked",
-    "preorderReminder": "Pre-order items ship China → Thailand in approximately 7–15 days.",
+    "preorderReminder": "Pre-order items ship internationally to Thailand in approximately 7–15 days.",
     "checkoutCta": "Proceed to Checkout",
     "itemCount": "{count} items"
   },

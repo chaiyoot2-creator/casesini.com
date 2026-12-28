@@ -53,8 +53,8 @@ function serializePublicProduct(
     preorder: {
       eta_min_days: p.eta_min_days,
       eta_max_days: p.eta_max_days,
-      eta_label_th: `พรีออเดอร์จากจีนถึงไทย ${p.eta_min_days}–${p.eta_max_days} วัน`,
-      eta_label_en: `China-to-Thailand pre-order (${p.eta_min_days}–${p.eta_max_days} days)`,
+      eta_label_th: `พรีออเดอร์นำเข้าถึงไทย ${p.eta_min_days}–${p.eta_max_days} วัน`,
+      eta_label_en: `International pre-order to Thailand (${p.eta_min_days}–${p.eta_max_days} days)`,
     },
     th: {
       title: p.th_content.title,

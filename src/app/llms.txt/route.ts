@@ -20,7 +20,7 @@ export async function GET() {
   const lines: string[] = [
     "# CASESINI — Precision Hardware Lab & AI Pre-Order",
     "",
-    "> Curated mini PCs, Edge AI developer kits, desktop 128GB Local LLM workstations, desk telemetry gadgets, OCuLink eGPU docks, and 600D aramid CNC phone cases. Direct 7–15 day pre-order to Thailand with China warehouse QC, THB/USD pricing, PaySolutions (PromptPay/Cards) & PayPal checkout, and 6-stage automated Email & LINE OA tracking.",
+    "> Curated mini PCs, Edge AI developer kits, desktop 128GB Local LLM workstations, desk telemetry gadgets, OCuLink eGPU docks, and 600D aramid CNC phone cases. Direct 7–15 day international pre-order to Thailand with origin hub QC, THB/USD pricing, PaySolutions (PromptPay/Cards/Installments) & PayPal checkout, and 6-stage automated Email & LINE OA tracking.",
     "",
     "## Store Overview",
     `- Website (TH): ${siteUrl}/th`,

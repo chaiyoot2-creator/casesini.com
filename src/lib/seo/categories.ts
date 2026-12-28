@@ -45,12 +45,12 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
         {
           question: "พรีออเดอร์ Mini PC จาก CASESINI ใช้เวลากี่วันถึงไทย?",
           answer:
-            "ใช้เวลาโดยประมาณ 7–15 วันหลังยืนยันการชำระเงิน ทุกเครื่องผ่านการตรวจสภาพที่คลังจีนก่อนส่งถึงไทย พร้อมแจ้งสถานะอัตโนมัติ 6 ขั้นตอนผ่าน Email และ LINE OA",
+            "ใช้เวลาโดยประมาณ 7–15 วันหลังยืนยันการชำระเงิน ทุกเครื่องผ่านการตรวจสภาพที่คลังต้นทางก่อนส่งถึงไทย พร้อมแจ้งสถานะอัตโนมัติ 6 ขั้นตอนผ่าน Email และ LINE OA",
         },
         {
           question: "ราคา Mini PC ที่แสดงรวมภาษีและค่าขนส่งเข้าไทยหรือยัง?",
           answer:
-            "ราคาสุทธิที่แสดงบนหน้าเว็บรวมค่าขนส่งจากจีนเข้าไทยและบัฟเฟอร์ภาษีเบื้องต้นแล้ว ลูกค้าชำระครั้งเดียวผ่าน PaySolutions (PromptPay/บัตร) หรือ PayPal ไม่มีเก็บเพิ่มจุกจิก",
+            "ราคาสุทธิที่แสดงบนหน้าเว็บรวมค่าขนส่งนำเข้าไทยและบัฟเฟอร์ภาษีเบื้องต้นแล้ว ลูกค้าชำระครั้งเดียวผ่าน PaySolutions (PromptPay/บัตร/ผ่อนชำระ) หรือ PayPal ไม่มีเก็บเพิ่มจุกจิก",
         },
         {
           question: "รุ่น Barebone ต่างจากรุ่นพร้อม RAM/SSD อย่างไร?",
@@ -76,12 +76,12 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
         {
           question: "How long does a Mini PC pre-order take to arrive in Thailand?",
           answer:
-            "Typical delivery is 7–15 days after payment confirmation. Every unit passes physical inspection at our China hub before arriving in Thailand, with 6-stage Email and LINE OA updates.",
+            "Typical delivery is 7–15 days after payment confirmation. Every unit passes physical inspection at our origin hub before arriving in Thailand, with 6-stage Email and LINE OA updates.",
         },
         {
-          question: "Do listed THB/USD prices include China-to-Thailand logistics?",
+          question: "Do listed THB/USD prices include international-to-Thailand logistics?",
           answer:
-            "Yes. Displayed prices already factor in China-to-Thailand logistics and customs buffer estimates, payable in one step via PaySolutions or PayPal.",
+            "Yes. Displayed prices already factor in international-to-Thailand logistics and customs buffer estimates, payable in one step via PaySolutions or PayPal.",
         },
         {
           question: "Should I pick Barebone or a 32GB/64GB pre-configured kit?",
@@ -124,7 +124,7 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
         {
           question: "มีตรวจสภาพก่อนส่งถึงไทยหรือไม่?",
           answer:
-            "ทุกออเดอร์ผ่านการตรวจสภาพกล่อง อุปกรณ์ในชุด และรุ่นสเปกที่คลังจีนก่อนส่งต่อเข้าไทย และแจ้งสถานะให้ทราบครบทุกขั้นตอน",
+            "ทุกออเดอร์ผ่านการตรวจสภาพกล่อง อุปกรณ์ในชุด และรุ่นสเปกที่คลังต้นทางก่อนส่งต่อเข้าไทย และแจ้งสถานะให้ทราบครบทุกขั้นตอน",
         },
       ],
     },
@@ -155,7 +155,7 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
         {
           question: "Are boards inspected before arriving in Thailand?",
           answer:
-            "Every unit is checked for correct variant specs and physical condition at our China hub before domestic dispatch in Thailand.",
+            "Every unit is checked for correct variant specs and physical condition at our origin hub before domestic dispatch in Thailand.",
         },
       ],
     },
@@ -259,7 +259,7 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
         {
           question: "จัดส่งถึงไทยใช้เวลากี่วัน?",
           answer:
-            "พรีออเดอร์ใช้เวลา 7–15 วัน ผ่านการตรวจสภาพที่คลังจีนก่อนส่งถึงมือคุณในไทย",
+            "พรีออเดอร์ใช้เวลา 7–15 วัน ผ่านการตรวจสภาพที่คลังต้นทางก่อนส่งถึงมือคุณในไทย",
         },
       ],
     },
@@ -290,7 +290,7 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
         {
           question: "What is the delivery timeframe?",
           answer:
-            "7–15 days to Thailand with China hub QC and 6-stage automated alerts.",
+            "7–15 days to Thailand with origin hub QC and 6-stage automated alerts.",
         },
       ],
     },

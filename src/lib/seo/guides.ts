@@ -123,7 +123,7 @@ export const BUYING_GUIDES: BuyingGuide[] = [
         {
           question: "พรีออเดอร์กับ CASESINI ใช้เวลากี่วันและมีตรวจเครื่องก่อนไหม?",
           answer:
-            "ใช้เวลา 7–15 วันถึงไทย ตรวจเช็กรุ่นสเปกและสภาพเครื่องที่คลังจีนก่อนส่งถึงไทย พร้อมแจ้งเตือน 6 ขั้นตอนผ่าน Email และ LINE OA",
+            "ใช้เวลา 7–15 วันถึงไทย ตรวจเช็กรุ่นสเปกและสภาพเครื่องที่คลังต้นทางก่อนส่งถึงไทย พร้อมแจ้งเตือน 6 ขั้นตอนผ่าน Email และ LINE OA",
         },
       ],
     },
@@ -201,7 +201,7 @@ export const BUYING_GUIDES: BuyingGuide[] = [
         {
           question: "How long is pre-order delivery to Thailand?",
           answer:
-            "7–15 days to Thailand with China warehouse QC and 6-stage Email/LINE OA status updates.",
+            "7–15 days to Thailand with origin hub QC and 6-stage Email/LINE OA status updates.",
         },
       ],
     },
