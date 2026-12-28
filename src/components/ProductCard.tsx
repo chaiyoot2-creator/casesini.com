@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, Plus, Check } from "lucide-react";
+import { Clock, CreditCard, Plus, Check } from "lucide-react";
 import { Link } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
+import { formatMoney } from "@/lib/pricing";
+import { getInstallmentHighlights } from "@/lib/installments";
 import {
   CATEGORY_CODES,
   extractTopSpecs,
@@ -19,6 +21,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const tCommon = useTranslations("common");
+  const tPdp = useTranslations("pdp");
   const locale = useLocale() as "th" | "en";
   const { currency, addItem, showToast } = useStore();
   const [justAdded, setJustAdded] = useState(false);
@@ -40,6 +43,7 @@ export function ProductCard({ product }: ProductCardProps) {
     firstAvailable?.price_usd ?? 0
   );
   const prices = formatDualPrice(minPriceThb, minPriceUsd, currency, locale);
+  const installment = getInstallmentHighlights(minPriceThb);
   const topSpecs = extractTopSpecs(content.specs, 3);
   const primaryImage =
     product.images[0] ?? firstAvailable?.hosted_image_url ?? null;
@@ -143,6 +147,16 @@ export function ProductCard({ product }: ProductCardProps) {
             <div className="mono-num text-xs text-[var(--ink-muted)]">
               {tCommon("approx")} {prices.secondary}
             </div>
+            {installment.eligible ? (
+              <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--accent-amber-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-amber-text)]">
+                <CreditCard className="h-3 w-3 shrink-0" />
+                <span>
+                  {tPdp("installmentCardBadge", {
+                    monthly: formatMoney(installment.lowestMonthlyThb, "THB", locale),
+                  })}
+                </span>
+              </div>
+            ) : null}
           </div>
 
           <button

@@ -158,6 +158,15 @@
     "trustPoint1": "ตรวจสภาพสินค้าและถ่ายรูป QC ที่คลังกวางโจวก่อนส่งออก",
     "trustPoint2": "ราคาสุทธิรวมค่าขนส่งจีน→ไทยและบัฟเฟอร์ภาษีเบื้องต้นแล้ว",
     "trustPoint3": "ชำระปลอดภัยผ่าน PaySolutions PromptPay / บัตร และ PayPal",
+    "trustPoint4": "ผ่อนชำระบัตรเครดิตได้สูงสุด 36 เดือน ดอกเบี้ยเริ่ม 0.65%/เดือน",
+    "installmentBannerBadge": "ผ่อนสบายผ่าน PAYSOLUTIONS",
+    "installmentBannerTitle": "ผ่อนชำระบัตรเครดิตได้สูงสุด 36 เดือน ดอกเบี้ยเริ่มเพียง 0.65%/เดือน",
+    "installmentBannerDesc": "เป็นเจ้าของ Mini PC, Local AI Workstation และ Edge AI ได้ง่ายขึ้น รองรับ 6 บัตรเครดิตและบัตรผ่อนชั้นนำในไทย พร้อมอนุมัติทันทีผ่านระบบ PaySolutions",
+    "installmentTier10Title": "ผ่อนสูงสุด 10 เดือน · ดอกเบี้ย 0.65%–0.74%/เดือน",
+    "installmentTier10Banks": "กสิกรไทย (0.65%) · CardX · กรุงเทพ · กรุงศรี · KTC (0.74%)",
+    "installmentTier36Title": "ผ่อนยาวสูงสุด 36 เดือน · ดอกเบี้ย 0.99%/เดือน",
+    "installmentTier36Banks": "บัตรกรุงศรีเฟิร์สช้อยส์ (Krungsri First Choice)",
+    "installmentBannerCta": "เลือกชมสินค้าที่ผ่อนได้",
     "trustTrackLink": "ติดตามออเดอร์ที่มีอยู่แล้ว",
     "alertsCardBadge": "LIVE ALERTS · EMAIL & LINE OA",
     "alertsCardTitle": "แจ้งเตือนสถานะอัตโนมัติครบ 6 ขั้นตอน",
@@ -176,9 +185,9 @@
     "howTitle": "พรีออเดอร์กับ CASESINI ทำงานอย่างไร",
     "howSub": "ติดตามสถานะได้จริงตั้งแต่วันสั่งซื้อจนถึงมือคุณในไทย",
     "paymentStripTitle": "รองรับการชำระเงินที่ปลอดภัยสำหรับลูกค้าไทยและต่างประเทศ",
-    "paymentPromptpay": "PromptPay QR (ยืนยันอัตโนมัติ)",
-    "paymentCards": "บัตรเครดิต/เดบิต & ผ่อนชำระ",
-    "paymentWallet": "TrueMoney Wallet",
+    "paymentPromptpay": "PromptPay QR & Mobile Banking (K+ / SCB / BBL)",
+    "paymentCards": "บัตรเครดิต/เดบิต & ผ่อนสูงสุด 36 เดือน (6 บัตรชั้นนำ)",
+    "paymentWallet": "TrueMoney Wallet, Alipay & ชำระผ่านบิล",
     "paymentPaypal": "PayPal (THB ในไทย / USD ต่างประเทศ)"
   },
   "catalog": {
@@ -229,7 +238,10 @@
     "subtitlesLabel": "คำบรรยาย (Subtitles)",
     "subtitlesOff": "ปิด",
     "subtitlesTh": "ไทย",
-    "subtitlesEn": "English"
+    "subtitlesEn": "English",
+    "installmentFrom": "ผ่อนสบายเริ่มเพียง {monthly}/เดือน",
+    "installmentDetail": "สูงสุด 36 เดือน (First Choice 0.99%) หรือ 10 เดือนเริ่ม {tenMo}/เดือน (KBank 0.65% · CardX/BBL/กรุงศรี/KTC 0.74%)",
+    "installmentCardBadge": "ผ่อนเริ่ม {monthly}/ด."
   },
   "cart": {
     "title": "ตะกร้าพรีออเดอร์",

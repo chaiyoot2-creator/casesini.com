@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   Cpu,
+  CreditCard,
   Minus,
   Plus,
   ShieldCheck,
@@ -28,6 +29,11 @@ import {
   type PublicProduct,
   type PublicVariant,
 } from "./types";
+import { formatMoney } from "@/lib/pricing";
+import {
+  getInstallmentHighlights,
+  INSTALLMENT_PLANS,
+} from "@/lib/installments";
 
 const PRIMARY_AXIS_KEYS = ["edition", "model", "version", "color"] as const;
 const SECONDARY_AXIS_KEYS = ["config", "storage", "ram_ssd", "capacity", "size"] as const;
@@ -601,6 +607,42 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                   {t("weightEstimatedNote")}
                 </p>
               ) : null}
+
+              {(() => {
+                const inst = getInstallmentHighlights(activeVariant.price_thb);
+                if (!inst.eligible) return null;
+                return (
+                  <div className="mt-3 rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] px-3 py-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-amber-text)]">
+                      <CreditCard className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {t("installmentFrom", {
+                          monthly: formatMoney(inst.lowestMonthlyThb, "THB", locale),
+                        })}
+                      </span>
+                    </div>
+                    <p className="thai-copy mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                      {t("installmentDetail", {
+                        tenMo: formatMoney(inst.tenMonthKbankThb, "THB", locale),
+                      })}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {INSTALLMENT_PLANS.map((bank) => (
+                        <span
+                          key={bank.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-primary)]"
+                        >
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: bank.accentColor }}
+                          />
+                          {bank.shortLabel}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Variant Selector — Auto 2-Step Flagship Selector or Compact Single-Axis */}

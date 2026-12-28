@@ -158,6 +158,15 @@
     "trustPoint1": "Physical inspection & QC photos at our Guangzhou hub",
     "trustPoint2": "All-in landed price with China→TH freight & tax buffer",
     "trustPoint3": "Protected checkout via PaySolutions PromptPay, cards & PayPal",
+    "trustPoint4": "Flexible credit card installments up to 36 months (from 0.65%/mo)",
+    "installmentBannerBadge": "FLEXIBLE INSTALLMENTS · PAYSOLUTIONS",
+    "installmentBannerTitle": "Pay in Installments up to 36 Months — Rates from 0.65%/mo",
+    "installmentBannerDesc": "Upgrade to Mini PCs, Local AI workstations, and Edge AI kits with instant approval across 6 leading Thai credit & installment cards via PaySolutions.",
+    "installmentTier10Title": "Up to 10 Months · 0.65%–0.74%/mo",
+    "installmentTier10Banks": "KBank (0.65%) · SCB CardX · Bangkok Bank · Krungsri · KTC (0.74%)",
+    "installmentTier36Title": "Up to 36 Months · 0.99%/mo",
+    "installmentTier36Banks": "Krungsri First Choice",
+    "installmentBannerCta": "Shop Installment-Ready Gear",
     "trustTrackLink": "Track an existing pre-order",
     "alertsCardBadge": "LIVE ALERTS · EMAIL & LINE OA",
     "alertsCardTitle": "Automatic 6-Stage Order Alerts",
@@ -176,9 +185,9 @@
     "howTitle": "How CASESINI Pre-Order Works",
     "howSub": "Follow every milestone from supplier PO to Thailand courier handoff",
     "paymentStripTitle": "Trusted payments for Thailand & international buyers",
-    "paymentPromptpay": "PromptPay QR (Instant Verification)",
-    "paymentCards": "Credit / Debit Cards & Installments",
-    "paymentWallet": "TrueMoney Wallet",
+    "paymentPromptpay": "PromptPay QR & Mobile Banking (K+ / SCB / BBL)",
+    "paymentCards": "Credit / Debit & Installments up to 36 Mo (6 Banks)",
+    "paymentWallet": "TrueMoney Wallet, Alipay & Bill Pay",
     "paymentPaypal": "PayPal (THB domestic / USD intl)"
   },
   "catalog": {
@@ -229,7 +238,10 @@
     "subtitlesLabel": "Subtitles (CC)",
     "subtitlesOff": "Off",
     "subtitlesTh": "ไทย (TH)",
-    "subtitlesEn": "English"
+    "subtitlesEn": "English",
+    "installmentFrom": "Installments from {monthly}/mo",
+    "installmentDetail": "Up to 36 mos (First Choice 0.99%) or 10 mos from {tenMo}/mo (KBank 0.65% · CardX/BBL/Krungsri/KTC 0.74%)",
+    "installmentCardBadge": "From {monthly}/mo"
   },
   "cart": {
     "title": "Pre-Order Cart",

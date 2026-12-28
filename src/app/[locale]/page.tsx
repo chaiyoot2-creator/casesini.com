@@ -23,6 +23,7 @@ import { Link } from "@/components/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductVisual } from "@/components/ProductVisual";
 import { CATEGORY_VISUAL_IMAGES, HERO_SHOWCASE_IMAGE } from "@/lib/category-visuals";
+import { INSTALLMENT_PLANS } from "@/lib/installments";
 import { CUSTOMER_WORKFLOW_STAGES, PRODUCT_CATEGORIES } from "@/components/types";
 import { formatMoney } from "@/lib/pricing";
 import { getSiteUrl } from "@/lib/env";
@@ -229,7 +230,7 @@ export default async function HomePage({
               </div>
 
               <ul className="mt-4 space-y-2.5 border-t border-[var(--border-hairline)] pt-4">
-                {(["trustPoint1", "trustPoint2", "trustPoint3"] as const).map(
+                {(["trustPoint1", "trustPoint2", "trustPoint3", "trustPoint4"] as const).map(
                   (key) => (
                     <li
                       key={key}
@@ -278,6 +279,69 @@ export default async function HomePage({
               >
                 {t("alertsCardCta")} →
               </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 1.5. Installment Financing Promo Banner */}
+      <section className="surface-card relative overflow-hidden rounded-2xl border-[var(--accent-amber-border)] p-6 sm:p-7">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+          <div className="space-y-3 lg:col-span-5">
+            <span className="badge-preorder">
+              <CreditCard className="h-3.5 w-3.5" />
+              {t("installmentBannerBadge")}
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-bold leading-snug text-[var(--ink-primary)]">
+              {t("installmentBannerTitle")}
+            </h2>
+            <p className="thai-copy text-xs sm:text-sm leading-relaxed text-[var(--ink-muted)]">
+              {t("installmentBannerDesc")}
+            </p>
+            <div className="pt-1">
+              <Link href="/products" className="btn-primary btn-sm">
+                <span>{t("installmentBannerCta")}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="space-y-3 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="surface-elevated rounded-xl border border-[var(--border-strong)] p-4">
+                <div className="text-xs font-semibold text-[var(--accent-cyan-text)]">
+                  {t("installmentTier10Title")}
+                </div>
+                <p className="thai-copy mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  {t("installmentTier10Banks")}
+                </p>
+              </div>
+              <div className="surface-elevated rounded-xl border border-[var(--accent-amber-border)] p-4">
+                <div className="text-xs font-semibold text-[var(--accent-amber-text)]">
+                  {t("installmentTier36Title")}
+                </div>
+                <p className="thai-copy mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  {t("installmentTier36Banks")}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {INSTALLMENT_PLANS.map((bank) => (
+                <span
+                  key={bank.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1 text-[11px] font-medium text-[var(--ink-primary)]"
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: bank.accentColor }}
+                  />
+                  <span>{safeLocale === "th" ? bank.nameTh : bank.nameEn}</span>
+                  <span className="mono-num text-[10px] text-[var(--ink-subtle)]">
+                    {bank.monthlyRatePct}% · {bank.maxMonths}m
+                  </span>
+                </span>
+              ))}
             </div>
           </div>
         </div>
