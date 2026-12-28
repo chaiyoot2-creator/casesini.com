@@ -37,6 +37,13 @@ export function generateMetadata(): Metadata {
     },
     description:
       "Curated mini PCs, Edge AI developer kits, local LLM workstations, desk telemetry gadgets, and aramid phone cases. 7–15 day direct pre-order to Thailand.",
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     ...(verification ? { verification } : {}),
   };
 }
