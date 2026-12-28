@@ -303,7 +303,7 @@ describe("CASESINI Payments, Webhooks, Tracking & Admin APIs", () => {
       locale: "en",
       channel: "installment",
     });
-    expect(hosted.action).toBe("https://payments.paysolutions.asia");
+    expect(hosted.action).toBe("https://payments.paysolutions.asia/payment");
     expect(hosted.fields.cc).toBe("00");
     expect(hosted.fields.lang).toBe("EN");
     expect(hosted.fields.channel).toBe("installment");
@@ -334,7 +334,7 @@ describe("CASESINI Payments, Webhooks, Tracking & Admin APIs", () => {
     );
     expect(createRes.status).toBe(201);
     const created = await createRes.json();
-    expect(created.hosted_checkout.action).toBe("https://payments.paysolutions.asia");
+    expect(created.hosted_checkout.action).toBe("https://payments.paysolutions.asia/payment");
 
     const confirmRes = await mockConfirmPOST(
       jsonReq("https://casesini.skillhall.art/api/checkout/mock-confirm", "POST", {

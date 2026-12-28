@@ -342,7 +342,7 @@ export function buildHostedCheckoutPayload(
   const postbackurl = `${siteUrl}/api/webhooks/paysolutions`;
 
   return {
-    action: "https://payments.paysolutions.asia",
+    action: "https://payments.paysolutions.asia/payment",
     method: "POST",
     fields: {
       merchantid,
