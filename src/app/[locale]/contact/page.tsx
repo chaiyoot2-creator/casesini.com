@@ -19,9 +19,9 @@ import { Link } from "@/components/navigation";
 import {
   FacebookIcon,
   LineIcon,
-  SOCIAL_CHAT_CHANNELS,
   WhatsAppIcon,
 } from "@/components/FloatingChatWidget";
+import { SOCIAL_CHAT_CHANNELS } from "@/lib/social-channels";
 import { buildLocaleAlternates, buildSocialMetadata } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/env";
 import { serializeJsonLd } from "@/lib/seo/schema";

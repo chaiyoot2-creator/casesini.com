@@ -4,30 +4,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { ExternalLink, MessageCircle, X } from "lucide-react";
+import {
+  SOCIAL_CHAT_CHANNELS,
+  type SocialChatChannelId,
+} from "@/lib/social-channels";
 
-export const SOCIAL_CHAT_CHANNELS = [
-  {
-    id: "line",
-    href: "https://lin.ee/ytiGk2H",
-    brandBg: "#06C755",
-    recommended: true,
-    handle: "@casesini · lin.ee/ytiGk2H",
-  },
-  {
-    id: "facebook",
-    href: "https://www.facebook.com/casesini",
-    brandBg: "#1877F2",
-    recommended: false,
-    handle: "fb.com/casesini",
-  },
-  {
-    id: "whatsapp",
-    href: "https://wa.me/66869837655",
-    brandBg: "#25D366",
-    recommended: false,
-    handle: "+66 86 983 7655",
-  },
-] as const;
+export { SOCIAL_CHAT_CHANNELS };
 
 export function LineIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -53,7 +35,7 @@ export function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) 
   );
 }
 
-function ChannelIcon({ id }: { id: (typeof SOCIAL_CHAT_CHANNELS)[number]["id"] }) {
+function ChannelIcon({ id }: { id: SocialChatChannelId }) {
   if (id === "line") return <LineIcon className="h-5 w-5 text-white" />;
   if (id === "facebook") return <FacebookIcon className="h-5 w-5 text-white" />;
   return <WhatsAppIcon className="h-5 w-5 text-white" />;

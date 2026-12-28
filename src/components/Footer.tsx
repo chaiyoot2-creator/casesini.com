@@ -9,9 +9,9 @@ import { BrandLogo } from "./BrandLogo";
 import {
   FacebookIcon,
   LineIcon,
-  SOCIAL_CHAT_CHANNELS,
   WhatsAppIcon,
 } from "./FloatingChatWidget";
+import { SOCIAL_CHAT_CHANNELS } from "@/lib/social-channels";
 
 export function Footer() {
   const t = useTranslations("footer");
