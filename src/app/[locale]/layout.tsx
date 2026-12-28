@@ -9,6 +9,8 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
 import { FloatingChatWidget } from "@/components/FloatingChatWidget";
+import { PlerdyTracker } from "@/components/PlerdyTracker";
+import { getSiteUrl } from "@/lib/env";
 import { buildLocaleAlternates, buildSocialMetadata } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
@@ -58,10 +60,31 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const plerdySiteHashCode =
+    process.env.PLERDY_SITE_HASH_CODE?.trim() ||
+    process.env.NEXT_PUBLIC_PLERDY_SITE_HASH_CODE?.trim() ||
+    "";
+  const plerdySuid =
+    process.env.PLERDY_SUID?.trim() ||
+    process.env.NEXT_PUBLIC_PLERDY_SUID?.trim() ||
+    "";
+  const plerdyScriptHost =
+    process.env.PLERDY_SCRIPT_HOST?.trim() ||
+    process.env.NEXT_PUBLIC_PLERDY_SCRIPT_HOST?.trim() ||
+    "d.plerdy.com";
+  const siteUrl = getSiteUrl();
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <StoreProviders>
+        {plerdySiteHashCode && plerdySuid ? (
+          <PlerdyTracker
+            siteHashCode={plerdySiteHashCode}
+            suid={plerdySuid}
+            scriptHost={plerdyScriptHost}
+            siteUrl={siteUrl}
+          />
+        ) : null}
         <div className="flex min-h-screen flex-col">
           <a
             href="#main-content"

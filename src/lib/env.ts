@@ -44,6 +44,14 @@ const serverEnvSchema = z.object({
   GOOGLE_SITE_VERIFICATION: z.string().optional(),
   BING_SITE_VERIFICATION: z.string().optional(),
 
+  // UX Analytics: Plerdy (Heatmaps, Session Replay, Funnels, SEO)
+  PLERDY_SITE_HASH_CODE: z.string().optional(),
+  PLERDY_SUID: z.string().optional(),
+  PLERDY_SCRIPT_HOST: z.string().optional(),
+  NEXT_PUBLIC_PLERDY_SITE_HASH_CODE: z.string().optional(),
+  NEXT_PUBLIC_PLERDY_SUID: z.string().optional(),
+  NEXT_PUBLIC_PLERDY_SCRIPT_HOST: z.string().optional(),
+
   // SEO News & Content Studio (Scheduled Auto-Publisher + Social Channels + Optional AI Draft)
   CRON_SECRET: z.string().min(12).optional(),
   CONTENT_ENCRYPTION_KEY: z.string().min(16).optional(),
