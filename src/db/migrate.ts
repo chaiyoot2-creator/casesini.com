@@ -335,4 +335,15 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_articles_status_scheduled ON articles(status, scheduled_at);`,
   `CREATE INDEX IF NOT EXISTS idx_articles_category_status ON articles(category, status);`,
   `CREATE INDEX IF NOT EXISTS idx_social_jobs_status_scheduled ON social_publish_jobs(status, scheduled_at);`,
+
+  `CREATE TABLE IF NOT EXISTS analytics_snapshots (
+    id TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    site_id INTEGER NOT NULL,
+    period_from TEXT NOT NULL,
+    period_to TEXT NOT NULL,
+    payload JSONB NOT NULL,
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
 ];

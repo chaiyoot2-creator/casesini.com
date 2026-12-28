@@ -51,6 +51,8 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_PLERDY_SITE_HASH_CODE: z.string().optional(),
   NEXT_PUBLIC_PLERDY_SUID: z.string().optional(),
   NEXT_PUBLIC_PLERDY_SCRIPT_HOST: z.string().optional(),
+  PLERDY_MCP_URL: z.string().url().optional(),
+  PLERDY_MCP_TOKEN: z.string().optional(),
 
   // SEO News & Content Studio (Scheduled Auto-Publisher + Social Channels + Optional AI Draft)
   CRON_SECRET: z.string().min(12).optional(),

@@ -4,14 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
-  Activity,
   Boxes,
   Check,
   Copy,
   ExternalLink,
   Eye,
   EyeOff,
-  Flame,
   Globe,
   KeyRound,
   LayoutDashboard,
@@ -21,11 +19,8 @@ import {
   Mail,
   MessageCircle,
   Newspaper,
-  PlayCircle,
   RefreshCw,
-  Search,
   Send,
-  ShieldBan,
   Terminal,
   TrendingUp,
   Truck,
@@ -37,8 +32,8 @@ import { useStore } from "./StoreProviders";
 import { AdminProcurementPanel } from "./AdminProcurementPanel";
 import { AdminProductReviewModal } from "./AdminProductReviewModal";
 import { AdminContentPanel } from "./AdminContentPanel";
+import { AdminPlerdyPanel } from "./AdminPlerdyPanel";
 import { PREORDER_STAGES, PRODUCT_CATEGORIES } from "./types";
-import { buildPlerdyAdminLinks } from "@/lib/analytics/plerdy";
 import { formatMoney } from "@/lib/pricing";
 import type { FulfillmentStage, PreorderStage, ProductStatus } from "@/db/schema";
 
@@ -797,92 +792,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
             </div>
           </div>
 
-          <section className="surface-card rounded-2xl p-5 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-[var(--accent-cyan-text)]" />
-                  <h2 className="font-display text-base font-semibold text-[var(--ink-primary)]">
-                    {t("plerdyTitle")}
-                  </h2>
-                </div>
-                <p className="thai-copy text-xs text-[var(--ink-muted)]">
-                  {t("plerdySubtitle")}
-                </p>
-                <p className="thai-copy text-xs text-[var(--ink-subtle)]">
-                  {t("plerdyGuardrailNote")}
-                </p>
-              </div>
-              {plerdy?.enabled && plerdy.suid ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-emerald-text)]">
-                  <Check className="h-3.5 w-3.5" />
-                  {t("plerdyActive", { suid: String(plerdy.suid) })}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-amber-text)]">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  {t("plerdyInactive")}
-                </span>
-              )}
-            </div>
-
-            {plerdy?.enabled && plerdy.suid ? (
-              (() => {
-                const links = buildPlerdyAdminLinks(plerdy.suid);
-                const items = [
-                  {
-                    href: links.dashboard,
-                    label: t("plerdyLinkDashboard"),
-                    Icon: LayoutDashboard,
-                  },
-                  {
-                    href: links.trafficValue,
-                    label: t("plerdyLinkTrafficValue"),
-                    Icon: TrendingUp,
-                  },
-                  {
-                    href: links.heatmaps,
-                    label: t("plerdyLinkHeatmaps"),
-                    Icon: Flame,
-                  },
-                  {
-                    href: links.sessionReplay,
-                    label: t("plerdyLinkSessionReplay"),
-                    Icon: PlayCircle,
-                  },
-                  {
-                    href: links.seoAudit,
-                    label: t("plerdyLinkSeoAudit"),
-                    Icon: Search,
-                  },
-                  {
-                    href: links.ipExclusions,
-                    label: t("plerdyLinkExcludeIp"),
-                    Icon: ShieldBan,
-                  },
-                ];
-                return (
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                    {items.map(({ href, label, Icon }) => (
-                      <a
-                        key={href}
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-cyan-border)] hover:bg-[var(--bg-elevated)]"
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-2">
-                          <Icon className="h-4 w-4 shrink-0 text-[var(--accent-cyan-text)]" />
-                          <span className="truncate">{label}</span>
-                        </span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--ink-subtle)] transition-colors group-hover:text-[var(--ink-primary)]" />
-                      </a>
-                    ))}
-                  </div>
-                );
-              })()
-            ) : null}
-          </section>
+          <AdminPlerdyPanel plerdy={plerdy} locale={locale} />
 
           <section className="surface-card overflow-hidden rounded-2xl">
             <div className="hairline-bottom px-5 py-4">

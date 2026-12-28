@@ -527,6 +527,65 @@ export const contentChannelSettings = pgTable("content_channel_settings", {
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export interface PlerdyProgressSnapshot {
+  site_id: number;
+  synced_at: string;
+  period: {
+    from: string;
+    to: string;
+    days_with_data: number;
+  };
+  totals: {
+    sessions: number;
+    pageviews: number;
+    unique_visitors: number;
+    pageviews_per_session: number;
+    new_visitors: number;
+    returning_visitors: number;
+    new_share_pct: number;
+  };
+  daily: Array<{
+    date: string;
+    sessions: number;
+    pageviews: number;
+  }>;
+  devices: Array<{
+    device: string;
+    sessions: number;
+    share_pct: number;
+  }>;
+  channels: Array<{
+    channel: string;
+    pageviews: number;
+    share_pct: number;
+  }>;
+  countries: Array<{
+    country: string;
+    sessions: number;
+  }>;
+  seo: {
+    scan_date: string | null;
+    pages_with_issues: number;
+    total_issues: number;
+    issue_tally: Record<string, number>;
+    pages: Array<{
+      url: string;
+      issues: string[];
+    }>;
+  };
+}
+
+export const analyticsSnapshots = pgTable("analytics_snapshots", {
+  id: text("id").primaryKey(),
+  provider: text("provider").notNull(),
+  site_id: integer("site_id").notNull(),
+  period_from: text("period_from").notNull(),
+  period_to: text("period_to").notNull(),
+  payload: jsonb("payload").$type<PlerdyProgressSnapshot>().notNull(),
+  synced_at: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type PaymentWebhookLogRow = typeof paymentWebhookLogs.$inferSelect;
 export type AdminUserRow = typeof adminUsers.$inferSelect;
 export type CustomerUserRow = typeof customerUsers.$inferSelect;
@@ -537,3 +596,4 @@ export type NewsItemRow = typeof newsItems.$inferSelect;
 export type ArticleRow = typeof articles.$inferSelect;
 export type SocialPublishJobRow = typeof socialPublishJobs.$inferSelect;
 export type ContentChannelSettingRow = typeof contentChannelSettings.$inferSelect;
+export type AnalyticsSnapshotRow = typeof analyticsSnapshots.$inferSelect;
