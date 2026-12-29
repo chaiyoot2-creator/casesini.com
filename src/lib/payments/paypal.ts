@@ -98,6 +98,26 @@ export function getPayPalBaseUrl(): string {
     : "https://api-m.sandbox.paypal.com";
 }
 
+export function isPayPalConfigured(): boolean {
+  if (isPaymentMockMode()) return true;
+  return Boolean(
+    process.env.PAYPAL_CLIENT_ID?.trim() &&
+      process.env.PAYPAL_CLIENT_SECRET?.trim()
+  );
+}
+
+export function getPayPalPublicStatus(): {
+  enabled: boolean;
+  env: "sandbox" | "live";
+  mock_mode: boolean;
+} {
+  return {
+    enabled: isPayPalConfigured(),
+    env: getPayPalEnv(),
+    mock_mode: isPaymentMockMode(),
+  };
+}
+
 /**
  * Thailand Domestic THB Guardrail:
  * PayPal Thailand merchant accounts cannot process domestic Thailand-to-Thailand

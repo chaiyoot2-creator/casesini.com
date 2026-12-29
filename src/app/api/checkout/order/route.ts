@@ -21,6 +21,7 @@ import {
 } from "@/lib/payments/paysolutions";
 import {
   createPayPalOrder,
+  isPayPalConfigured,
   resolvePayPalCurrency,
 } from "@/lib/payments/paypal";
 
@@ -155,6 +156,16 @@ export async function POST(request: Request) {
     }
     effectiveCurrency = "THB";
   } else {
+    if (!isPayPalConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "PayPal checkout is not configured yet. Please use PaySolutions.",
+          code: "PAYPAL_NOT_CONFIGURED",
+        },
+        { status: 503 }
+      );
+    }
     const resolution = resolvePayPalCurrency(
       input.currency,
       input.shipping_address.country_code

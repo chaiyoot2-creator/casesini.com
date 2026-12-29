@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -82,11 +83,21 @@ const COUNTRIES = [
   { code: "AU", key: "countryOther" },
 ] as const;
 
-export function CheckoutClient() {
+interface CheckoutClientProps {
+  paypalEnabled?: boolean;
+  paypalEnv?: "sandbox" | "live";
+}
+
+export function CheckoutClient({
+  paypalEnabled = true,
+  paypalEnv = "live",
+}: CheckoutClientProps) {
   const t = useTranslations("checkout");
   const tCart = useTranslations("cart");
   const tCommon = useTranslations("common");
   const locale = useLocale() as "th" | "en";
+  const searchParams = useSearchParams();
+  const paypalCancelled = searchParams.get("cancelled") === "1";
   const {
     cart,
     currency,
@@ -138,6 +149,7 @@ export function CheckoutClient() {
 
   // Submission & flow state
   const [submitting, setSubmitting] = useState(false);
+  const [redirectingPayPal, setRedirectingPayPal] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrderState | null>(null);
   const [paidOrder, setPaidOrder] = useState<{
@@ -296,6 +308,12 @@ export function CheckoutClient() {
 
       if (orderState.payment.promptpay) {
         setQrModalOpen(true);
+      } else if (
+        orderState.payment.paypal?.approve_url &&
+        !orderState.mock_mode
+      ) {
+        setRedirectingPayPal(true);
+        window.location.assign(orderState.payment.paypal.approve_url);
       }
     } catch {
       setFormError(t("errorGeneric"));
@@ -720,6 +738,38 @@ export function CheckoutClient() {
               </div>
             ) : (
               <div className="space-y-3 pt-1">
+                {paypalCancelled ? (
+                  <div className="callout-cyan flex items-start gap-2.5 text-xs">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-cyan-text)]" />
+                    <span className="thai-copy">{t("paypalCancelledNotice")}</span>
+                  </div>
+                ) : null}
+
+                {!paypalEnabled ? (
+                  <div className="callout-rose space-y-2 text-xs">
+                    <div className="flex items-center gap-2 font-semibold text-[var(--accent-rose-text)]">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <span>{t("paypalNotConfiguredTitle")}</span>
+                    </div>
+                    <p className="thai-copy text-[var(--ink-primary)]">
+                      {t("paypalNotConfiguredDesc")}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setProvider("paysolutions")}
+                      className="font-semibold text-[var(--accent-cyan-text)] hover:underline"
+                    >
+                      {t("switchToPaySolutions")} →
+                    </button>
+                  </div>
+                ) : null}
+
+                {paypalEnabled && paypalEnv === "sandbox" ? (
+                  <div className="badge-mcp text-[11px]">
+                    PayPal Sandbox Mode
+                  </div>
+                ) : null}
+
                 {(paypalLockedToThb || isThDomestic) ? (
                   <div className="callout-amber space-y-2 text-xs">
                     <div className="flex items-center gap-2 font-semibold text-[var(--accent-amber-text)]">
@@ -739,12 +789,14 @@ export function CheckoutClient() {
                   </div>
                 ) : null}
 
-                {/* If PayPal order has been created, show capture actions */}
+                {/* If PayPal order has been created, show redirect/capture actions */}
                 {createdOrder?.payment.paypal ? (
                   <div className="surface-elevated space-y-3 rounded-xl border border-[var(--accent-cyan-border)] p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                        {t("paypalReadyTitle")}
+                        {redirectingPayPal
+                          ? t("paypalRedirecting")
+                          : t("paypalReadyTitle")}
                       </span>
                       {createdOrder.mock_mode ? (
                         <span className="badge-mcp">{t("mockBadge")}</span>
@@ -760,33 +812,29 @@ export function CheckoutClient() {
                       !createdOrder.mock_mode ? (
                         <a
                           href={createdOrder.payment.paypal.approve_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-secondary"
+                          className="btn-primary"
                         >
                           <ExternalLink className="h-4 w-4" />
                           <span>{t("paypalOpenApproval")}</span>
                         </a>
                       ) : null}
-                      <button
-                        type="button"
-                        onClick={handleCapturePayPal}
-                        disabled={simulating}
-                        className="btn-primary"
-                      >
-                        {simulating ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>{t("paypalCapturing")}</span>
-                          </>
-                        ) : (
-                          <span>
-                            {createdOrder.mock_mode
-                              ? t("paypalCaptureMock")
-                              : t("paypalCaptureLive")}
-                          </span>
-                        )}
-                      </button>
+                      {createdOrder.mock_mode ? (
+                        <button
+                          type="button"
+                          onClick={handleCapturePayPal}
+                          disabled={simulating}
+                          className="btn-primary"
+                        >
+                          {simulating ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span>{t("paypalCapturing")}</span>
+                            </>
+                          ) : (
+                            <span>{t("paypalCaptureMock")}</span>
+                          )}
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 ) : null}
@@ -886,13 +934,22 @@ export function CheckoutClient() {
 
             <button
               type="submit"
-              disabled={submitting || Boolean(createdOrder?.payment.paypal)}
+              disabled={
+                submitting ||
+                redirectingPayPal ||
+                Boolean(createdOrder?.payment.paypal) ||
+                (provider === "paypal" && !paypalEnabled)
+              }
               className="btn-primary w-full"
             >
-              {submitting ? (
+              {submitting || redirectingPayPal ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{t("creatingOrder")}</span>
+                  <span>
+                    {redirectingPayPal
+                      ? t("paypalRedirecting")
+                      : t("creatingOrder")}
+                  </span>
                 </>
               ) : (
                 <span className="mono-num">
