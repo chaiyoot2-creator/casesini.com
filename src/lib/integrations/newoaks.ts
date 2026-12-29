@@ -93,11 +93,28 @@ export function sanitizeNewOaksScriptUrl(
   return null;
 }
 
+/**
+ * Builds a validated HTTPS iframe URL for embedding the NewOaks AI chat directly
+ * inside the unified CASESINI FloatingChatWidget without injecting third-party JS.
+ */
+export function buildNewOaksIframeUrl(
+  chatbotId: string | null | undefined,
+  domainOrScriptUrl?: string | null,
+  siteUrl?: string
+): string | null {
+  if (!isValidNewOaksChatbotId(chatbotId)) return null;
+  const safeUrl = sanitizeNewOaksScriptUrl(domainOrScriptUrl, siteUrl);
+  if (!safeUrl) return null;
+  const origin = new URL(safeUrl).origin;
+  return `${origin}/chatbot-iframe/${encodeURIComponent(chatbotId!.trim())}`;
+}
+
 export interface NewOaksRuntimeConfig {
   enabled: boolean;
   chatbotId: string;
   scriptUrl: string;
   domain: string;
+  iframeUrl: string | null;
   chatModeOnly: boolean;
 }
 
@@ -113,6 +130,7 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
       chatbotId: "",
       scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL,
       domain: "https://www.newoaks.ai",
+      iframeUrl: null,
       chatModeOnly: true,
     };
   }
@@ -130,13 +148,15 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
   ).trim();
 
   const safeScriptUrl = sanitizeNewOaksScriptUrl(rawScriptUrl, siteUrl);
+  const iframeUrl = buildNewOaksIframeUrl(chatbotId, safeScriptUrl, siteUrl);
 
-  if (!isValidNewOaksChatbotId(chatbotId) || !safeScriptUrl) {
+  if (!isValidNewOaksChatbotId(chatbotId) || !safeScriptUrl || !iframeUrl) {
     return {
       enabled: false,
       chatbotId: "",
       scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL,
       domain: "https://www.newoaks.ai",
+      iframeUrl: null,
       chatModeOnly: true,
     };
   }
@@ -149,6 +169,7 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
     chatbotId,
     scriptUrl: safeScriptUrl,
     domain: new URL(safeScriptUrl).origin,
+    iframeUrl,
     chatModeOnly,
   };
 }

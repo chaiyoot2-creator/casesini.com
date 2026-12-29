@@ -3,11 +3,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { ExternalLink, MessageCircle, X } from "lucide-react";
+import {
+  ExternalLink,
+  Loader2,
+  MessageCircle,
+  Sparkles,
+  X,
+} from "lucide-react";
 import {
   SOCIAL_CHAT_CHANNELS,
   type SocialChatChannelId,
 } from "@/lib/social-channels";
+import { isNewOaksExcludedPath } from "@/lib/integrations/newoaks";
 
 export { SOCIAL_CHAT_CHANNELS };
 
@@ -41,15 +48,35 @@ function ChannelIcon({ id }: { id: SocialChatChannelId }) {
   return <WhatsAppIcon className="h-5 w-5 text-white" />;
 }
 
-export function FloatingChatWidget({
-  position = "bottom-right",
-}: {
-  position?: "bottom-right" | "bottom-left";
-} = {}) {
+export interface FloatingChatWidgetProps {
+  aiChat?: {
+    enabled: boolean;
+    iframeUrl: string | null;
+  };
+}
+
+/**
+ * Unified single bottom-right floating chat hub combining:
+ * - Tab 1: NewOaks AI Assistant (lazy-loaded iframe, strictly excluded from sensitive routes)
+ * - Tab 2: Direct human support channels (LINE Official, Facebook Page, WhatsApp)
+ *
+ * One clean button keeps both desktop and mobile screens uncluttered.
+ */
+export function FloatingChatWidget({ aiChat }: FloatingChatWidgetProps = {}) {
   const t = useTranslations("chatWidget");
   const pathname = usePathname();
+  const canShowAi = Boolean(
+    aiChat?.enabled && aiChat.iframeUrl && !isNewOaksExcludedPath(pathname)
+  );
+
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"ai" | "channels">("ai");
+  const [aiLoaded, setAiLoaded] = useState(false);
+  const [loadedIframeUrl, setLoadedIframeUrl] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const effectiveTab: "ai" | "channels" = canShowAi ? activeTab : "channels";
+  const iframeReady = Boolean(aiChat?.iframeUrl && loadedIframeUrl === aiChat.iframeUrl);
 
   useEffect(() => {
     if (!open) return;
@@ -79,51 +106,122 @@ export function FloatingChatWidget({
     return null;
   }
 
-  const positionClasses =
-    position === "bottom-left"
-      ? "fixed left-4 bottom-4 z-40 flex flex-col items-start gap-3 sm:left-6 sm:bottom-6"
-      : "fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6";
+  const handleToggle = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next && canShowAi && effectiveTab === "ai") {
+        setAiLoaded(true);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectTab = (tab: "ai" | "channels") => {
+    setActiveTab(tab);
+    if (tab === "ai" && canShowAi) {
+      setAiLoaded(true);
+    }
+  };
+
+  const panelWidthClass =
+    canShowAi && effectiveTab === "ai"
+      ? "w-[376px] max-w-[calc(100vw-2rem)]"
+      : "w-[320px] max-w-[calc(100vw-2rem)]";
 
   return (
     <div
       ref={containerRef}
-      className={positionClasses}
+      className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6"
     >
-      {/* Expandable Chat Channels Panel */}
-      {open ? (
-        <div
-          id="casesini-chat-popover"
-          role="dialog"
-          aria-label={t("title")}
-          className="w-[310px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl"
-        >
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-3.5">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                </span>
-                <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {t("title")}
-                </p>
-              </div>
-              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                {t("subtitle")}
+      {/* Unified Hub Popover (kept mounted once AI loads on public routes to preserve chat history) */}
+      <div
+        id="casesini-chat-popover"
+        role="dialog"
+        aria-label={t("title")}
+        aria-hidden={!open}
+        className={`${open ? "flex" : "hidden"} ${panelWidthClass} flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl transition-[width] duration-200`}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              </span>
+              <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
+                {t("title")}
               </p>
             </div>
+            <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
+              {t("subtitle")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="shrink-0 rounded-lg p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+            aria-label={t("close")}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Segmented 2-Tab Switcher (only shown when AI Assistant is enabled on public routes) */}
+        {canShowAi ? (
+          <div className="grid grid-cols-2 gap-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2">
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-lg p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
-              aria-label={t("close")}
+              onClick={() => handleSelectTab("ai")}
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
+                effectiveTab === "ai"
+                  ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-sm ring-1 ring-[var(--border-strong)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              }`}
             >
-              <X className="h-4 w-4" />
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-amber-text)]" />
+              <span>{t("tabAi")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectTab("channels")}
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
+                effectiveTab === "channels"
+                  ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-sm ring-1 ring-[var(--border-strong)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-[var(--accent-emerald-text)]" />
+              <span>{t("tabChannels")}</span>
             </button>
           </div>
+        ) : null}
 
-          {/* 3 Direct Channels */}
+        {/* Tab 1: NewOaks AI Assistant (unmounted completely on excluded privacy routes) */}
+        {canShowAi && aiLoaded && aiChat?.iframeUrl ? (
+          <div
+            className={`relative h-[460px] max-h-[62vh] w-full bg-white ${
+              effectiveTab === "ai" ? "block" : "hidden"
+            }`}
+          >
+            {!iframeReady ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-surface)] text-xs text-[var(--ink-muted)]">
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-amber-text)]" />
+                <span>{t("aiLoading")}</span>
+              </div>
+            ) : null}
+            <iframe
+              src={aiChat.iframeUrl}
+              title="CASESINI AI Assistant"
+              className="h-full w-full border-0"
+              referrerPolicy="strict-origin-when-cross-origin"
+              onLoad={() => setLoadedIframeUrl(aiChat.iframeUrl)}
+            />
+          </div>
+        ) : null}
+
+        {/* Tab 2: 3 Direct Social Channels */}
+        <div className={effectiveTab === "channels" ? "block" : "hidden"}>
           <div className="space-y-2 p-3">
             {SOCIAL_CHAT_CHANNELS.map((ch) => (
               <a
@@ -160,21 +258,20 @@ export function FloatingChatWidget({
             ))}
           </div>
 
-          {/* Footer Note */}
           <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-center text-[11px] text-[var(--ink-muted)]">
             {t("hoursNote")}
           </div>
         </div>
-      ) : null}
+      </div>
 
-      {/* Prominent Floating Trigger Button */}
+      {/* Single Clean Bottom-Right Trigger Button */}
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={handleToggle}
         aria-expanded={open}
         aria-controls="casesini-chat-popover"
         aria-label={open ? t("close") : t("fabLabel")}
-        className="group inline-flex items-center gap-2.5 rounded-full border border-[var(--accent-amber)] bg-[var(--accent-amber)] px-4 py-3 text-sm font-semibold text-[#111318] shadow-[0_10px_30px_rgba(245,158,11,0.35)] transition-all hover:scale-[1.03] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-amber)] active:scale-95"
+        className="group inline-flex items-center gap-2 rounded-full border border-[var(--accent-amber)] bg-[var(--accent-amber)] px-4 py-3 text-sm font-semibold text-[#111318] shadow-[0_10px_30px_rgba(245,158,11,0.35)] transition-all hover:scale-[1.03] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-amber)] active:scale-95"
       >
         <span className="relative flex h-5 w-5 items-center justify-center">
           {open ? (
@@ -189,18 +286,13 @@ export function FloatingChatWidget({
             </>
           )}
         </span>
-        <span className="whitespace-nowrap">{open ? t("close") : t("fabLabel")}</span>
-        {!open ? (
-          <span className="hidden items-center -space-x-1 sm:inline-flex" aria-hidden="true">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111318]/20 bg-[#06C755] text-white">
-              <LineIcon className="h-3 w-3" />
-            </span>
-            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111318]/20 bg-[#1877F2] text-white">
-              <FacebookIcon className="h-3 w-3" />
-            </span>
-            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111318]/20 bg-[#25D366] text-white">
-              <WhatsAppIcon className="h-3 w-3" />
-            </span>
+        <span className="whitespace-nowrap">
+          {open ? t("close") : t("fabLabel")}
+        </span>
+        {!open && canShowAi ? (
+          <span className="inline-flex items-center gap-0.5 rounded-full bg-[#111318]/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#111318]">
+            <Sparkles className="h-3 w-3" />
+            {t("aiBadge")}
           </span>
         ) : null}
       </button>

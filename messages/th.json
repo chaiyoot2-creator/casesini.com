@@ -838,6 +838,10 @@
     "subtitle": "เลือกช่องทางที่สะดวกเพื่อคุยกับทีมงาน CASESINI",
     "close": "ปิดหน้าต่างแชท",
     "recommendedBadge": "แนะนำ",
+    "tabAi": "AI แชท 24/7",
+    "tabChannels": "แชทแอดมิน",
+    "aiLoading": "กำลังเชื่อมต่อผู้ช่วย AI...",
+    "aiBadge": "AI",
     "hoursNote": "ตอบไวทุกวัน 09:00–22:00 น. (เวลาไทย)",
     "channels": {
       "line": {

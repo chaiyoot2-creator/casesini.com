@@ -4,6 +4,7 @@ import * as schema from "@/db/schema";
 import { GET as getPublicCatalog, POST as postPublicCatalog } from "@/app/api/public/catalog/route";
 import { POST as postTrackOrder } from "@/app/api/orders/track/route";
 import {
+  buildNewOaksIframeUrl,
   isNewOaksExcludedPath,
   isValidNewOaksChatbotId,
   sanitizeNewOaksScriptUrl,
@@ -188,6 +189,27 @@ describe("NewOaks AI Phase 1 Integration", () => {
     ).toBeNull();
     expect(
       sanitizeNewOaksScriptUrl("javascript:alert(1)", "https://casesini.com")
+    ).toBeNull();
+
+    expect(
+      buildNewOaksIframeUrl(
+        "bf30caa9798c4c85a56a1cea5845c78a",
+        "https://www.newoaks.ai/embed.min.js",
+        "https://casesini.com"
+      )
+    ).toBe("https://www.newoaks.ai/chatbot-iframe/bf30caa9798c4c85a56a1cea5845c78a");
+    expect(
+      buildNewOaksIframeUrl(
+        "bf30caa9798c4c85a56a1cea5845c78a",
+        "https://chat.casesini.com/embed.min.js",
+        "https://casesini.com"
+      )
+    ).toBe("https://chat.casesini.com/chatbot-iframe/bf30caa9798c4c85a56a1cea5845c78a");
+    expect(
+      buildNewOaksIframeUrl("bad", "https://www.newoaks.ai/embed.min.js", "https://casesini.com")
+    ).toBeNull();
+    expect(
+      buildNewOaksIframeUrl("bf30caa9798c4c85a56a1cea5845c78a", "https://evil.example/embed.min.js", "https://casesini.com")
     ).toBeNull();
   });
 

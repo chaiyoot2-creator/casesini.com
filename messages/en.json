@@ -838,6 +838,10 @@
     "subtitle": "Choose your preferred channel to reach CASESINI",
     "close": "Close chat menu",
     "recommendedBadge": "Fastest",
+    "tabAi": "AI Chat 24/7",
+    "tabChannels": "Direct Chat",
+    "aiLoading": "Connecting to AI Assistant...",
+    "aiBadge": "AI",
     "hoursNote": "Fast reply daily 09:00–22:00 ICT (GMT+7)",
     "channels": {
       "line": {

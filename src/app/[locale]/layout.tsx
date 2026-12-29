@@ -9,7 +9,6 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
 import { FloatingChatWidget } from "@/components/FloatingChatWidget";
-import { NewOaksWidget } from "@/components/NewOaksWidget";
 import { PlerdyTracker } from "@/components/PlerdyTracker";
 import { resolveNewOaksConfig } from "@/lib/integrations/newoaks";
 import { getSiteUrl } from "@/lib/env";
@@ -105,16 +104,12 @@ export default async function LocaleLayout({
           <main id="main-content" className="flex-1">{children}</main>
           <Footer />
           <CartDrawer />
-          <FloatingChatWidget position={newOaks.enabled ? "bottom-left" : "bottom-right"} />
-          {newOaks.enabled ? (
-            <NewOaksWidget
-              chatbotId={newOaks.chatbotId}
-              scriptUrl={newOaks.scriptUrl}
-              domain={newOaks.domain}
-              chatModeOnly={newOaks.chatModeOnly}
-              siteUrl={siteUrl}
-            />
-          ) : null}
+          <FloatingChatWidget
+            aiChat={{
+              enabled: newOaks.enabled,
+              iframeUrl: newOaks.iframeUrl,
+            }}
+          />
         </div>
       </StoreProviders>
     </NextIntlClientProvider>
