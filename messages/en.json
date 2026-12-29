@@ -340,6 +340,11 @@
     "paypalCaptureFailed": "The PayPal capture failed or was cancelled. Please retry or return to checkout.",
     "paypalRetryCapture": "Retry Confirmation",
     "backToCheckout": "Back to Checkout",
+    "clearFormBtn": "Clear Form",
+    "formClearedToast": "Cleared saved checkout details",
+    "rememberAddressLabel": "Remember my name and shipping address on this device (30 days)",
+    "tempMemoryHint": "Your inputs are temporarily saved in this tab (2h) across refreshes or payment redirects, and cleared when you close the tab.",
+    "restoredDraftBadge": "Restored saved details",
     "successTitle": "Pre-Order Payment Confirmed!",
     "successSubtitle": "Thank you for your order. Your items are now queued for supplier procurement.",
     "trackOrderCta": "Track This Order"

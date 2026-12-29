@@ -13,6 +13,7 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Wallet,
@@ -21,6 +22,12 @@ import {
 import { Link } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { formatDualPrice } from "./types";
+import {
+  clearCheckoutDraft,
+  hasAnyDraftContent,
+  loadCheckoutDraft,
+  saveCheckoutDraft,
+} from "@/lib/checkout-draft";
 import { formatMoney } from "@/lib/pricing";
 import type { Currency } from "@/db/schema";
 
@@ -120,11 +127,41 @@ export function CheckoutClient({
   const [province, setProvince] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [consent, setConsent] = useState(false);
+  const [rememberOnDevice, setRememberOnDevice] = useState(false);
+  const [draftHydrated, setDraftHydrated] = useState(false);
+  const [restoredFromMemory, setRestoredFromMemory] = useState(false);
   const [prefilledCustomerId, setPrefilledCustomerId] = useState<string | null>(
     null
   );
 
-  // Auto-fill checkout fields from logged-in member profile once
+  // Payment choice
+  const [provider, setProvider] = useState<PaymentProvider>("paysolutions");
+  const [channel, setChannel] = useState<PaySolutionsChannel>("promptpay");
+
+  // Restore temporary sessionStorage draft (or opt-in localStorage) once on client hydration
+  if (hydrated && !draftHydrated) {
+    setDraftHydrated(true);
+    const { draft, rememberedInLocal } = loadCheckoutDraft();
+    if (rememberedInLocal) {
+      setRememberOnDevice(true);
+    }
+    if (draft) {
+      if (!name && draft.name) setName(draft.name);
+      if (!email && draft.email) setEmail(draft.email);
+      if (!phone && draft.phone) setPhone(draft.phone);
+      if (draft.countryCode) setCountryCode(draft.countryCode);
+      if (!line1 && draft.line1) setLine1(draft.line1);
+      if (!line2 && draft.line2) setLine2(draft.line2);
+      if (!district && draft.district) setDistrict(draft.district);
+      if (!province && draft.province) setProvince(draft.province);
+      if (!postalCode && draft.postalCode) setPostalCode(draft.postalCode);
+      if (draft.provider) setProvider(draft.provider);
+      if (draft.channel) setChannel(draft.channel);
+      setRestoredFromMemory(true);
+    }
+  }
+
+  // Auto-fill checkout fields from logged-in member profile once (fills empty fields only)
   if (customer && prefilledCustomerId !== customer.id) {
     setPrefilledCustomerId(customer.id);
     if (!name && customer.name) setName(customer.name);
@@ -142,10 +179,6 @@ export function CheckoutClient({
       if (!postalCode && addr.postal_code) setPostalCode(addr.postal_code);
     }
   }
-
-  // Payment choice
-  const [provider, setProvider] = useState<PaymentProvider>("paysolutions");
-  const [channel, setChannel] = useState<PaySolutionsChannel>("promptpay");
 
   // Submission & flow state
   const [submitting, setSubmitting] = useState(false);
@@ -192,6 +225,70 @@ export function CheckoutClient({
   const totalEffective = subtotalEffective + shippingFee;
   const displayTotal = formatMoney(totalEffective, effectiveCurrency, locale);
 
+  // Persist temporary form draft to sessionStorage (and opt-in localStorage)
+  useEffect(() => {
+    if (!draftHydrated || paidOrder) return;
+    saveCheckoutDraft(
+      {
+        name,
+        email,
+        phone,
+        countryCode,
+        line1,
+        line2,
+        district,
+        province,
+        postalCode,
+        provider,
+        channel,
+      },
+      rememberOnDevice
+    );
+  }, [
+    draftHydrated,
+    paidOrder,
+    name,
+    email,
+    phone,
+    countryCode,
+    line1,
+    line2,
+    district,
+    province,
+    postalCode,
+    provider,
+    channel,
+    rememberOnDevice,
+  ]);
+
+  const hasFilledForm = hasAnyDraftContent({
+    name,
+    email,
+    phone,
+    countryCode,
+    line1,
+    line2,
+    district,
+    province,
+    postalCode,
+  });
+
+  const handleClearForm = () => {
+    setName("");
+    setEmail("");
+    setPhone("");
+    setCountryCode("TH");
+    setLine1("");
+    setLine2("");
+    setDistrict("");
+    setProvince("");
+    setPostalCode("");
+    setRememberOnDevice(false);
+    setRestoredFromMemory(false);
+    clearCheckoutDraft({ keepRemembered: false });
+    showToast(t("formClearedToast"), "info");
+  };
+
   // PromptPay QR countdown timer
   useEffect(() => {
     if (!qrModalOpen || !createdOrder?.payment.promptpay?.expiredate) return;
@@ -225,6 +322,7 @@ export function CheckoutClient({
             total_amount: data.total_amount,
             currency: data.currency,
           });
+          clearCheckoutDraft({ keepRemembered: true });
           clearCart();
           showToast(t("successTitle"), "success");
         }
@@ -496,9 +594,28 @@ export function CheckoutClient({
         <div className="space-y-6 lg:col-span-7">
           {/* Customer Details */}
           <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-              {t("customerSection")}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+                  {t("customerSection")}
+                </h2>
+                {restoredFromMemory ? (
+                  <span className="badge-spec text-[11px]">
+                    {t("restoredDraftBadge")}
+                  </span>
+                ) : null}
+              </div>
+              {hasFilledForm ? (
+                <button
+                  type="button"
+                  onClick={handleClearForm}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>{t("clearFormBtn")}</span>
+                </button>
+              ) : null}
+            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="co-name" className="field-label">
@@ -644,6 +761,21 @@ export function CheckoutClient({
                   required
                 />
               </div>
+            </div>
+
+            <div className="hairline-top pt-3 space-y-1.5">
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[var(--ink-primary)]">
+                <input
+                  type="checkbox"
+                  checked={rememberOnDevice}
+                  onChange={(e) => setRememberOnDevice(e.target.checked)}
+                  className="h-4 w-4 shrink-0 accent-[var(--accent-cyan)]"
+                />
+                <span>{t("rememberAddressLabel")}</span>
+              </label>
+              <p className="thai-copy pl-6 text-[11px] text-[var(--ink-subtle)]">
+                {t("tempMemoryHint")}
+              </p>
             </div>
           </section>
 

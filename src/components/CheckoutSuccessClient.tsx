@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link } from "./navigation";
 import { useStore } from "./StoreProviders";
+import { clearCheckoutDraft } from "@/lib/checkout-draft";
 import { formatMoney } from "@/lib/pricing";
 import type { Currency } from "@/db/schema";
 
@@ -74,6 +75,7 @@ export function CheckoutSuccessClient() {
             data.capture_id ?? data.order.gateway_transaction_id ?? null,
         });
         setState("paid");
+        clearCheckoutDraft({ keepRemembered: true });
         clearCart();
         showToast(t("successTitle"), "success");
       } catch {
