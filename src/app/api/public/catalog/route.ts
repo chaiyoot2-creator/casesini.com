@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 const PUBLIC_CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -75,40 +75,51 @@ function serializeCatalogProduct(
   };
 }
 
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: PUBLIC_CORS_HEADERS });
+interface CatalogQueryInput {
+  slug?: string;
+  category?: string;
+  q?: string;
+  max_price_thb?: string | number | null;
+  limit?: string | number | null;
 }
 
-/**
- * Strictly public read-only catalog search REST endpoint for AI chat integrations
- * (e.g., NewOaks AI Custom Actions). Never exposes supplier URLs, source prices,
- * supplier SKUs, margins, or China->Thailand transport methods.
- */
-export async function GET(request: Request) {
+async function handlePublicCatalogQuery(
+  input: CatalogQueryInput,
+  request: Request,
+  wrapEnvelope: boolean
+) {
   const rl = checkRateLimit({
     key: `public-catalog:${getClientIp(request)}`,
     limit: 60,
     windowMs: 60_000,
   });
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many requests. Please try again shortly." },
-      {
-        status: 429,
-        headers: {
-          ...PUBLIC_CORS_HEADERS,
-          "Retry-After": String(rl.retryAfterSeconds),
-        },
-      }
-    );
+    const errBody = wrapEnvelope
+      ? {
+          Success: false,
+          Code: 429,
+          Message: "Too many requests. Please try again shortly.",
+          Data: null,
+          error: "Too many requests. Please try again shortly.",
+        }
+      : { error: "Too many requests. Please try again shortly." };
+    return NextResponse.json(errBody, {
+      status: 429,
+      headers: {
+        ...PUBLIC_CORS_HEADERS,
+        "Retry-After": String(rl.retryAfterSeconds),
+      },
+    });
   }
 
-  const { searchParams } = new URL(request.url);
-  const slug = searchParams.get("slug")?.trim() || "";
-  const rawCategory = searchParams.get("category")?.trim().toLowerCase() || "";
-  const query = searchParams.get("q")?.trim().toLowerCase() || "";
-  const rawMaxPrice = searchParams.get("max_price_thb")?.trim() || "";
-  const rawLimit = Number.parseInt(searchParams.get("limit") ?? "5", 10);
+  const slug = String(input.slug ?? "").trim();
+  const rawCategory = String(input.category ?? "").trim().toLowerCase();
+  const query = String(input.q ?? "").trim().toLowerCase();
+  const rawMaxPrice =
+    input.max_price_thb !== undefined && input.max_price_thb !== null
+      ? String(input.max_price_thb).trim()
+      : "";
+  const rawLimit = Number.parseInt(String(input.limit ?? "5"), 10);
   const limit = Number.isFinite(rawLimit)
     ? Math.min(Math.max(rawLimit, 1), 15)
     : 5;
@@ -117,10 +128,19 @@ export async function GET(request: Request) {
   if (rawMaxPrice) {
     const parsed = Number.parseFloat(rawMaxPrice);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      return NextResponse.json(
-        { error: "max_price_thb must be a positive number" },
-        { status: 400, headers: PUBLIC_CORS_HEADERS }
-      );
+      const errBody = wrapEnvelope
+        ? {
+            Success: false,
+            Code: 400,
+            Message: "max_price_thb must be a positive number",
+            Data: null,
+            error: "max_price_thb must be a positive number",
+          }
+        : { error: "max_price_thb must be a positive number" };
+      return NextResponse.json(errBody, {
+        status: 400,
+        headers: PUBLIC_CORS_HEADERS,
+      });
     }
     maxPriceThb = parsed;
   }
@@ -131,10 +151,14 @@ export async function GET(request: Request) {
     sourceProducts = found ? [found] : [];
   } else if (rawCategory) {
     if (!isValidCategory(rawCategory)) {
-      return NextResponse.json(
-        { error: `Invalid category: ${rawCategory}` },
-        { status: 400, headers: PUBLIC_CORS_HEADERS }
-      );
+      const msg = `Invalid category: ${rawCategory}`;
+      const errBody = wrapEnvelope
+        ? { Success: false, Code: 400, Message: msg, Data: null, error: msg }
+        : { error: msg };
+      return NextResponse.json(errBody, {
+        status: 400,
+        headers: PUBLIC_CORS_HEADERS,
+      });
     }
     sourceProducts = await getPublishedProductsByCategory(rawCategory);
   } else {
@@ -165,32 +189,97 @@ export async function GET(request: Request) {
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const page = serialized.slice(0, limit);
+  const payload = {
+    store: {
+      name: "CASESINI",
+      site_url: siteUrl,
+      preorder_eta_days: "7-15",
+      free_shipping_thb: 2000,
+      free_shipping_usd: 60,
+      payment_methods: [
+        "PromptPay QR",
+        "Credit Card (Full & Installment up to 36m)",
+        "TrueMoney Wallet",
+        "PayPal",
+      ],
+    },
+    total: serialized.length,
+    returned: page.length,
+    products: page,
+  };
 
   return NextResponse.json(
-    {
-      store: {
-        name: "CASESINI",
-        site_url: siteUrl,
-        preorder_eta_days: "7-15",
-        free_shipping_thb: 2000,
-        free_shipping_usd: 60,
-        payment_methods: [
-          "PromptPay QR",
-          "Credit Card (Full & Installment up to 36m)",
-          "TrueMoney Wallet",
-          "PayPal",
-        ],
-      },
-      total: serialized.length,
-      returned: page.length,
-      products: page,
-    },
+    wrapEnvelope
+      ? {
+          Success: true,
+          Code: 200,
+          Message: "OK",
+          Data: payload,
+          ...payload,
+        }
+      : payload,
     {
       status: 200,
       headers: {
         ...PUBLIC_CORS_HEADERS,
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": wrapEnvelope
+          ? "no-store"
+          : "public, s-maxage=60, stale-while-revalidate=300",
       },
     }
+  );
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: PUBLIC_CORS_HEADERS });
+}
+
+/**
+ * Strictly public read-only catalog search REST endpoint for AI chat integrations
+ * (GET for standard clients; POST returning `{ Success, Code, Message, Data }` for NewOaks AI Actions).
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  return handlePublicCatalogQuery(
+    {
+      slug: searchParams.get("slug") ?? undefined,
+      category: searchParams.get("category") ?? undefined,
+      q: searchParams.get("q") ?? undefined,
+      max_price_thb: searchParams.get("max_price_thb"),
+      limit: searchParams.get("limit"),
+    },
+    request,
+    false
+  );
+}
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed = await request.json();
+    if (parsed && typeof parsed === "object") {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    body = {};
+  }
+
+  return handlePublicCatalogQuery(
+    {
+      slug: typeof body.slug === "string" ? body.slug : undefined,
+      category: typeof body.category === "string" ? body.category : undefined,
+      q: typeof body.q === "string" ? body.q : undefined,
+      max_price_thb:
+        typeof body.max_price_thb === "number" ||
+        typeof body.max_price_thb === "string"
+          ? body.max_price_thb
+          : undefined,
+      limit:
+        typeof body.limit === "number" || typeof body.limit === "string"
+          ? body.limit
+          : undefined,
+    },
+    request,
+    true
   );
 }

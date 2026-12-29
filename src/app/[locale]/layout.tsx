@@ -110,6 +110,8 @@ export default async function LocaleLayout({
             <NewOaksWidget
               chatbotId={newOaks.chatbotId}
               scriptUrl={newOaks.scriptUrl}
+              domain={newOaks.domain}
+              chatModeOnly={newOaks.chatModeOnly}
               siteUrl={siteUrl}
             />
           ) : null}

@@ -30,18 +30,22 @@ function matchesContact(order: schema.OrderRow, contactRaw: string): boolean {
   return false;
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const orderNumber = (
-    searchParams.get("orderNumber") ??
-    searchParams.get("order_number") ??
-    ""
-  ).trim();
-  const contact = (searchParams.get("contact") ?? "").trim();
+async function handleTrackOrder(
+  orderNumberRaw: string,
+  contactRaw: string,
+  request: Request,
+  wrapEnvelope: boolean
+) {
+  const orderNumber = orderNumberRaw.trim();
+  const contact = contactRaw.trim();
 
   if (!orderNumber || !contact) {
+    const msg =
+      "Both orderNumber and contact (email or last 4 digits of phone) are required.";
     return NextResponse.json(
-      { error: "Both orderNumber and contact (email or last 4 digits of phone) are required." },
+      wrapEnvelope
+        ? { Success: false, Code: 400, Message: msg, Data: null, error: msg }
+        : { error: msg },
       { status: 400 }
     );
   }
@@ -53,8 +57,11 @@ export async function GET(request: Request) {
     windowMs: 10 * 60 * 1000,
   });
   if (!rl.allowed) {
+    const msg = "Too many tracking attempts. Please try again later.";
     return NextResponse.json(
-      { error: "Too many tracking attempts. Please try again later." },
+      wrapEnvelope
+        ? { Success: false, Code: 429, Message: msg, Data: null, error: msg }
+        : { error: msg },
       {
         status: 429,
         headers: { "Retry-After": String(rl.retryAfterSeconds) },
@@ -70,8 +77,11 @@ export async function GET(request: Request) {
     .limit(1);
 
   if (!order || !matchesContact(order, contact)) {
+    const msg = "Order not found or contact verification failed.";
     return NextResponse.json(
-      { error: "Order not found or contact verification failed." },
+      wrapEnvelope
+        ? { Success: false, Code: 404, Message: msg, Data: null, error: msg }
+        : { error: msg },
       { status: 404 }
     );
   }
@@ -106,7 +116,7 @@ export async function GET(request: Request) {
   }
 
   // Sanitized public response — NEVER exposes full address, email, phone, or sourcing/cost info
-  return NextResponse.json({
+  const payload = {
     order_number: order.order_number,
     created_at: order.created_at.toISOString(),
     updated_at: order.updated_at.toISOString(),
@@ -143,5 +153,34 @@ export async function GET(request: Request) {
       carrier: evt.carrier,
       created_at: evt.created_at.toISOString(),
     })),
-  });
+  };
+
+  return NextResponse.json(
+    wrapEnvelope
+      ? { Success: true, Code: 200, Message: "OK", Data: payload, ...payload }
+      : payload
+  );
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const orderNumber =
+    searchParams.get("orderNumber") ?? searchParams.get("order_number") ?? "";
+  const contact = searchParams.get("contact") ?? "";
+  return handleTrackOrder(orderNumber, contact, request, false);
+}
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed = await request.json();
+    if (parsed && typeof parsed === "object") {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    body = {};
+  }
+  const orderNumber = String(body.orderNumber ?? body.order_number ?? "");
+  const contact = String(body.contact ?? "");
+  return handleTrackOrder(orderNumber, contact, request, true);
 }

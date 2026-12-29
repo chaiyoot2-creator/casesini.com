@@ -10,7 +10,7 @@
 3. **Branding:** เปิด **Remove NewOaks Branding**
 4. **Custom Domain (CNAME — Optional แต่แนะนำ):**
    - ใน Namecheap DNS เพิ่ม `CNAME` Host: `chat` → Value: ตามที่ NewOaks แสดงในหน้า Settings
-   - เมื่อใช้งานได้แล้ว สามารถใช้ `NEWOAKS_SCRIPT_URL=https://chat.casesini.com/embed.bubble.js` ได้ทันที (CASESINI อนุญาต subdomain ของ `casesini.com` ไว้อัตโนมัติแล้ว)
+   - เมื่อใช้งานได้แล้ว สามารถใช้ `NEWOAKS_SCRIPT_URL=https://chat.casesini.com/embed.min.js` ได้ทันที (CASESINI อนุญาต subdomain ของ `casesini.com` ไว้อัตโนมัติแล้ว)
 
 ---
 
@@ -46,20 +46,20 @@
 ## 4. ตั้งค่า AI Actions (Custom HTTP Tools)
 
 ### Action 1: `search_casesini_catalog` (ค้นหาสินค้า ราคาสด และแนะนำตามงบ)
-- **Method:** `GET`
+- **Method:** `POST` (NewOaks `Add Http Request`) — หรือเชื่อมต่อ `Add MCP server` ที่ `https://casesini.com/api/mcp/public`
 - **URL:** `https://casesini.com/api/public/catalog`
 - **Description:** Search published CASESINI hardware products with live THB/USD pricing, variants, specs, and buy links.
-- **Query Parameters:**
+- **JSON Parameters:**
   - `q` *(optional string)* — คำค้นหา เช่น `mini pc`, `speaker`, `N100`, `aramid`
   - `category` *(optional string)* — `mini-pc`, `edge-ai`, `local-ai`, `gadgets`, `phone-cases`, `accessories`
   - `max_price_thb` *(optional number)* — งบประมาณสูงสุดเป็นบาท เช่น `10000`
   - `limit` *(optional integer, default `5`)* — จำนวนสินค้าที่ต้องการ (1–15)
 
 ### Action 2: `track_casesini_order` (เช็กสถานะพรีออเดอร์ 6 ขั้นตอน)
-- **Method:** `GET`
+- **Method:** `POST` (NewOaks `Add Http Request`)
 - **URL:** `https://casesini.com/api/orders/track`
 - **Description:** Track a CASESINI pre-order using order number and either customer email or last 4 digits of phone number.
-- **Query Parameters:**
+- **JSON Parameters:**
   - `orderNumber` *(required string)* — เลขออเดอร์ เช่น `CSN-202612-123456`
   - `contact` *(required string)* — อีเมลที่ใช้สั่งซื้อ หรือเลขท้ายเบอร์โทร 4 หลัก
 
@@ -72,9 +72,10 @@
    ```env
    NEWOAKS_ENABLED=true
    NEWOAKS_CHATBOT_ID=<YOUR_CHATBOT_ID>
-   NEWOAKS_SCRIPT_URL=https://www.newoaks.ai/embed.bubble.js
+   NEWOAKS_SCRIPT_URL=https://www.newoaks.ai/embed.min.js
+   NEWOAKS_CHAT_MODE_ONLY=true
    ```
-   *(หากตั้ง CNAME แล้ว ให้เปลี่ยนเป็น `https://chat.casesini.com/embed.bubble.js`)*
+   *(หากตั้ง CNAME แล้ว ให้เปลี่ยนเป็น `https://chat.casesini.com/embed.min.js`)*
    จากนั้นรัน:
    ```bash
    cd /opt/casesini && docker compose up -d casesini-web

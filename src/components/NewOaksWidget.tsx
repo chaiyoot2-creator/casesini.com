@@ -10,18 +10,25 @@ import {
 
 interface NewOaksWindow extends Window {
   __casesiniNewOaksLoaded?: boolean;
+  chatpilotConfig?: {
+    chatbotId: string;
+    domain: string;
+    chatModeOnly?: boolean;
+  };
 }
 
 export interface NewOaksWidgetProps {
   chatbotId: string;
   scriptUrl: string;
+  domain?: string;
+  chatModeOnly?: boolean;
   siteUrl?: string;
 }
 
 const SCRIPT_ELEMENT_ID = "casesini-newoaks-embed";
 
 /**
- * Privacy-guarded NewOaks AI floating chat bubble loader.
+ * Privacy-guarded NewOaks AI floating chat bubble loader (matches live `embed.min.js` + `window.chatpilotConfig`).
  * - Mounts ONLY on public storefront pages (never on /admin, /checkout, /account, /track, /login).
  * - If a user navigates via SPA into an excluded route after loading the widget,
  *   forces a clean hard reload so third-party scripts/DOM are completely unloaded.
@@ -29,6 +36,8 @@ const SCRIPT_ELEMENT_ID = "casesini-newoaks-embed";
 export function NewOaksWidget({
   chatbotId,
   scriptUrl,
+  domain,
+  chatModeOnly = true,
   siteUrl,
 }: NewOaksWidgetProps) {
   const pathname = usePathname();
@@ -55,16 +64,21 @@ export function NewOaksWidget({
     }
 
     w.__casesiniNewOaksLoaded = true;
+    const resolvedDomain = domain?.trim() || new URL(safeSrc).origin;
+    w.chatpilotConfig = {
+      chatbotId: cleanId,
+      domain: resolvedDomain,
+      ...(chatModeOnly ? { chatModeOnly: true } : {}),
+    };
 
     const script = document.createElement("script");
     script.id = SCRIPT_ELEMENT_ID;
-    script.type = "module";
-    script.async = true;
-    script.referrerPolicy = "strict-origin-when-cross-origin";
     script.src = safeSrc;
-    script.setAttribute("data-chatbot-id", cleanId);
+    script.charset = "utf-8";
+    script.defer = true;
+    script.referrerPolicy = "strict-origin-when-cross-origin";
     document.body.appendChild(script);
-  }, [pathname, chatbotId, scriptUrl, siteUrl]);
+  }, [pathname, chatbotId, scriptUrl, domain, chatModeOnly, siteUrl]);
 
   return null;
 }

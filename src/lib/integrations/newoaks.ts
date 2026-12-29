@@ -9,7 +9,7 @@ export const NEWOAKS_EXCLUDED_SEGMENTS = [
   "api",
 ] as const;
 
-export const DEFAULT_NEWOAKS_SCRIPT_URL = "https://www.newoaks.ai/embed.bubble.js";
+export const DEFAULT_NEWOAKS_SCRIPT_URL = "https://www.newoaks.ai/embed.min.js";
 
 const NEWOAKS_LOCALE_SEGMENTS = new Set(["th", "en"]);
 const NEWOAKS_EXCLUDED_SET = new Set<string>(NEWOAKS_EXCLUDED_SEGMENTS);
@@ -97,6 +97,8 @@ export interface NewOaksRuntimeConfig {
   enabled: boolean;
   chatbotId: string;
   scriptUrl: string;
+  domain: string;
+  chatModeOnly: boolean;
 }
 
 /**
@@ -106,7 +108,13 @@ export interface NewOaksRuntimeConfig {
 export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
   const flag = process.env.NEWOAKS_ENABLED?.trim().toLowerCase();
   if (flag === "false" || flag === "0") {
-    return { enabled: false, chatbotId: "", scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL };
+    return {
+      enabled: false,
+      chatbotId: "",
+      scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL,
+      domain: "https://www.newoaks.ai",
+      chatModeOnly: true,
+    };
   }
 
   const chatbotId = (
@@ -124,12 +132,23 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
   const safeScriptUrl = sanitizeNewOaksScriptUrl(rawScriptUrl, siteUrl);
 
   if (!isValidNewOaksChatbotId(chatbotId) || !safeScriptUrl) {
-    return { enabled: false, chatbotId: "", scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL };
+    return {
+      enabled: false,
+      chatbotId: "",
+      scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL,
+      domain: "https://www.newoaks.ai",
+      chatModeOnly: true,
+    };
   }
+
+  const chatModeFlag = process.env.NEWOAKS_CHAT_MODE_ONLY?.trim().toLowerCase();
+  const chatModeOnly = chatModeFlag !== "false" && chatModeFlag !== "0";
 
   return {
     enabled: true,
     chatbotId,
     scriptUrl: safeScriptUrl,
+    domain: new URL(safeScriptUrl).origin,
+    chatModeOnly,
   };
 }

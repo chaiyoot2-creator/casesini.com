@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb, ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
-import { GET as getPublicCatalog } from "@/app/api/public/catalog/route";
+import { GET as getPublicCatalog, POST as postPublicCatalog } from "@/app/api/public/catalog/route";
+import { POST as postTrackOrder } from "@/app/api/orders/track/route";
 import {
   isNewOaksExcludedPath,
   isValidNewOaksChatbotId,
@@ -173,20 +174,82 @@ describe("NewOaks AI Phase 1 Integration", () => {
     expect(isValidNewOaksChatbotId("bad<script>id")).toBe(false);
 
     expect(
-      sanitizeNewOaksScriptUrl("https://www.newoaks.ai/embed.bubble.js", "https://casesini.com")
-    ).toBe("https://www.newoaks.ai/embed.bubble.js");
+      sanitizeNewOaksScriptUrl("https://www.newoaks.ai/embed.min.js", "https://casesini.com")
+    ).toBe("https://www.newoaks.ai/embed.min.js");
     expect(
-      sanitizeNewOaksScriptUrl("https://chat.casesini.com/embed.bubble.js", "https://casesini.com")
-    ).toBe("https://chat.casesini.com/embed.bubble.js");
+      sanitizeNewOaksScriptUrl("https://chat.casesini.com/embed.min.js", "https://casesini.com")
+    ).toBe("https://chat.casesini.com/embed.min.js");
 
     expect(
-      sanitizeNewOaksScriptUrl("http://www.newoaks.ai/embed.bubble.js", "https://casesini.com")
+      sanitizeNewOaksScriptUrl("http://www.newoaks.ai/embed.min.js", "https://casesini.com")
     ).toBeNull();
     expect(
-      sanitizeNewOaksScriptUrl("https://evil.example.com/embed.bubble.js", "https://casesini.com")
+      sanitizeNewOaksScriptUrl("https://evil.example.com/embed.min.js", "https://casesini.com")
     ).toBeNull();
     expect(
       sanitizeNewOaksScriptUrl("javascript:alert(1)", "https://casesini.com")
     ).toBeNull();
+  });
+
+  it("POST /api/public/catalog and POST /api/orders/track return NewOaks Success/Code/Message/Data envelopes", async () => {
+    const db = await ensureDbReady();
+    const now = new Date();
+    await db.insert(schema.orders).values({
+      id: "ord_no_post_1",
+      order_number: "CSN-202612-770099",
+      customer_name: "NewOaks Buyer",
+      customer_email: "no-buyer@example.com",
+      customer_phone: "0812349988",
+      shipping_address: {
+        line1: "1 Test Rd",
+        district: "Bang Rak",
+        province: "Bangkok",
+        postal_code: "10500",
+        country_code: "TH",
+      },
+      locale: "th",
+      currency: "THB",
+      subtotal: "6990.00",
+      shipping_fee: "0.00",
+      total_amount: "6990.00",
+      payment_provider: "paysolutions",
+      payment_status: "paid",
+      payment_ref: "777666555444",
+      preorder_consent_at: now,
+      fulfillment_stage: "china_warehouse",
+      created_at: now,
+      updated_at: now,
+    });
+
+    const catRes = await postPublicCatalog(
+      new Request("https://casesini.com/api/public/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q: "mini", max_price_thb: 10000 }),
+      })
+    );
+    expect(catRes.status).toBe(200);
+    const catBody = await catRes.json();
+    expect(catBody.Success).toBe(true);
+    expect(catBody.Code).toBe(200);
+    expect(catBody.Data.total).toBe(1);
+    expect(JSON.stringify(catBody)).not.toContain("tmall.com");
+
+    const trkRes = await postTrackOrder(
+      new Request("https://casesini.com/api/orders/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderNumber: "csn-202612-770099",
+          contact: "9988",
+        }),
+      })
+    );
+    expect(trkRes.status).toBe(200);
+    const trkBody = await trkRes.json();
+    expect(trkBody.Success).toBe(true);
+    expect(trkBody.Code).toBe(200);
+    expect(trkBody.Data.fulfillment_stage).toBe("china_warehouse");
+    expect(JSON.stringify(trkBody)).not.toContain("no-buyer@example.com");
   });
 });
