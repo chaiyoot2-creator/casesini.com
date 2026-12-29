@@ -109,12 +109,27 @@ export function buildNewOaksIframeUrl(
   return `${origin}/chatbot-iframe/${encodeURIComponent(chatbotId!.trim())}`;
 }
 
+/**
+ * Builds a validated HTTPS embed.iframe.js URL matching the NewOaks origin
+ * so the parent page completes the init-chatbot-iframe postMessage handshake.
+ */
+export function buildNewOaksIframeScriptUrl(
+  domainOrScriptUrl?: string | null,
+  siteUrl?: string
+): string | null {
+  const safeUrl = sanitizeNewOaksScriptUrl(domainOrScriptUrl, siteUrl);
+  if (!safeUrl) return null;
+  const origin = new URL(safeUrl).origin;
+  return `${origin}/embed.iframe.js`;
+}
+
 export interface NewOaksRuntimeConfig {
   enabled: boolean;
   chatbotId: string;
   scriptUrl: string;
   domain: string;
   iframeUrl: string | null;
+  iframeScriptUrl: string | null;
   chatModeOnly: boolean;
 }
 
@@ -131,6 +146,7 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
       scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL,
       domain: "https://www.newoaks.ai",
       iframeUrl: null,
+      iframeScriptUrl: null,
       chatModeOnly: true,
     };
   }
@@ -149,14 +165,21 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
 
   const safeScriptUrl = sanitizeNewOaksScriptUrl(rawScriptUrl, siteUrl);
   const iframeUrl = buildNewOaksIframeUrl(chatbotId, safeScriptUrl, siteUrl);
+  const iframeScriptUrl = buildNewOaksIframeScriptUrl(safeScriptUrl, siteUrl);
 
-  if (!isValidNewOaksChatbotId(chatbotId) || !safeScriptUrl || !iframeUrl) {
+  if (
+    !isValidNewOaksChatbotId(chatbotId) ||
+    !safeScriptUrl ||
+    !iframeUrl ||
+    !iframeScriptUrl
+  ) {
     return {
       enabled: false,
       chatbotId: "",
       scriptUrl: DEFAULT_NEWOAKS_SCRIPT_URL,
       domain: "https://www.newoaks.ai",
       iframeUrl: null,
+      iframeScriptUrl: null,
       chatModeOnly: true,
     };
   }
@@ -170,6 +193,7 @@ export function resolveNewOaksConfig(siteUrl?: string): NewOaksRuntimeConfig {
     scriptUrl: safeScriptUrl,
     domain: new URL(safeScriptUrl).origin,
     iframeUrl,
+    iframeScriptUrl,
     chatModeOnly,
   };
 }

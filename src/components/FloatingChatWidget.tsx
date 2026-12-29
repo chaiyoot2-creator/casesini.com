@@ -51,13 +51,27 @@ function ChannelIcon({ id }: { id: SocialChatChannelId }) {
 export interface FloatingChatWidgetProps {
   aiChat?: {
     enabled: boolean;
+    chatbotId?: string;
+    domain?: string;
     iframeUrl: string | null;
+    iframeScriptUrl?: string | null;
   };
 }
 
+declare global {
+  interface Window {
+    chatpilotIframeConfig?: {
+      chatbotId: string;
+      domain: string;
+    };
+  }
+}
+
+const NEWOAKS_IFRAME_SCRIPT_ID = "casesini-newoaks-iframe-script";
+
 /**
  * Unified single bottom-right floating chat hub combining:
- * - Tab 1: NewOaks AI Assistant (lazy-loaded iframe, strictly excluded from sensitive routes)
+ * - Tab 1: NewOaks AI Assistant (lazy-loaded embed.iframe.js + iframe, excluded from sensitive routes)
  * - Tab 2: Direct human support channels (LINE Official, Facebook Page, WhatsApp)
  *
  * One clean button keeps both desktop and mobile screens uncluttered.
@@ -66,17 +80,101 @@ export function FloatingChatWidget({ aiChat }: FloatingChatWidgetProps = {}) {
   const t = useTranslations("chatWidget");
   const pathname = usePathname();
   const canShowAi = Boolean(
-    aiChat?.enabled && aiChat.iframeUrl && !isNewOaksExcludedPath(pathname)
+    aiChat?.enabled &&
+      aiChat.chatbotId &&
+      aiChat.iframeUrl &&
+      aiChat.iframeScriptUrl &&
+      !isNewOaksExcludedPath(pathname)
   );
 
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"ai" | "channels">("ai");
   const [aiLoaded, setAiLoaded] = useState(false);
+  const [loadedScriptUrl, setLoadedScriptUrl] = useState<string | null>(null);
+  const [scriptFailed, setScriptFailed] = useState(false);
   const [loadedIframeUrl, setLoadedIframeUrl] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const effectiveTab: "ai" | "channels" = canShowAi ? activeTab : "channels";
-  const iframeReady = Boolean(aiChat?.iframeUrl && loadedIframeUrl === aiChat.iframeUrl);
+  const scriptReady = Boolean(
+    aiChat?.iframeScriptUrl && loadedScriptUrl === aiChat.iframeScriptUrl
+  );
+  const iframeReady = Boolean(
+    scriptReady && aiChat?.iframeUrl && loadedIframeUrl === aiChat.iframeUrl
+  );
+
+  useEffect(() => {
+    if (!canShowAi || !aiLoaded || !aiChat?.chatbotId || !aiChat?.iframeScriptUrl) {
+      return;
+    }
+
+    const scriptSrc = aiChat.iframeScriptUrl;
+    const chatbotId = aiChat.chatbotId;
+    const domain = aiChat.domain || "https://www.newoaks.ai";
+    let cancelled = false;
+
+    window.chatpilotIframeConfig = { chatbotId, domain };
+
+    const handleLoad = () => {
+      if (cancelled) return;
+      const el = document.getElementById(NEWOAKS_IFRAME_SCRIPT_ID) as HTMLScriptElement | null;
+      if (el) {
+        el.dataset.loaded = "true";
+      }
+      setScriptFailed(false);
+      setLoadedScriptUrl(scriptSrc);
+    };
+
+    const handleError = () => {
+      if (cancelled) return;
+      setScriptFailed(true);
+    };
+
+    const existing = document.getElementById(
+      NEWOAKS_IFRAME_SCRIPT_ID
+    ) as HTMLScriptElement | null;
+
+    if (existing && existing.src === scriptSrc) {
+      if (existing.dataset.loaded === "true") {
+        Promise.resolve().then(() => {
+          if (!cancelled) {
+            setScriptFailed(false);
+            setLoadedScriptUrl(scriptSrc);
+          }
+        });
+        return () => {
+          cancelled = true;
+        };
+      }
+      existing.addEventListener("load", handleLoad);
+      existing.addEventListener("error", handleError);
+      return () => {
+        cancelled = true;
+        existing.removeEventListener("load", handleLoad);
+        existing.removeEventListener("error", handleError);
+      };
+    }
+
+    if (existing) {
+      existing.remove();
+    }
+
+    const script = document.createElement("script");
+    script.id = NEWOAKS_IFRAME_SCRIPT_ID;
+    script.src = scriptSrc;
+    script.async = true;
+    script.charset = "utf-8";
+    script.referrerPolicy = "strict-origin-when-cross-origin";
+    script.addEventListener("load", handleLoad);
+    script.addEventListener("error", handleError);
+    document.body.appendChild(script);
+
+    return () => {
+      cancelled = true;
+      script.removeEventListener("load", handleLoad);
+      script.removeEventListener("error", handleError);
+    };
+  }, [canShowAi, aiLoaded, aiChat?.chatbotId, aiChat?.domain, aiChat?.iframeScriptUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -204,19 +302,38 @@ export function FloatingChatWidget({ aiChat }: FloatingChatWidgetProps = {}) {
               effectiveTab === "ai" ? "block" : "hidden"
             }`}
           >
-            {!iframeReady ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-surface)] text-xs text-[var(--ink-muted)]">
-                <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-amber-text)]" />
-                <span>{t("aiLoading")}</span>
+            {scriptFailed ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--bg-surface)] px-6 text-center text-xs text-[var(--ink-muted)]">
+                <p>{t("subtitle")}</p>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab("channels")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-amber)] px-4 py-2 text-xs font-semibold text-[#111318] transition-all hover:brightness-105"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>{t("tabChannels")}</span>
+                </button>
               </div>
-            ) : null}
-            <iframe
-              src={aiChat.iframeUrl}
-              title="CASESINI AI Assistant"
-              className="h-full w-full border-0"
-              referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={() => setLoadedIframeUrl(aiChat.iframeUrl)}
-            />
+            ) : (
+              <>
+                {!iframeReady ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-surface)] text-xs text-[var(--ink-muted)]">
+                    <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-amber-text)]" />
+                    <span>{t("aiLoading")}</span>
+                  </div>
+                ) : null}
+                {scriptReady ? (
+                  <iframe
+                    id="chatbot-iframe"
+                    src={aiChat.iframeUrl}
+                    title="CASESINI AI Assistant"
+                    className="h-full w-full border-0"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    onLoad={() => setLoadedIframeUrl(aiChat.iframeUrl)}
+                  />
+                ) : null}
+              </>
+            )}
           </div>
         ) : null}
 

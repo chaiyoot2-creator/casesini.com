@@ -107,7 +107,10 @@ export default async function LocaleLayout({
           <FloatingChatWidget
             aiChat={{
               enabled: newOaks.enabled,
+              chatbotId: newOaks.chatbotId,
+              domain: newOaks.domain,
               iframeUrl: newOaks.iframeUrl,
+              iframeScriptUrl: newOaks.iframeScriptUrl,
             }}
           />
         </div>
