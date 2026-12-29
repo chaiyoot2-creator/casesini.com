@@ -28,7 +28,8 @@ import {
   loadCheckoutDraft,
   saveCheckoutDraft,
 } from "@/lib/checkout-draft";
-import { formatMoney } from "@/lib/pricing";
+import { formatMoney, resolveWholesaleUnitPrice } from "@/lib/pricing";
+import { calculateShippingFee } from "@/lib/payments/shipping";
 import type { Currency } from "@/db/schema";
 
 type PaymentProvider = "paysolutions" | "paypal";
@@ -215,12 +216,8 @@ export function CheckoutClient({
 
   const shippingFee = useMemo(() => {
     if (cart.length === 0) return 0;
-    if (effectiveCurrency === "THB") {
-      if (isThDomestic) return subtotalThb >= 2000 ? 0 : 80;
-      return subtotalThb >= 5000 ? 0 : 450;
-    }
-    return subtotalUsd >= 60 ? 0 : 15;
-  }, [cart.length, effectiveCurrency, isThDomestic, subtotalThb, subtotalUsd]);
+    return calculateShippingFee(subtotalEffective, effectiveCurrency, countryCode);
+  }, [cart.length, subtotalEffective, effectiveCurrency, countryCode]);
 
   const totalEffective = subtotalEffective + shippingFee;
   const displayTotal = formatMoney(totalEffective, effectiveCurrency, locale);
@@ -289,10 +286,15 @@ export function CheckoutClient({
     showToast(t("formClearedToast"), "info");
   };
 
-  // PromptPay QR countdown timer
+  // PromptPay QR countdown timer (handles both ISO and "YYYY-MM-DD HH:mm:ss" Bangkok format)
   useEffect(() => {
     if (!qrModalOpen || !createdOrder?.payment.promptpay?.expiredate) return;
-    const expireMs = new Date(createdOrder.payment.promptpay.expiredate).getTime();
+    const rawExpire = createdOrder.payment.promptpay.expiredate.trim();
+    const normalizedExpire = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(rawExpire)
+      ? `${rawExpire.replace(" ", "T")}+07:00`
+      : rawExpire;
+    const parsedMs = new Date(normalizedExpire).getTime();
+    const expireMs = Number.isFinite(parsedMs) ? parsedMs : Date.now() + 15 * 60 * 1000;
 
     const updateTimer = () => {
       const diff = Math.max(0, Math.floor((expireMs - Date.now()) / 1000));
@@ -438,6 +440,7 @@ export function CheckoutClient({
           total_amount: data.total_amount,
           currency: data.currency,
         });
+        clearCheckoutDraft({ keepRemembered: true });
         clearCart();
         showToast(t("successTitle"), "success");
       } else {
@@ -471,6 +474,7 @@ export function CheckoutClient({
         total_amount: createdOrder.order.total_amount,
         currency: createdOrder.order.currency,
       });
+      clearCheckoutDraft({ keepRemembered: true });
       clearCart();
       showToast(t("successTitle"), "success");
     } catch {
@@ -503,6 +507,7 @@ export function CheckoutClient({
         total_amount: createdOrder.order.total_amount,
         currency: createdOrder.order.currency,
       });
+      clearCheckoutDraft({ keepRemembered: true });
       clearCart();
       showToast(t("successTitle"), "success");
     } catch {
@@ -788,7 +793,12 @@ export function CheckoutClient({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setProvider("paysolutions")}
+                onClick={() => {
+                  setProvider("paysolutions");
+                  setFormError(null);
+                  setCreatedOrder(null);
+                  setRedirectingPayPal(false);
+                }}
                 aria-pressed={provider === "paysolutions"}
                 className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors ${
                   provider === "paysolutions"
@@ -810,7 +820,12 @@ export function CheckoutClient({
 
               <button
                 type="button"
-                onClick={() => setProvider("paypal")}
+                onClick={() => {
+                  setProvider("paypal");
+                  setFormError(null);
+                  setCreatedOrder(null);
+                  setRedirectingPayPal(false);
+                }}
                 aria-pressed={provider === "paypal"}
                 className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors ${
                   provider === "paypal"
@@ -888,7 +903,12 @@ export function CheckoutClient({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setProvider("paysolutions")}
+                      onClick={() => {
+                    setProvider("paysolutions");
+                    setFormError(null);
+                    setCreatedOrder(null);
+                    setRedirectingPayPal(false);
+                  }}
                       className="font-semibold text-[var(--accent-cyan-text)] hover:underline"
                     >
                       {t("switchToPaySolutions")} →
@@ -913,7 +933,12 @@ export function CheckoutClient({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setProvider("paysolutions")}
+                      onClick={() => {
+                    setProvider("paysolutions");
+                    setFormError(null);
+                    setCreatedOrder(null);
+                    setRedirectingPayPal(false);
+                  }}
                       className="font-semibold text-[var(--accent-cyan-text)] hover:underline"
                     >
                       {t("switchToPaySolutions")} →
@@ -1015,9 +1040,23 @@ export function CheckoutClient({
                 const title = locale === "th" ? item.title_th : item.title_en;
                 const variantName =
                   locale === "th" ? item.variant_name_th : item.variant_name_en;
+                const thbUnit = resolveWholesaleUnitPrice({
+                  qty: item.qty,
+                  basePriceThb: item.price_thb,
+                  basePriceUsd: item.price_usd,
+                  tiers: item.tier_prices,
+                  currency: "THB",
+                }).unitPrice;
+                const usdUnit = resolveWholesaleUnitPrice({
+                  qty: item.qty,
+                  basePriceThb: item.price_thb,
+                  basePriceUsd: item.price_usd,
+                  tiers: item.tier_prices,
+                  currency: "USD",
+                }).unitPrice;
                 const line = formatDualPrice(
-                  item.price_thb * item.qty,
-                  item.price_usd * item.qty,
+                  thbUnit * item.qty,
+                  usdUnit * item.qty,
                   effectiveCurrency,
                   locale
                 );
@@ -1069,7 +1108,7 @@ export function CheckoutClient({
               disabled={
                 submitting ||
                 redirectingPayPal ||
-                Boolean(createdOrder?.payment.paypal) ||
+                (provider === "paypal" && Boolean(createdOrder?.payment.paypal)) ||
                 (provider === "paypal" && !paypalEnabled)
               }
               className="btn-primary w-full"

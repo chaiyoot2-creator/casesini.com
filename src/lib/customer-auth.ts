@@ -210,3 +210,74 @@ export function buildClearCustomerCookieHeader(): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return `${CUSTOMER_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
 }
+
+export interface PasswordResetPayload {
+  id: string;
+  email: string;
+  ver: number;
+  exp: number;
+}
+
+const RESET_NAMESPACE = "casesini-pwreset-v1:";
+
+export function createPasswordResetToken(
+  customer: { id: string; email: string; ver: number },
+  ttlSeconds = 1800
+): string {
+  const secret = getCustomerSessionSecret();
+  if (!secret) {
+    throw new Error("Customer session secret is not configured");
+  }
+  const payload: PasswordResetPayload = {
+    id: customer.id,
+    email: customer.email.trim().toLowerCase(),
+    ver: customer.ver,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const bodyB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", secret)
+    .update(`${RESET_NAMESPACE}${bodyB64}`, "utf8")
+    .digest("base64url");
+  return `${bodyB64}.${sig}`;
+}
+
+export function verifyPasswordResetToken(
+  token: string | null | undefined
+): PasswordResetPayload | null {
+  if (!token) return null;
+  const secret = getCustomerSessionSecret();
+  if (!secret) return null;
+  const dotIdx = token.indexOf(".");
+  if (dotIdx <= 0 || dotIdx === token.length - 1) return null;
+  const bodyB64 = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac("sha256", secret)
+    .update(`${RESET_NAMESPACE}${bodyB64}`, "utf8")
+    .digest("base64url");
+  if (!safeTokenEqual(sig, expectedSig)) return null;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(bodyB64, "base64url").toString("utf8")
+    ) as Partial<PasswordResetPayload>;
+    if (
+      !parsed ||
+      typeof parsed.id !== "string" ||
+      typeof parsed.email !== "string" ||
+      typeof parsed.ver !== "number" ||
+      typeof parsed.exp !== "number"
+    ) {
+      return null;
+    }
+    if (parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+    return {
+      id: parsed.id,
+      email: parsed.email,
+      ver: parsed.ver,
+      exp: parsed.exp,
+    };
+  } catch {
+    return null;
+  }
+}

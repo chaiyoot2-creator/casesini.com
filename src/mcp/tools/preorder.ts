@@ -5,6 +5,7 @@ import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { toNumeric } from "@/lib/pricing";
 import { notifyOrderStageChange } from "@/lib/notifications/dispatcher";
+import { pushPayPalTracking } from "@/lib/payments/paypal";
 import {
   errorToolResult,
   FULFILLMENT_STAGE_ORDER,
@@ -74,25 +75,7 @@ async function tryPushPayPalTracking(order: schema.OrderRow): Promise<{
   }
 
   try {
-    // Dynamic runtime specifier so missing/unconfigured payment modules never block fulfillment
-    const modulePath = ["..", "..", "lib", "payments", "paypal"].join("/");
-    const paypalMod = (await import(/* webpackIgnore: true */ modulePath)) as {
-      pushPayPalTracking?: (input: {
-        captureId: string;
-        trackingNumber: string;
-        carrier: string;
-      }) => Promise<{ ok?: boolean; error?: string }>;
-    };
-
-    if (typeof paypalMod.pushPayPalTracking !== "function") {
-      return {
-        attempted: true,
-        pushed: false,
-        reason: "pushPayPalTracking export not available",
-      };
-    }
-
-    const res = await paypalMod.pushPayPalTracking({
+    const res = await pushPayPalTracking({
       captureId,
       trackingNumber: order.tracking_number,
       carrier: order.carrier ?? "THAILAND_POST",

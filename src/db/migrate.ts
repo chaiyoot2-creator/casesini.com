@@ -241,6 +241,7 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   );`,
 
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT REFERENCES customer_users(id) ON DELETE SET NULL;`,
+  `ALTER TABLE customer_users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;`,
   `CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id);`,
   `CREATE INDEX IF NOT EXISTS idx_customer_oauth_customer_id ON customer_oauth_accounts(customer_id);`,
 

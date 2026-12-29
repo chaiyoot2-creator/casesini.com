@@ -28,7 +28,10 @@ import { INSTALLMENT_PLANS } from "@/lib/installments";
 import { CUSTOMER_WORKFLOW_STAGES, PRODUCT_CATEGORIES } from "@/components/types";
 import { formatMoney } from "@/lib/pricing";
 import { getSiteUrl } from "@/lib/env";
-import { getAllGuides, getGuideContent } from "@/lib/seo/guides";
+import {
+  getArticleLocalizedContent,
+  getPublishedArticles,
+} from "@/lib/content/articles";
 import {
   buildOrganizationSchema,
   buildWebSiteSchema,
@@ -89,7 +92,7 @@ export default async function HomePage({
     : null;
   const flagshipVariant = flagship?.variants[0];
   const siteUrl = getSiteUrl();
-  const guides = getAllGuides();
+  const guides = (await getPublishedArticles()).slice(0, 3);
   const homeJsonLd = [
     buildOrganizationSchema(siteUrl),
     buildWebSiteSchema(siteUrl, safeLocale),
@@ -509,7 +512,7 @@ export default async function HomePage({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {guides.map((guide) => {
-            const gContent = getGuideContent(guide, safeLocale);
+            const gContent = getArticleLocalizedContent(guide, safeLocale);
             return (
               <Link
                 key={guide.slug}

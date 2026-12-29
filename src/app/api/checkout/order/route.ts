@@ -5,12 +5,14 @@ import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { getActiveCustomerFromRequest } from "@/lib/customer-auth";
 import { getSiteUrl } from "@/lib/env";
-import { toNumeric } from "@/lib/pricing";
+import { resolveWholesaleUnitPrice, toNumeric } from "@/lib/pricing";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   calculateShippingFee,
   generateId,
   generateOrderNumber,
   isPaymentMockMode,
+  MAX_CART_QTY_PER_VARIANT,
   roundMoney2,
   STAGE_DEFAULT_NOTES,
 } from "@/lib/payments/config";
@@ -84,6 +86,21 @@ function normalizeCheckoutBody(raw: unknown): Record<string, unknown> {
 }
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit({
+    key: `checkout-order:${getClientIp(request)}`,
+    limit: 20,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many checkout requests. Please wait a moment and try again." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -121,9 +138,11 @@ export async function POST(request: Request) {
   const qtyByVariant = new Map<string, number>();
   for (const item of input.items) {
     const nextQty = (qtyByVariant.get(item.variant_id) ?? 0) + item.qty;
-    if (nextQty > 50) {
+    if (nextQty > MAX_CART_QTY_PER_VARIANT) {
       return NextResponse.json(
-        { error: `Maximum quantity per variant is 50 (${item.variant_id})` },
+        {
+          error: `Maximum quantity per variant is ${MAX_CART_QTY_PER_VARIANT} (${item.variant_id})`,
+        },
         { status: 400 }
       );
     }
@@ -227,12 +246,34 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
+      const minOrderQty = Math.max(1, found.variant.moq ?? 1);
+      if (qty < minOrderQty) {
+        return NextResponse.json(
+          {
+            error: `Minimum order quantity for ${found.variant.sku} is ${minOrderQty}.`,
+            code: "MOQ_NOT_MET",
+            moq: minOrderQty,
+          },
+          { status: 400 }
+        );
+      }
 
-      // Server-side authoritative pricing ONLY
-      const unitPrice =
-        effectiveCurrency === "THB"
-          ? toNumeric(found.variant.price_thb, 0)
-          : toNumeric(found.variant.price_usd, 0);
+      // Server-side authoritative pricing ONLY (including wholesale tier pricing)
+      const baseThb = toNumeric(found.variant.price_thb, 0);
+      const baseUsd = toNumeric(found.variant.price_usd, 0);
+      const { unitPrice } = resolveWholesaleUnitPrice({
+        qty,
+        basePriceThb: baseThb,
+        basePriceUsd: baseUsd,
+        tiers:
+          found.variant.wholesale_tiers_thb ??
+          (found.variant.tier_prices as Array<{
+            min_qty: number;
+            unit_price_thb?: number;
+            unit_price_usd?: number;
+          }> | null),
+        currency: effectiveCurrency,
+      });
 
       if (unitPrice <= 0) {
         return NextResponse.json(

@@ -288,7 +288,16 @@ export default async function GuideDetailPage({
             {safeLocale === "th" ? "แหล่งข่าวอ้างอิง" : "Source References"}
           </h2>
           <ul className="space-y-2 text-xs sm:text-sm">
-            {guide.sourceReferences.map((ref) => (
+            {guide.sourceReferences
+              .filter((ref) => {
+                try {
+                  const p = new URL(ref.url);
+                  return p.protocol === "http:" || p.protocol === "https:";
+                } catch {
+                  return false;
+                }
+              })
+              .map((ref) => (
               <li key={ref.url} className="flex items-start gap-2">
                 <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-cyan-text)]" />
                 <a

@@ -123,6 +123,7 @@ export async function PATCH(
     assertNoInternalLeak({
       th: d.th_content,
       en: d.en_content,
+      refs: d.source_references,
       jobs: d.social_jobs,
     });
 

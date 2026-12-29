@@ -7,9 +7,12 @@ import {
   verifyLineWebhookSignature,
 } from "@/lib/notifications/line";
 import {
+  createLineBindSignature,
   renderStageLineFlex,
   verifyLineBindProof,
 } from "@/lib/notifications/templates";
+import { safeTokenEqual } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +69,33 @@ export async function POST(request: Request) {
     if (match) {
       const orderNumber = match[1].toUpperCase();
       const proofToken = match[2] ?? null;
+
+      const userRl = checkRateLimit({
+        key: `line-bind-user:${lineUserId}`,
+        limit: 10,
+        windowMs: 10 * 60 * 1000,
+      });
+      const orderRl = checkRateLimit({
+        key: `line-bind-order:${orderNumber}`,
+        limit: 15,
+        windowMs: 10 * 60 * 1000,
+      });
+      if (!userRl.allowed || !orderRl.allowed) {
+        if (replyToken) {
+          await replyLineMessages({
+            replyToken,
+            messages: [
+              {
+                type: "text",
+                text: "มีการพยายามผูกออเดอร์ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้งครับ",
+              },
+            ],
+          });
+        }
+        handled += 1;
+        continue;
+      }
+
       const [order] = await db
         .select()
         .from(schema.orders)
@@ -89,9 +119,17 @@ export async function POST(request: Request) {
       }
 
       const alreadyOwner = order.line_user_id === lineUserId;
+      const boundToOtherUser =
+        Boolean(order.line_user_id) && order.line_user_id !== lineUserId;
+      const expectedSig = createLineBindSignature(order.order_number);
+      const hasValidHmacSig = Boolean(
+        proofToken && expectedSig && safeTokenEqual(proofToken.toLowerCase(), expectedSig.toLowerCase())
+      );
       const verified =
         alreadyOwner ||
-        verifyLineBindProof(order.order_number, proofToken, order.customer_phone);
+        (boundToOtherUser
+          ? hasValidHmacSig
+          : verifyLineBindProof(order.order_number, proofToken, order.customer_phone));
 
       if (!verified) {
         if (replyToken) {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { toNumeric } from "@/lib/pricing";
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
   const [order] = await db
     .select()
     .from(schema.orders)
-    .where(eq(schema.orders.order_number, orderNumber))
+    .where(sql`UPPER(${schema.orders.order_number}) = ${orderNumber.toUpperCase()}`)
     .limit(1);
 
   if (!order || !matchesContact(order, contact)) {

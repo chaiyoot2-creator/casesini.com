@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
-import { assertSafeExternalUrl } from "./crypto";
+import { assertSafeExternalUrl, safeFetchExternal } from "./crypto";
 
 export interface ParsedFeedEntry {
   title: string;
@@ -22,11 +22,15 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&#(\d+);/g, (_, num) => {
       const code = Number.parseInt(num, 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
     })
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
       const code = Number.parseInt(hex, 16);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
     });
 }
 
@@ -206,7 +210,7 @@ export async function fetchNewsFromSources(options?: {
       const timer = setTimeout(() => controller.abort(), 10_000);
       let xml = "";
       try {
-        const res = await fetcher(src.feed_url, {
+        const res = await safeFetchExternal(src.feed_url, {
           method: "GET",
           headers: {
             "User-Agent": "CASESINI-NewsRadar/1.0 (+https://casesini.com)",
@@ -214,7 +218,7 @@ export async function fetchNewsFromSources(options?: {
               "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.1",
           },
           signal: controller.signal,
-          redirect: "follow",
+          fetchImpl: fetcher,
         });
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
@@ -327,13 +331,13 @@ export async function fetchSafeArticleDetails(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 9_000);
     try {
-      const res = await fetchImpl(rawUrl, {
+      const res = await safeFetchExternal(rawUrl, {
         headers: {
           "User-Agent": "CASESINI-NewsRadar/1.0 (+https://casesini.com)",
           Accept: "text/html,text/plain;q=0.9",
         },
         signal: controller.signal,
-        redirect: "follow",
+        fetchImpl,
       });
       if (!res.ok) return empty;
       const contentType = res.headers.get("content-type") ?? "";

@@ -4,7 +4,7 @@ import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { getSiteUrl } from "@/lib/env";
 import { pingIndexNow } from "@/lib/seo/indexnow";
-import { assertNoInternalLeak } from "./crypto";
+import { assertNoInternalLeak, findInternalLeak } from "./crypto";
 import { publishToFacebookPage } from "./facebook";
 import { publishToWebhook } from "./webhook";
 
@@ -78,6 +78,7 @@ export async function upsertSocialJobForArticle(input: {
   link_url?: string | null;
   image_url?: string | null;
   scheduled_at?: Date | null;
+  force_republish?: boolean;
 }): Promise<schema.SocialPublishJobRow> {
   assertNoInternalLeak({ caption: input.caption, link_url: input.link_url });
   const db = await ensureDbReady();
@@ -95,6 +96,20 @@ export async function upsertSocialJobForArticle(input: {
     .limit(1);
 
   if (existing) {
+    // Prevent double-posting: never revert an already-published job back to draft/scheduled
+    if (existing.status === "published" && !input.force_republish) {
+      return existing;
+    }
+
+    const nextScheduledAt =
+      input.scheduled_at !== undefined
+        ? input.scheduled_at
+        : existing.scheduled_at;
+    let nextStatus: schema.SocialJobStatus = input.status ?? existing.status;
+    if (nextStatus === "scheduled" && !nextScheduledAt) {
+      nextStatus = "draft";
+    }
+
     const [updated] = await db
       .update(schema.socialPublishJobs)
       .set({
@@ -103,22 +118,25 @@ export async function upsertSocialJobForArticle(input: {
           input.sync_with_article !== undefined
             ? input.sync_with_article
             : existing.sync_with_article,
-        status: input.status ?? existing.status,
+        status: nextStatus,
         caption: input.caption,
         link_url:
           input.link_url !== undefined ? input.link_url : existing.link_url,
         image_url:
           input.image_url !== undefined ? input.image_url : existing.image_url,
-        scheduled_at:
-          input.scheduled_at !== undefined
-            ? input.scheduled_at
-            : existing.scheduled_at,
-        ...(input.status === "scheduled" ? { last_error: null } : {}),
+        scheduled_at: nextScheduledAt,
+        ...(nextStatus === "scheduled" ? { last_error: null } : {}),
         updated_at: now,
       })
       .where(eq(schema.socialPublishJobs.id, existing.id))
       .returning();
     return updated;
+  }
+
+  let initialStatus: schema.SocialJobStatus = input.status ?? "draft";
+  const initialScheduledAt = input.scheduled_at ?? null;
+  if (initialStatus === "scheduled" && !initialScheduledAt) {
+    initialStatus = "draft";
   }
 
   const [created] = await db
@@ -129,11 +147,11 @@ export async function upsertSocialJobForArticle(input: {
       platform: input.platform,
       post_format: input.post_format ?? "photo",
       sync_with_article: input.sync_with_article ?? true,
-      status: input.status ?? "draft",
+      status: initialStatus,
       caption: input.caption,
       link_url: input.link_url ?? null,
       image_url: input.image_url ?? null,
-      scheduled_at: input.scheduled_at ?? null,
+      scheduled_at: initialScheduledAt,
       created_at: now,
       updated_at: now,
     })
@@ -355,21 +373,79 @@ export async function runScheduledPublisher(options?: {
     jobs_failed: [],
   };
 
-  // Step 1: Atomically flip due scheduled articles to published
-  const dueArticles = await db
-    .update(schema.articles)
-    .set({
-      status: "published",
-      published_at: sql`COALESCE(${schema.articles.published_at}, ${now})`,
-      updated_at: now,
-    })
+  // Step 0: Reap stale 'publishing' locks (stuck > 5 minutes after a crash/restart)
+  const staleCutoff = new Date(now.getTime() - 5 * 60 * 1000);
+  const staleJobs = await db
+    .select()
+    .from(schema.socialPublishJobs)
+    .where(
+      and(
+        eq(schema.socialPublishJobs.status, "publishing"),
+        lte(schema.socialPublishJobs.updated_at, staleCutoff)
+      )
+    );
+  for (const stale of staleJobs) {
+    if (stale.attempt_count < 3) {
+      await db
+        .update(schema.socialPublishJobs)
+        .set({
+          status: stale.scheduled_at ? "scheduled" : "draft",
+          last_error: "Recovered from stale publishing lock",
+          updated_at: now,
+        })
+        .where(eq(schema.socialPublishJobs.id, stale.id));
+    } else {
+      await db
+        .update(schema.socialPublishJobs)
+        .set({
+          status: "failed",
+          last_error: "Timed out while publishing",
+          updated_at: now,
+        })
+        .where(eq(schema.socialPublishJobs.id, stale.id));
+    }
+  }
+
+  // Step 1: Publish due scheduled articles (checking privacy leak guard before publishing)
+  const candidateArticles = await db
+    .select()
+    .from(schema.articles)
     .where(
       and(
         eq(schema.articles.status, "scheduled"),
         lte(schema.articles.scheduled_at, now)
       )
-    )
-    .returning();
+    );
+
+  const dueArticles: schema.ArticleRow[] = [];
+  for (const art of candidateArticles) {
+    const leakHit = findInternalLeak({
+      th: art.th_content,
+      en: art.en_content,
+      refs: art.source_references,
+    });
+    if (leakHit) {
+      await db
+        .update(schema.articles)
+        .set({ status: "draft", updated_at: now })
+        .where(eq(schema.articles.id, art.id));
+      continue;
+    }
+    const [flipped] = await db
+      .update(schema.articles)
+      .set({
+        status: "published",
+        published_at: art.published_at ?? now,
+        updated_at: now,
+      })
+      .where(
+        and(eq(schema.articles.id, art.id), eq(schema.articles.status, "scheduled"))
+      )
+      .returning();
+    if (flipped) {
+      dueArticles.push(flipped);
+    }
+  }
 
   for (const art of dueArticles) {
     summary.articles_published.push(art.slug);

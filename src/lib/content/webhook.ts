@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { getSiteUrl } from "@/lib/env";
-import { assertNoInternalLeak, assertSafeExternalUrl } from "./crypto";
+import { assertNoInternalLeak, safeFetchExternal } from "./crypto";
 import { resolveWebhookChannel, type ResolvedWebhookChannel } from "./channels";
 
 export interface WebhookPublishResult {
@@ -31,7 +31,6 @@ export async function publishToWebhook(options: {
     throw new Error("Webhook URL is not configured");
   }
 
-  const safeUrl = assertSafeExternalUrl(channel.webhook_url);
   const siteUrl = getSiteUrl();
   const articleUrl =
     options.job.link_url?.trim() || `${siteUrl}/th/guides/${options.article.slug}`;
@@ -75,10 +74,12 @@ export async function publishToWebhook(options: {
     headers["X-CASESINI-Signature"] = signWebhookPayload(rawBody, channel.secret);
   }
 
-  const res = await fetcher(safeUrl.toString(), {
+  const res = await safeFetchExternal(channel.webhook_url, {
     method: "POST",
     headers,
     body: rawBody,
+    timeoutMs: 10_000,
+    fetchImpl: fetcher,
   });
 
   if (!res.ok) {
@@ -119,7 +120,6 @@ export async function testWebhookChannel(
   }
 
   try {
-    const safeUrl = assertSafeExternalUrl(channel.webhook_url);
     const rawBody = JSON.stringify({
       event: "channel.test",
       timestamp: now.toISOString(),
@@ -132,10 +132,12 @@ export async function testWebhookChannel(
     if (channel.secret) {
       headers["X-CASESINI-Signature"] = signWebhookPayload(rawBody, channel.secret);
     }
-    const res = await fetchImpl(safeUrl.toString(), {
+    const res = await safeFetchExternal(channel.webhook_url, {
       method: "POST",
       headers,
       body: rawBody,
+      timeoutMs: 10_000,
+      fetchImpl,
     });
     if (!res.ok) {
       const err = `Webhook responded HTTP ${res.status}`;

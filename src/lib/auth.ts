@@ -14,6 +14,7 @@ export interface AdminSessionPayload {
 }
 
 const revokedAdminMinVersions = new Map<string, number>();
+const deactivatedAdminIds = new Set<string>();
 
 export function invalidateAdminSessionsBefore(adminId: string, minValidVersion: number): void {
   const prev = revokedAdminMinVersions.get(adminId) ?? 0;
@@ -22,8 +23,25 @@ export function invalidateAdminSessionsBefore(adminId: string, minValidVersion: 
   }
 }
 
+export function markAdminDeactivated(adminId: string): void {
+  deactivatedAdminIds.add(adminId);
+}
+
+export function syncAdminSessionStates(
+  admins: Array<{ id: string; token_version: number; is_active: boolean }>
+): void {
+  deactivatedAdminIds.clear();
+  for (const admin of admins) {
+    if (!admin.is_active) {
+      deactivatedAdminIds.add(admin.id);
+    }
+    invalidateAdminSessionsBefore(admin.id, admin.token_version ?? 1);
+  }
+}
+
 export function clearRevokedAdminCache(): void {
   revokedAdminMinVersions.clear();
+  deactivatedAdminIds.clear();
 }
 
 export interface AdminSessionResult {
@@ -207,6 +225,9 @@ export function verifyAdminSessionToken(
     if (parsed.exp <= Math.floor(Date.now() / 1000)) {
       return null;
     }
+    if (deactivatedAdminIds.has(parsed.id)) {
+      return null;
+    }
     const ver = typeof parsed.ver === "number" ? parsed.ver : 1;
     const minValid = revokedAdminMinVersions.get(parsed.id);
     if (minValid !== undefined && ver < minValid) {
@@ -328,7 +349,11 @@ function parseCookieValue(cookieHeader: string, name: string): string | null {
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     if (key === name) {
-      return decodeURIComponent(part.slice(idx + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;

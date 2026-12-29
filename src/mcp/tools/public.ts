@@ -1,14 +1,15 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { toNumeric } from "@/lib/pricing";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { CUSTOMER_WORKFLOW_STAGES } from "@/lib/payments/config";
 import {
   errorToolResult,
   FULFILLMENT_STAGE_ORDER,
   jsonToolResult,
-  PREORDER_STAGES,
   productCategorySchema,
 } from "@/mcp/helpers";
 
@@ -236,7 +237,7 @@ export function registerPublicTools(server: McpServer): void {
     {
       title: "Track Pre-Order Status",
       description:
-        "Track a CASESINI pre-order by order_number + contact verification (exact customer email case-insensitive OR last 4 digits of phone). Returns sanitized 5-stage progress, ETA, and domestic tracking number without exposing personal address/contact details.",
+        "Track a CASESINI pre-order by order_number + contact verification (exact customer email case-insensitive OR last 4 digits of phone). Returns sanitized 6-stage progress, ETA, and domestic tracking number without exposing personal address/contact details.",
       inputSchema: {
         order_number: z.string().min(1),
         contact: z
@@ -247,11 +248,23 @@ export function registerPublicTools(server: McpServer): void {
     },
     async ({ order_number, contact }) => {
       try {
+        const normalizedOrderNo = order_number.trim().toUpperCase();
+        const rl = checkRateLimit({
+          key: `mcp-track:${normalizedOrderNo}`,
+          limit: 15,
+          windowMs: 10 * 60 * 1000,
+        });
+        if (!rl.allowed) {
+          return errorToolResult(
+            `Too many tracking attempts for this order. Please retry in ${rl.retryAfterSeconds}s.`
+          );
+        }
+
         const db = await ensureDbReady();
         const [order] = await db
           .select()
           .from(schema.orders)
-          .where(eq(schema.orders.order_number, order_number.trim()))
+          .where(sql`UPPER(${schema.orders.order_number}) = ${normalizedOrderNo}`)
           .limit(1);
 
         if (!order || !verifyPublicOrderContact(order, contact)) {
@@ -291,7 +304,7 @@ export function registerPublicTools(server: McpServer): void {
           latestEventByStage.set(ev.stage, ev);
         }
 
-        const stages = PREORDER_STAGES.map((stage) => {
+        const stages = CUSTOMER_WORKFLOW_STAGES.map((stage) => {
           const idx = FULFILLMENT_STAGE_ORDER[stage];
           const ev = latestEventByStage.get(stage);
           return {

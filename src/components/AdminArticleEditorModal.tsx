@@ -315,27 +315,27 @@ export function AdminArticleEditorModal({
         ? scheduledIso
         : bangkokInputToIso(fbScheduleBkk);
 
-      const socialJobsPayload: Array<Record<string, unknown>> = [
-        {
+      const fbAlreadyPublished = existingFbJob?.status === "published";
+      const socialJobsPayload: Array<Record<string, unknown>> = [];
+
+      if (!fbAlreadyPublished) {
+        const effectiveFbSchedule =
+          fbScheduledIso ??
+          (fbEnabled && status === "published" ? new Date().toISOString() : null);
+        socialJobsPayload.push({
           platform: "facebook_page",
           enabled: fbEnabled,
           post_format: fbFormat,
-          sync_with_article: fbSyncWithWeb,
-          status:
-            fbEnabled && (fbScheduledIso || status === "published")
-              ? "scheduled"
-              : "draft",
+          sync_with_article:
+            fbSyncWithWeb && status === "scheduled" ? true : false,
+          status: fbEnabled && effectiveFbSchedule ? "scheduled" : "draft",
           caption: fbCaption.trim() || thContent.title,
           image_url: coverImageUrl,
-          scheduled_at:
-            fbScheduledIso ??
-            (fbEnabled && status === "published"
-              ? new Date().toISOString()
-              : null),
-        },
-      ];
+          scheduled_at: effectiveFbSchedule,
+        });
+      }
 
-      if (webhookEnabled || existingWhJob) {
+      if ((webhookEnabled || existingWhJob) && existingWhJob?.status !== "published") {
         socialJobsPayload.push({
           platform: "webhook",
           enabled: whEnabled,
@@ -391,6 +391,30 @@ export function AdminArticleEditorModal({
   const handlePublishNow = async () => {
     setPublishingNow(true);
     try {
+      const publishSocialJobs: Array<Record<string, unknown>> = [];
+      if (existingFbJob?.status !== "published") {
+        publishSocialJobs.push({
+          platform: "facebook_page",
+          enabled: fbEnabled || publishSocialNow,
+          post_format: fbFormat,
+          sync_with_article: fbSyncWithWeb,
+          status: "draft",
+          caption: fbCaption.trim() || thContent.title,
+          image_url: coverImageUrl,
+        });
+      }
+      if ((webhookEnabled || existingWhJob) && existingWhJob?.status !== "published") {
+        publishSocialJobs.push({
+          platform: "webhook",
+          enabled: whEnabled,
+          post_format: fbFormat,
+          sync_with_article: true,
+          status: "draft",
+          caption: fbCaption.trim() || thContent.title,
+          image_url: coverImageUrl,
+        });
+      }
+
       // Save latest edits first as draft/current before publishing
       const saveRes = await fetch(`/api/admin/content/articles/${article.id}`, {
         method: "PATCH",
@@ -408,17 +432,7 @@ export function AdminArticleEditorModal({
           related_categories: [category],
           source_references: sources.filter((s) => s.url.trim() && s.title.trim()),
           auto_indexnow: autoIndexNow,
-          social_jobs: [
-            {
-              platform: "facebook_page",
-              enabled: fbEnabled || publishSocialNow,
-              post_format: fbFormat,
-              sync_with_article: fbSyncWithWeb,
-              status: "draft",
-              caption: fbCaption.trim() || thContent.title,
-              image_url: coverImageUrl,
-            },
-          ],
+          social_jobs: publishSocialJobs,
         }),
       });
       if (!saveRes.ok) {

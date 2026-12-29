@@ -1,6 +1,7 @@
 export const PLERDY_EXCLUDED_SEGMENTS = [
   "admin",
   "account",
+  "checkout",
   "login",
   "register",
   "track",

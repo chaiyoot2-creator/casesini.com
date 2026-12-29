@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { assertSafeRemoteUrl, isBlockedHostname } from "@/mcp/media";
 
 const ENC_PREFIX = "enc:v1:";
 const KEY_SALT = "casesini-content-studio-aes256gcm-v1";
@@ -64,7 +65,8 @@ export function maskSecret(secret: string | null | undefined): string | null {
 }
 
 /**
- * Blocks SSRF targets (non-HTTP(S), localhost, RFC1918, link-local, metadata IPs, IPv6 private).
+ * Blocks SSRF targets (non-HTTP(S), credentials, localhost, RFC1918, link-local,
+ * metadata IPs, IPv4-mapped IPv6, decimal/hex IP obfuscations, and IPv6 private).
  */
 export function assertSafeExternalUrl(rawUrl: string): URL {
   let parsed: URL;
@@ -76,33 +78,82 @@ export function assertSafeExternalUrl(rawUrl: string): URL {
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new Error("Only http:// and https:// URLs are allowed");
   }
+  if (parsed.username || parsed.password) {
+    throw new Error("Credentials in URLs are not allowed");
+  }
   const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (
-    !host ||
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    host === "0.0.0.0" ||
-    host === "::1" ||
-    host === "::" ||
-    host.startsWith("fe80:") ||
-    host.startsWith("fc") ||
-    host.startsWith("fd") ||
-    host.startsWith("127.") ||
-    host.startsWith("10.") ||
-    host.startsWith("169.254.") ||
-    host.startsWith("192.168.") ||
-    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-    /^100\.(6[4-9]|[7-9]\d|1[0-1]\d|12[0-7])\./.test(host)
-  ) {
+  if (isBlockedHostname(host)) {
     throw new Error("Private, loopback, or link-local hosts are not allowed");
   }
   return parsed;
 }
 
+/**
+ * SSRF-safe external HTTP fetch:
+ * - Validates initial URL and every redirect hop (`redirect: "manual"`)
+ * - Uses full DNS + IP verification when running with global `fetch`
+ * - Enforces an explicit timeout via `AbortSignal.timeout`
+ */
+export async function safeFetchExternal(
+  rawUrl: string,
+  options?: Omit<RequestInit, "redirect"> & {
+    timeoutMs?: number;
+    maxRedirects?: number;
+    fetchImpl?: typeof fetch;
+  }
+): Promise<Response> {
+  const {
+    timeoutMs = 10_000,
+    maxRedirects = 3,
+    fetchImpl = fetch,
+    signal,
+    ...rest
+  } = options ?? {};
+
+  const isGlobalFetch = fetchImpl === fetch;
+  let currentUrl = rawUrl.trim();
+  const effectiveSignal = signal ?? AbortSignal.timeout(timeoutMs);
+
+  for (let hop = 0; hop <= maxRedirects; hop += 1) {
+    const safeUrl = isGlobalFetch
+      ? await assertSafeRemoteUrl(currentUrl)
+      : assertSafeExternalUrl(currentUrl);
+
+    const res = await fetchImpl(safeUrl.toString(), {
+      ...rest,
+      redirect: "manual",
+      signal: effectiveSignal,
+    });
+
+    const isRedirect =
+      res.status === 301 ||
+      res.status === 302 ||
+      res.status === 303 ||
+      res.status === 307 ||
+      res.status === 308;
+
+    if (!isRedirect) {
+      return res;
+    }
+
+    const location = res.headers.get("location");
+    if (!location) {
+      return res;
+    }
+    if (hop === maxRedirects) {
+      throw new Error(`Too many redirects (>${maxRedirects})`);
+    }
+    currentUrl = new URL(location, safeUrl).toString();
+  }
+
+  throw new Error("Unexpected redirect loop");
+}
+
 const INTERNAL_LEAK_PATTERNS: RegExp[] = [
   /\b(?:taobao|tmall|1688|alibaba)\.com\b/i,
+  /\b(?:item\.taobao|detail\.tmall|detail\.1688)\b/i,
+  /\bsource_url\b/i,
+  /\btransport_mode\b/i,
   /\bhand_carry_air\b/i,
   /\bcarrier_person\b/i,
   /\bflight_or_round\b/i,

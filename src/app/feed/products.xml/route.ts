@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublishedProducts } from "@/app/[locale]/_lib/catalog";
 import { getSiteUrl } from "@/lib/env";
+import { calculateShippingFee } from "@/lib/payments/shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export async function GET() {
   const itemsXml: string[] = [];
 
   for (const p of products) {
-    const productLink = `${siteUrl}/th/products/${p.slug}`;
+    const baseProductLink = `${siteUrl}/th/products/${p.slug}`;
     const defaultImage = p.images[0] ? toAbsoluteUrl(siteUrl, p.images[0]) : "";
     const availabilityDate = new Date(
       Date.now() + p.eta_max_days * 24 * 60 * 60 * 1000
@@ -40,6 +41,11 @@ export async function GET() {
 
     for (const v of p.variants) {
       if (v.price_thb <= 0) continue;
+      const productLink =
+        p.variants.length > 1
+          ? `${baseProductLink}?sku=${encodeURIComponent(v.sku)}`
+          : baseProductLink;
+      const shippingThb = calculateShippingFee(v.price_thb, "THB", "TH");
       const imageUrl = v.hosted_image_url
         ? toAbsoluteUrl(siteUrl, v.hosted_image_url)
         : defaultImage;
@@ -84,7 +90,7 @@ export async function GET() {
           "      <g:shipping>",
           "        <g:country>TH</g:country>",
           "        <g:service>Pre-Order Standard (7-15 Days)</g:service>",
-          "        <g:price>0.00 THB</g:price>",
+          `        <g:price>${shippingThb.toFixed(2)} THB</g:price>`,
           "      </g:shipping>",
           "    </item>",
         ].join("\n")

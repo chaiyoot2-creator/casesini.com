@@ -26,6 +26,7 @@ import type {
   FulfillmentStage,
   PreorderStage,
   ProcurementStatus,
+  ShippingAddress,
   TransportMode,
 } from "@/db/schema";
 
@@ -91,6 +92,10 @@ export interface ArrivedThOrder {
   id: string;
   order_number: string;
   customer_name?: string;
+  customer_phone?: string;
+  customer_email?: string;
+  shipping_address?: ShippingAddress | null;
+  items?: Array<{ id: string; sku: string; title_snapshot: string; qty: number }>;
   payment_provider: string;
   payment_status: string;
   fulfillment_stage: FulfillmentStage;
@@ -1430,29 +1435,81 @@ export function AdminProcurementPanel({
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {arrivedTh.map((ord) => (
-              <div
-                key={ord.id}
-                className="surface-elevated flex items-center justify-between gap-3 rounded-xl p-3.5"
-              >
-                <div className="min-w-0">
-                  <div className="mono-num text-sm font-semibold text-[var(--ink-primary)]">
-                    {ord.order_number}
-                  </div>
-                  <div className="truncate text-xs text-[var(--ink-muted)]">
-                    {ord.customer_name}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenAdvanceOrder(ord)}
-                  className="btn-primary btn-sm shrink-0"
+            {arrivedTh.map((ord) => {
+              const addr = ord.shipping_address;
+              const formattedAddr = addr
+                ? [
+                    addr.line1,
+                    addr.line2,
+                    addr.district,
+                    `${addr.province} ${addr.postal_code}`.trim(),
+                    addr.country_code,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")
+                : "";
+              const labelText = [
+                ord.customer_name || "",
+                ord.customer_phone ? `โทร: ${ord.customer_phone}` : "",
+                formattedAddr,
+                `Order: ${ord.order_number}`,
+              ]
+                .filter(Boolean)
+                .join("\n");
+
+              return (
+                <div
+                  key={ord.id}
+                  className="surface-elevated flex flex-col justify-between gap-3 rounded-xl p-3.5"
                 >
-                  <Truck className="h-3.5 w-3.5" />
-                  <span>{t("dispatchBtn")}</span>
-                </button>
-              </div>
-            ))}
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="mono-num text-sm font-semibold text-[var(--ink-primary)]">
+                        {ord.order_number}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(labelText);
+                          showToast("คัดลอกที่อยู่จัดส่งแล้ว", "success");
+                        }}
+                        className="btn-ghost btn-sm px-2 py-1 text-[11px]"
+                        title="Copy shipping address"
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span>Copy</span>
+                      </button>
+                    </div>
+                    <div className="text-xs font-medium text-[var(--ink-primary)]">
+                      {ord.customer_name}
+                      {ord.customer_phone ? ` • ${ord.customer_phone}` : ""}
+                    </div>
+                    {formattedAddr ? (
+                      <div className="text-[11px] leading-relaxed text-[var(--ink-muted)] break-words">
+                        {formattedAddr}
+                      </div>
+                    ) : null}
+                    {ord.items && ord.items.length > 0 ? (
+                      <div className="pt-1 text-[11px] text-[var(--ink-subtle)] space-y-0.5">
+                        {ord.items.map((it) => (
+                          <div key={it.id} className="truncate">
+                            ×{it.qty} {it.sku}
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdvanceOrder(ord)}
+                    className="btn-primary btn-sm w-full justify-center"
+                  >
+                    <Truck className="h-3.5 w-3.5" />
+                    <span>{t("dispatchBtn")}</span>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : null}

@@ -82,7 +82,12 @@ export function sanitizeRedirectPath(raw: string | null | undefined, locale: "th
   const fallback = `/${locale}/account`;
   if (!raw) return fallback;
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
     return fallback;
   }
   return trimmed;
@@ -261,7 +266,7 @@ export async function exchangeOAuthCodeForProfile(
       provider: "google",
       providerAccountId: info.sub,
       email: info.email?.trim().toLowerCase() ?? null,
-      emailVerified: Boolean(info.email && info.email_verified !== false),
+      emailVerified: Boolean(info.email && info.email_verified === true),
       name: info.name?.trim() || info.email?.split("@")[0] || "Google Member",
       avatarUrl: info.picture?.trim() || null,
     };
@@ -331,7 +336,7 @@ export async function exchangeOAuthCodeForProfile(
       provider: "line",
       providerAccountId: profile.userId,
       email,
-      emailVerified: Boolean(email),
+      emailVerified: false,
       name: profile.displayName?.trim() || "LINE Member",
       avatarUrl: profile.pictureUrl?.trim() || null,
       lineUserId: profile.userId,
@@ -380,7 +385,7 @@ export async function exchangeOAuthCodeForProfile(
     provider: "facebook",
     providerAccountId: me.id,
     email: me.email?.trim().toLowerCase() ?? null,
-    emailVerified: Boolean(me.email),
+    emailVerified: false,
     name: me.name?.trim() || me.email?.split("@")[0] || "Facebook Member",
     avatarUrl: me.picture?.data?.url?.trim() || null,
   };

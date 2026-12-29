@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
+import { verifyAdminRequest } from "@/lib/auth";
 import { toNumeric } from "@/lib/pricing";
 import { isPaymentMockMode } from "@/lib/payments/config";
 import {
@@ -27,6 +28,12 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Mock payment confirmation is disabled in this environment." },
       { status: 403 }
+    );
+  }
+  if (process.env.NODE_ENV === "production" && !verifyAdminRequest(request)) {
+    return NextResponse.json(
+      { error: "Admin authentication required in production." },
+      { status: 401 }
     );
   }
 

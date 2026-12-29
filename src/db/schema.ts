@@ -359,6 +359,7 @@ export const customerUsers = pgTable("customer_users", {
   phone: text("phone"),
   avatar_url: text("avatar_url"),
   password_hash: text("password_hash"),
+  email_verified_at: timestamp("email_verified_at", { withTimezone: true }),
   default_shipping_address: jsonb("default_shipping_address").$type<ShippingAddress | null>(),
   line_user_id: text("line_user_id").unique(),
   token_version: integer("token_version").notNull().default(1),

@@ -105,33 +105,42 @@ export async function GET(
           .where(eq(schema.customerUsers.id, existingLink.customer_id))
           .limit(1);
 
-        if (linkedUser && linkedUser.is_active) {
-          const [updated] = await tx
-            .update(schema.customerUsers)
-            .set({
-              avatar_url: linkedUser.avatar_url ?? profile.avatarUrl,
-              line_user_id:
-                linkedUser.line_user_id ?? profile.lineUserId ?? null,
-              last_login_at: now,
-              updated_at: now,
-            })
-            .where(eq(schema.customerUsers.id, linkedUser.id))
-            .returning();
-          return updated ?? linkedUser;
+        if (!linkedUser || !linkedUser.is_active) {
+          throw new Error("ACCOUNT_DISABLED");
         }
+
+        const [updated] = await tx
+          .update(schema.customerUsers)
+          .set({
+            avatar_url: linkedUser.avatar_url ?? profile.avatarUrl,
+            line_user_id:
+              linkedUser.line_user_id ?? profile.lineUserId ?? null,
+            email_verified_at:
+              linkedUser.email_verified_at ??
+              (profile.email && profile.emailVerified ? now : null),
+            last_login_at: now,
+            updated_at: now,
+          })
+          .where(eq(schema.customerUsers.id, linkedUser.id))
+          .returning();
+        return updated ?? linkedUser;
       }
 
       // 2. Link to currently signed-in customer account
       let targetUser: schema.CustomerUserRow | null = activeCustomer;
 
-      // 3. Or match existing customer by verified email
-      if (!targetUser && profile.email && profile.emailVerified) {
+      // 3. Or match existing customer by verified Google email (never silently takeover unverified password accounts)
+      if (!targetUser && profile.provider === "google" && profile.email && profile.emailVerified) {
         const [byEmail] = await tx
           .select()
           .from(schema.customerUsers)
           .where(eq(schema.customerUsers.email, profile.email))
           .limit(1);
-        if (byEmail && byEmail.is_active) {
+        if (
+          byEmail &&
+          byEmail.is_active &&
+          (byEmail.email_verified_at != null || byEmail.password_hash === null)
+        ) {
           targetUser = byEmail;
         }
       }
@@ -160,6 +169,7 @@ export async function GET(
             phone: null,
             avatar_url: profile.avatarUrl,
             password_hash: null,
+            email_verified_at: profile.email && profile.emailVerified ? now : null,
             default_shipping_address: null,
             line_user_id: profile.lineUserId ?? null,
             token_version: 1,
@@ -216,6 +226,9 @@ export async function GET(
     response.headers.append("Set-Cookie", buildClearOAuthStateCookieHeader());
     return response;
   } catch (err) {
+    if (err instanceof Error && err.message === "ACCOUNT_DISABLED") {
+      return redirectWithError(siteUrl, locale, "account_disabled", rawProvider);
+    }
     console.error(`[oauth/${rawProvider}/callback] Error:`, err);
     return redirectWithError(siteUrl, locale, "oauth_exchange_failed", rawProvider);
   }

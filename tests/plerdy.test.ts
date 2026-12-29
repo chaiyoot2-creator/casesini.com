@@ -35,6 +35,8 @@ describe("Plerdy analytics helpers", () => {
         "/th/admin/orders",
         "/th/account",
         "/en/account",
+        "/th/checkout",
+        "/en/checkout/success",
         "/th/login",
         "/en/login",
         "/th/register",
@@ -52,7 +54,7 @@ describe("Plerdy analytics helpers", () => {
       }
     });
 
-    it("allows public storefront and checkout routes", () => {
+    it("allows public storefront routes", () => {
       const allowed = [
         "/",
         "/th",
@@ -61,7 +63,6 @@ describe("Plerdy analytics helpers", () => {
         "/en/products/sample-slug",
         "/th/category/edge-ai",
         "/th/guides/sample",
-        "/th/checkout",
         "/th/about",
         "/th/contact",
       ];

@@ -292,6 +292,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
         price_usd: activeVariant.price_usd,
         eta_min_days: product.eta_min_days,
         eta_max_days: product.eta_max_days,
+        moq: activeVariant.moq,
+        tier_prices: activeVariant.tier_prices,
       },
       qty
     );

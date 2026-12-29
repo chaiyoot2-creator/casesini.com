@@ -4,8 +4,9 @@ import sharp from "sharp";
 import { eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
-import { getSiteUrl, getUploadDir } from "@/lib/env";
-import { assertNoInternalLeak, assertSafeExternalUrl } from "./crypto";
+import { getSiteUrl } from "@/lib/env";
+import { resolveSafeMediaPath } from "@/mcp/media";
+import { assertNoInternalLeak, safeFetchExternal } from "./crypto";
 import { resolveFacebookChannel, type ResolvedFacebookChannel } from "./channels";
 
 const FB_GRAPH_BASE = "https://graph.facebook.com/v22.0";
@@ -33,12 +34,27 @@ export async function loadImageBufferAsJpegForFacebook(
       throw new Error("Invalid local media path");
     }
     baseName = relName.replace(/\.[^.]+$/, "") || baseName;
-    const uploadDir = path.resolve(getUploadDir());
-    const fullPath = path.join(uploadDir, relName);
-    rawBuf = await fs.readFile(fullPath);
+    const primaryPath = resolveSafeMediaPath(["products", relName]);
+    const fallbackPath = resolveSafeMediaPath([relName]);
+    if (!primaryPath) {
+      throw new Error("Invalid local media path");
+    }
+    try {
+      rawBuf = await fs.readFile(primaryPath);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "ENOENT" && fallbackPath && fallbackPath !== primaryPath) {
+        rawBuf = await fs.readFile(fallbackPath);
+      } else {
+        throw err;
+      }
+    }
   } else {
-    const safeUrl = assertSafeExternalUrl(imageUrl);
-    const res = await fetchImpl(safeUrl.toString(), { method: "GET" });
+    const res = await safeFetchExternal(imageUrl, {
+      method: "GET",
+      timeoutMs: 12_000,
+      fetchImpl,
+    });
     if (!res.ok) {
       throw new Error(`Failed to fetch cover image for Facebook: HTTP ${res.status}`);
     }
@@ -104,6 +120,7 @@ export async function publishToFacebookPage(options: {
       {
         method: "POST",
         body: form,
+        signal: AbortSignal.timeout(15_000),
       }
     );
 
@@ -139,6 +156,7 @@ export async function publishToFacebookPage(options: {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: params.toString(),
+      signal: AbortSignal.timeout(15_000),
     }
   );
 
@@ -178,7 +196,10 @@ export async function testFacebookChannel(
 
   try {
     const url = `${FB_GRAPH_BASE}/${encodeURIComponent(channel.page_id)}?fields=id,name&access_token=${encodeURIComponent(channel.access_token)}`;
-    const res = await fetchImpl(url, { method: "GET" });
+    const res = await fetchImpl(url, {
+      method: "GET",
+      signal: AbortSignal.timeout(10_000),
+    });
     const data = (await res.json().catch(() => ({}))) as {
       id?: string;
       name?: string;

@@ -235,6 +235,33 @@ export async function GET(request: Request) {
     })
     .sort((a, b) => a.oldest_paid_at.localeCompare(b.oldest_paid_at));
 
+  const arrivedItemsByOrder = new Map<
+    string,
+    Array<{ id: string; sku: string; title_snapshot: string; qty: number }>
+  >();
+  if (arrivedThOrders.length > 0) {
+    const arrivedItems = await db
+      .select({
+        id: schema.orderItems.id,
+        order_id: schema.orderItems.order_id,
+        sku: schema.orderItems.sku,
+        title_snapshot: schema.orderItems.title_snapshot,
+        qty: schema.orderItems.qty,
+      })
+      .from(schema.orderItems)
+      .where(
+        inArray(
+          schema.orderItems.order_id,
+          arrivedThOrders.map((o) => o.id)
+        )
+      );
+    for (const it of arrivedItems) {
+      const list = arrivedItemsByOrder.get(it.order_id) ?? [];
+      list.push({ id: it.id, sku: it.sku, title_snapshot: it.title_snapshot, qty: it.qty });
+      arrivedItemsByOrder.set(it.order_id, list);
+    }
+  }
+
   return NextResponse.json({
     pending_order_count: pendingOrders.length,
     summary: {
@@ -252,6 +279,10 @@ export async function GET(request: Request) {
       id: o.id,
       order_number: o.order_number,
       customer_name: o.customer_name,
+      customer_phone: o.customer_phone,
+      customer_email: o.customer_email,
+      shipping_address: o.shipping_address,
+      items: arrivedItemsByOrder.get(o.id) ?? [],
       payment_provider: o.payment_provider,
       payment_status: o.payment_status,
       fulfillment_stage: o.fulfillment_stage,

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import type { Currency, FulfillmentStage, PreorderStage } from "@/db/schema";
+import type { FulfillmentStage, PreorderStage } from "@/db/schema";
+export { calculateShippingFee, MAX_CART_QTY_PER_VARIANT } from "./shipping";
 
 export const PREORDER_STAGES: readonly PreorderStage[] = [
   "ordered",
@@ -116,23 +117,4 @@ export function generateOrderNumber(now = new Date()): string {
 
 export function roundMoney2(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-/**
- * Computes shipping fee server-side:
- * - Free shipping over 2,000 THB or $60 USD
- * - Otherwise 80 THB (domestic TH) / 500 THB (intl in THB) or $15 USD
- */
-export function calculateShippingFee(
-  subtotal: number,
-  currency: Currency,
-  countryCode: string
-): number {
-  const isThailand = (countryCode || "").trim().toUpperCase() === "TH";
-  if (currency === "THB") {
-    if (subtotal >= 2000) return 0;
-    return isThailand ? 80 : 500;
-  }
-  if (subtotal >= 60) return 0;
-  return isThailand ? 3 : 15;
 }

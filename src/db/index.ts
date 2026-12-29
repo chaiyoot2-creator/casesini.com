@@ -12,7 +12,7 @@ import * as schema from "./schema";
 import { SCHEMA_DDL_STATEMENTS } from "./migrate";
 import { getDatabaseUrl, isPostgresUrl, shouldSeedDemoData } from "@/lib/env";
 import { DEFAULT_FX_RULES, type FxRuleInput, toNumeric } from "@/lib/pricing";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, syncAdminSessionStates } from "@/lib/auth";
 
 export type AppDb = NodePgDatabase<typeof schema> | PgliteDatabase<typeof schema>;
 export type DbDriver = "postgres" | "pglite";
@@ -236,6 +236,15 @@ export async function ensureDbReady(): Promise<AppDb> {
 
     await ensureDefaultFxRules(db);
     await ensureDefaultAdminUser(db);
+
+    const adminStates = await db
+      .select({
+        id: schema.adminUsers.id,
+        token_version: schema.adminUsers.token_version,
+        is_active: schema.adminUsers.is_active,
+      })
+      .from(schema.adminUsers);
+    syncAdminSessionStates(adminStates);
 
     const { seedDefaultContentData } = await import("@/lib/content/seed");
     await seedDefaultContentData(db);

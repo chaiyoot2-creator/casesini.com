@@ -40,7 +40,8 @@ export function AuthClient({
   const router = useRouter();
   const { refreshCustomer, showToast } = useStore();
 
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [mode, setMode] = useState<"login" | "register" | "forgot">(initialMode);
+  const [forgotSent, setForgotSent] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -55,6 +56,9 @@ export function AuthClient({
     }
     if (initialError === "oauth_cancelled") {
       return t("oauthCancelledError", { provider: prov });
+    }
+    if (initialError === "account_disabled") {
+      return t("errorAccountDisabled");
     }
     return t("oauthGenericError", { provider: prov });
   });
@@ -75,6 +79,32 @@ export function AuthClient({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (mode === "forgot") {
+      if (!email.trim() || !email.includes("@")) {
+        setError(t("errorEmailRequired"));
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const res = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), locale }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError(data?.error || t("errorGeneric"));
+          return;
+        }
+        setForgotSent(true);
+      } catch {
+        setError(t("errorGeneric"));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     if (mode === "register" && name.trim().length < 2) {
       setError(t("errorNameRequired"));
@@ -128,7 +158,12 @@ export function AuthClient({
         mode === "register" ? t("toastRegistered") : t("toastSignedIn"),
         "success"
       );
-      router.replace("/account");
+      if (safeNext.startsWith(`/${locale}/`)) {
+        const relative = safeNext.slice(locale.length + 1) || "/account";
+        router.replace(relative);
+      } else {
+        window.location.assign(safeNext);
+      }
     } catch {
       setError(t("errorGeneric"));
     } finally {
@@ -337,41 +372,66 @@ export function AuthClient({
               </div>
             ) : null}
 
-            <div>
-              <label htmlFor="auth-password" className="field-label">
-                {t("fieldPassword")}
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-subtle)]" />
-                <input
-                  id="auth-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={mode === "register" ? 8 : 1}
-                  autoComplete={mode === "register" ? "new-password" : "current-password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t("placeholderPassword")}
-                  className="field-input pl-10 pr-11"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                  className="absolute top-1/2 right-2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+            {mode !== "forgot" ? (
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="auth-password" className="field-label">
+                    {t("fieldPassword")}
+                  </label>
+                  {mode === "login" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("forgot");
+                        setForgotSent(false);
+                        setError(null);
+                      }}
+                      className="text-[11px] font-semibold text-[var(--accent-cyan-text)] hover:underline"
+                    >
+                      {t("forgotPasswordLink")}
+                    </button>
+                  ) : null}
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-subtle)]" />
+                  <input
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={mode === "register" ? 8 : 1}
+                    autoComplete={mode === "register" ? "new-password" : "current-password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t("placeholderPassword")}
+                    className="field-input pl-10 pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                    className="absolute top-1/2 right-2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : forgotSent ? (
+              <div className="callout-emerald text-xs text-[var(--ink-primary)]">
+                {t("forgotPasswordSent")}
+              </div>
+            ) : (
+              <p className="thai-copy text-xs text-[var(--ink-muted)]">
+                {t("forgotPasswordDesc")}
+              </p>
+            )}
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || (mode === "forgot" && forgotSent)}
               className="btn-primary w-full"
             >
               {submitting ? (
@@ -382,12 +442,32 @@ export function AuthClient({
               ) : (
                 <>
                   <span>
-                    {mode === "login" ? t("submitLogin") : t("submitRegister")}
+                    {mode === "forgot"
+                      ? t("forgotPasswordSubmit")
+                      : mode === "login"
+                        ? t("submitLogin")
+                        : t("submitRegister")}
                   </span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
+
+            {mode === "forgot" ? (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("login");
+                    setForgotSent(false);
+                    setError(null);
+                  }}
+                  className="text-xs font-semibold text-[var(--accent-cyan-text)] hover:underline"
+                >
+                  {t("backToLogin")}
+                </button>
+              </div>
+            ) : null}
           </form>
 
           <p className="text-center text-xs text-[var(--ink-muted)]">

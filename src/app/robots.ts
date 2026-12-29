@@ -12,6 +12,18 @@ const PRIVATE_PATHS = [
   "/track",
   "/th/track",
   "/en/track",
+  "/account",
+  "/th/account",
+  "/en/account",
+  "/login",
+  "/th/login",
+  "/en/login",
+  "/register",
+  "/th/register",
+  "/en/register",
+  "/reset-password",
+  "/th/reset-password",
+  "/en/reset-password",
 ];
 
 /**

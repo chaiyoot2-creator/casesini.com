@@ -215,7 +215,7 @@ export function isBlockedHostname(hostname: string): boolean {
   return false;
 }
 
-async function assertSafeRemoteUrl(rawUrl: string): Promise<URL> {
+export async function assertSafeRemoteUrl(rawUrl: string): Promise<URL> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);

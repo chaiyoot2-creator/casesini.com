@@ -49,7 +49,20 @@ export const articleLocalizedContentSchema = z.object({
 
 export const sourceRefSchema = z.object({
   title: z.string().min(1).max(240),
-  url: z.string().url(),
+  url: z
+    .string()
+    .url()
+    .refine(
+      (u) => {
+        try {
+          const p = new URL(u);
+          return p.protocol === "http:" || p.protocol === "https:";
+        } catch {
+          return false;
+        }
+      },
+      { message: "Only http:// and https:// URLs are allowed" }
+    ),
   publisher: z.string().min(1).max(120),
   published_at: z.string().optional(),
 });
@@ -163,6 +176,7 @@ export async function POST(request: Request) {
     assertNoInternalLeak({
       th: d.th_content,
       en: d.en_content,
+      refs: d.source_references,
       fb: d.facebook_job?.caption,
     });
 

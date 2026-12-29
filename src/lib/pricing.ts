@@ -238,6 +238,46 @@ function round2(n: number): number {
 }
 
 /**
+ * Pure helper to resolve the effective unit price for a given quantity
+ * taking MOQ / wholesale tier pricing into account (client & server safe).
+ */
+export function resolveWholesaleUnitPrice(params: {
+  qty: number;
+  basePriceThb: number;
+  basePriceUsd: number;
+  tiers?: Array<{
+    min_qty: number;
+    unit_price_thb?: number;
+    unit_price_usd?: number;
+  }> | null;
+  currency: "THB" | "USD";
+}): { unitPrice: number; tierAppliedMinQty: number | null } {
+  const fallback =
+    params.currency === "THB" ? params.basePriceThb : params.basePriceUsd;
+  if (!params.tiers || params.tiers.length === 0 || params.qty <= 0) {
+    return { unitPrice: round2(fallback), tierAppliedMinQty: null };
+  }
+  const eligible = params.tiers
+    .filter((tier) => {
+      if (!Number.isFinite(tier.min_qty) || tier.min_qty > params.qty) {
+        return false;
+      }
+      const p =
+        params.currency === "THB" ? tier.unit_price_thb : tier.unit_price_usd;
+      return typeof p === "number" && Number.isFinite(p) && p > 0;
+    })
+    .sort((a, b) => b.min_qty - a.min_qty);
+
+  if (eligible.length === 0) {
+    return { unitPrice: round2(fallback), tierAppliedMinQty: null };
+  }
+  const best = eligible[0];
+  const price =
+    params.currency === "THB" ? best.unit_price_thb! : best.unit_price_usd!;
+  return { unitPrice: round2(price), tierAppliedMinQty: best.min_qty };
+}
+
+/**
  * Converts wholesale supplier tier prices into landed THB/USD retail tiers
  * using active FX, freight, buffer, and category margin rules.
  */

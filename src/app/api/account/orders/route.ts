@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 
   const db = await ensureDbReady();
   const conditions: SQL[] = [eq(schema.orders.customer_id, user.id)];
-  if (user.email) {
+  if (user.email && user.email_verified_at) {
     conditions.push(
       sql`LOWER(${schema.orders.customer_email}) = ${user.email.toLowerCase()}`
     );

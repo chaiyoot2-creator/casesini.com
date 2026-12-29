@@ -7,6 +7,8 @@ import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
 import { formatDualPrice } from "./types";
 import { Link } from "./navigation";
+import { resolveWholesaleUnitPrice } from "@/lib/pricing";
+import { MAX_CART_QTY_PER_VARIANT } from "@/lib/payments/shipping";
 
 export function CartDrawer() {
   const t = useTranslations("cart");
@@ -112,9 +114,24 @@ export function CartDrawer() {
                   const title = locale === "th" ? item.title_th : item.title_en;
                   const variantName =
                     locale === "th" ? item.variant_name_th : item.variant_name_en;
+                  const thbUnit = resolveWholesaleUnitPrice({
+                    qty: item.qty,
+                    basePriceThb: item.price_thb,
+                    basePriceUsd: item.price_usd,
+                    tiers: item.tier_prices,
+                    currency: "THB",
+                  }).unitPrice;
+                  const usdUnit = resolveWholesaleUnitPrice({
+                    qty: item.qty,
+                    basePriceThb: item.price_thb,
+                    basePriceUsd: item.price_usd,
+                    tiers: item.tier_prices,
+                    currency: "USD",
+                  }).unitPrice;
+                  const minQty = Math.max(1, item.moq ?? 1);
                   const linePrices = formatDualPrice(
-                    item.price_thb * item.qty,
-                    item.price_usd * item.qty,
+                    thbUnit * item.qty,
+                    usdUnit * item.qty,
                     currency,
                     locale
                   );
@@ -164,8 +181,9 @@ export function CartDrawer() {
                           <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)]">
                             <button
                               type="button"
+                              disabled={item.qty <= minQty}
                               onClick={() => updateQty(item.variant_id, item.qty - 1)}
-                              className="flex h-8 w-8 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                              className="flex h-8 w-8 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-40"
                               aria-label="Decrease quantity"
                             >
                               <Minus className="h-3.5 w-3.5" />
@@ -175,8 +193,9 @@ export function CartDrawer() {
                             </span>
                             <button
                               type="button"
+                              disabled={item.qty >= MAX_CART_QTY_PER_VARIANT}
                               onClick={() => updateQty(item.variant_id, item.qty + 1)}
-                              className="flex h-8 w-8 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                              className="flex h-8 w-8 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-40"
                               aria-label="Increase quantity"
                             >
                               <Plus className="h-3.5 w-3.5" />

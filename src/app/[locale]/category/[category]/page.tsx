@@ -10,11 +10,13 @@ import { Link } from "@/components/navigation";
 import { PRODUCT_CATEGORIES } from "@/components/types";
 import { getSiteUrl } from "@/lib/env";
 import {
-  CATEGORY_SEO_MAP,
   getCategorySeo,
   isValidCategory,
 } from "@/lib/seo/categories";
-import { getGuideBySlug, getGuideContent } from "@/lib/seo/guides";
+import {
+  getArticleLocalizedContent,
+  getPublishedArticles,
+} from "@/lib/content/articles";
 import { buildLocaleAlternates, buildSocialMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbSchema,
@@ -74,9 +76,7 @@ export default async function CategoryLandingPage({
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}/${safeLocale}/category/${category}`;
 
-  const relatedGuides = CATEGORY_SEO_MAP[category].relatedGuideSlugs
-    .map((slug) => getGuideBySlug(slug))
-    .filter((g): g is NonNullable<typeof g> => Boolean(g));
+  const relatedGuides = (await getPublishedArticles(category)).slice(0, 3);
 
   const jsonLd = [
     buildCollectionSchema({
@@ -225,7 +225,7 @@ export default async function CategoryLandingPage({
           </div>
           <div className="space-y-3">
             {relatedGuides.map((guide) => {
-              const gContent = getGuideContent(guide, safeLocale);
+              const gContent = getArticleLocalizedContent(guide, safeLocale);
               return (
                 <Link
                   key={guide.slug}

@@ -11,6 +11,8 @@ import React, {
 import type { Currency, ShippingAddress } from "@/db/schema";
 import type { CartItem } from "./types";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+import { resolveWholesaleUnitPrice } from "@/lib/pricing";
+import { MAX_CART_QTY_PER_VARIANT } from "@/lib/payments/shipping";
 
 export interface CustomerProfile {
   id: string;
@@ -211,13 +213,22 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
   }, [toast]);
 
   const addItem = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
-    const safeQty = Math.max(1, Math.min(99, Math.floor(qty)));
+    const minQty = Math.max(1, item.moq ?? 1);
+    const safeQty = Math.max(
+      minQty,
+      Math.min(MAX_CART_QTY_PER_VARIANT, Math.floor(qty))
+    );
     setCart((prev) => {
       const existing = prev.find((entry) => entry.variant_id === item.variant_id);
       if (existing) {
         return prev.map((entry) =>
           entry.variant_id === item.variant_id
-            ? { ...entry, qty: Math.min(99, entry.qty + safeQty) }
+            ? {
+                ...entry,
+                moq: item.moq ?? entry.moq,
+                tier_prices: item.tier_prices ?? entry.tier_prices,
+                qty: Math.min(MAX_CART_QTY_PER_VARIANT, entry.qty + safeQty),
+              }
             : entry
         );
       }
@@ -230,11 +241,16 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
       setCart((prev) => prev.filter((entry) => entry.variant_id !== variantId));
       return;
     }
-    const safeQty = Math.min(99, Math.floor(qty));
     setCart((prev) =>
-      prev.map((entry) =>
-        entry.variant_id === variantId ? { ...entry, qty: safeQty } : entry
-      )
+      prev.map((entry) => {
+        if (entry.variant_id !== variantId) return entry;
+        const minQty = Math.max(1, entry.moq ?? 1);
+        const safeQty = Math.max(
+          minQty,
+          Math.min(MAX_CART_QTY_PER_VARIANT, Math.floor(qty))
+        );
+        return { ...entry, qty: safeQty };
+      })
     );
   }, []);
 
@@ -252,12 +268,32 @@ export function StoreProviders({ children }: { children: React.ReactNode }) {
   );
 
   const subtotalThb = useMemo(
-    () => cart.reduce((sum, item) => sum + item.price_thb * item.qty, 0),
+    () =>
+      cart.reduce((sum, item) => {
+        const { unitPrice } = resolveWholesaleUnitPrice({
+          qty: item.qty,
+          basePriceThb: item.price_thb,
+          basePriceUsd: item.price_usd,
+          tiers: item.tier_prices,
+          currency: "THB",
+        });
+        return sum + unitPrice * item.qty;
+      }, 0),
     [cart]
   );
 
   const subtotalUsd = useMemo(
-    () => cart.reduce((sum, item) => sum + item.price_usd * item.qty, 0),
+    () =>
+      cart.reduce((sum, item) => {
+        const { unitPrice } = resolveWholesaleUnitPrice({
+          qty: item.qty,
+          basePriceThb: item.price_thb,
+          basePriceUsd: item.price_usd,
+          tiers: item.tier_prices,
+          currency: "USD",
+        });
+        return sum + unitPrice * item.qty;
+      }, 0),
     [cart]
   );
 

@@ -25,7 +25,7 @@ Trigger examples:
 ## Step 1 — Discover Fresh News & Read the Full Source Story
 1. Call Admin MCP **`content_list_news({ category, refresh: true, status: "new", limit: 15 })`** to pull fresh RSS/Atom items from CASESINI's curated Tier-1 sources.
 2. Read the actual source article (`search_web` / Exa / Firecrawl) to capture **complete verified facts, specs, dimensions, pricing (if announced), and real product image URLs** from the primary source (never write from a 2-sentence RSS snippet alone!).
-3. Call **`catalog_list_products({ status: "published" })`** to pick 1–3 real published CASESINI product slugs relevant to the story (`related_product_slugs`).
+3. Call **`catalog_search_products({ status: "published" })`** to pick 1–3 real published CASESINI product slugs relevant to the story (`related_product_slugs`).
 
 ---
 

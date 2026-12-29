@@ -66,6 +66,8 @@ export interface CartItem {
   price_usd: number;
   eta_min_days: number;
   eta_max_days: number;
+  moq?: number;
+  tier_prices?: PublicVariant["tier_prices"];
   qty: number;
 }
 

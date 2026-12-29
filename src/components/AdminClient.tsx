@@ -35,7 +35,7 @@ import { AdminContentPanel } from "./AdminContentPanel";
 import { AdminPlerdyPanel } from "./AdminPlerdyPanel";
 import { PREORDER_STAGES, PRODUCT_CATEGORIES } from "./types";
 import { formatMoney } from "@/lib/pricing";
-import type { FulfillmentStage, PreorderStage, ProductStatus } from "@/db/schema";
+import type { FulfillmentStage, PreorderStage, ProductStatus, ShippingAddress } from "@/db/schema";
 
 type AdminTab = "overview" | "fx" | "procurement" | "orders" | "content";
 
@@ -108,10 +108,25 @@ interface FxDiffRow {
   est_margin_pct?: number;
 }
 
+interface AdminOrderDetailItem {
+  id: string;
+  sku: string;
+  title_snapshot: string;
+  qty: number;
+  unit_price?: number;
+  currency?: "THB" | "USD";
+  source_url?: string | null;
+  source_variant_name?: string | null;
+}
+
 interface AdminOrderItem {
   id: string;
   order_number: string;
   customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
+  shipping_address?: ShippingAddress | null;
+  items?: AdminOrderDetailItem[];
   payment_provider: string;
   payment_status: string;
   fulfillment_stage: FulfillmentStage;
@@ -243,6 +258,105 @@ export function AdminClient({ plerdy }: AdminClientProps) {
   const [noteTh, setNoteTh] = useState("");
   const [noteEn, setNoteEn] = useState("");
   const [advancingBusy, setAdvancingBusy] = useState(false);
+
+  // Order search, filter, detail drawer & editable tracking
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStageFilter, setOrderStageFilter] = useState<string>("all");
+  const [viewingOrder, setViewingOrder] = useState<AdminOrderItem | null>(null);
+  const [editTrackingNumber, setEditTrackingNumber] = useState("");
+  const [editCarrier, setEditCarrier] = useState("");
+  const [editTrackingNotify, setEditTrackingNotify] = useState(false);
+  const [editTrackingBusy, setEditTrackingBusy] = useState(false);
+
+  const openOrderDetail = (ord: AdminOrderItem) => {
+    setViewingOrder(ord);
+    setEditTrackingNumber(ord.tracking_number ?? "");
+    setEditCarrier(ord.carrier ?? "");
+    setEditTrackingNotify(false);
+  };
+
+  const formatShippingLabel = (ord: AdminOrderItem): string => {
+    const addr = ord.shipping_address;
+    const addrLines = addr
+      ? [
+          addr.line1,
+          addr.line2,
+          addr.district,
+          `${addr.province} ${addr.postal_code}`.trim(),
+          addr.country_code,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : "";
+    return [
+      ord.customer_name || "",
+      ord.customer_phone ? `โทร: ${ord.customer_phone}` : "",
+      addrLines,
+      `Order: ${ord.order_number}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  };
+
+  const handleSaveTrackingEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewingOrder) return;
+    setEditTrackingBusy(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${viewingOrder.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tracking_number: editTrackingNumber.trim() || undefined,
+          carrier: editCarrier.trim() || undefined,
+          notify_customer: editTrackingNotify,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data?.error || "Update tracking failed", "error");
+        return;
+      }
+      showToast(
+        locale === "th"
+          ? `อัปเดตเลขพัสดุ ${viewingOrder.order_number} เรียบร้อย`
+          : `Tracking updated for ${viewingOrder.order_number}`,
+        "success"
+      );
+      setViewingOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              tracking_number: data.tracking_number ?? prev.tracking_number,
+              carrier: data.carrier ?? prev.carrier,
+            }
+          : null
+      );
+      await loadAll();
+    } catch {
+      showToast("Update tracking failed", "error");
+    } finally {
+      setEditTrackingBusy(false);
+    }
+  };
+
+  const filteredOrders = orders.filter((ord) => {
+    if (orderStageFilter !== "all" && ord.fulfillment_stage !== orderStageFilter) {
+      return false;
+    }
+    const q = orderSearch.trim().toLowerCase();
+    if (!q) return true;
+    const hay = [
+      ord.order_number,
+      ord.customer_name ?? "",
+      ord.customer_email ?? "",
+      ord.customer_phone ?? "",
+      ord.tracking_number ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
 
   const changeTab = (next: AdminTab) => {
     setTab(next);
@@ -1216,10 +1330,46 @@ export function AdminClient({ plerdy }: AdminClientProps) {
       {tab === "orders" ? (
         <div className="space-y-6">
           <section className="surface-card overflow-hidden rounded-2xl">
-            <div className="hairline-bottom px-5 py-4">
+            <div className="hairline-bottom flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <h2 className="font-display text-base font-semibold text-[var(--ink-primary)]">
                 {t("ordersTitle")}
               </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder={
+                    locale === "th"
+                      ? "ค้นหาเลขออเดอร์ / ชื่อ / เบอร์ / Tracking..."
+                      : "Search order, name, phone, tracking..."
+                  }
+                  className="field-input min-w-[220px] py-1.5 text-xs"
+                />
+                <select
+                  value={orderStageFilter}
+                  onChange={(e) => setOrderStageFilter(e.target.value)}
+                  className="field-input w-auto py-1.5 text-xs"
+                >
+                  <option value="all">
+                    {locale === "th" ? "ทุกสถานะ" : "All stages"}
+                  </option>
+                  {[
+                    "awaiting_payment",
+                    "pending_procurement",
+                    "ordered",
+                    "china_warehouse",
+                    "in_transit",
+                    "arrived_th",
+                    "shipped",
+                    "delivered",
+                  ].map((st) => (
+                    <option key={st} value={st}>
+                      {tStages(`${st}.short`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -1234,7 +1384,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hairline)]">
-                  {orders.map((ord) => (
+                  {filteredOrders.map((ord) => (
                     <tr key={ord.id} className="hover:bg-[var(--bg-elevated)]/60">
                       <td className="px-4 py-3">
                         <div className="mono-num font-semibold text-[var(--ink-primary)]">
@@ -1280,6 +1430,15 @@ export function AdminClient({ plerdy }: AdminClientProps) {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openOrderDetail(ord)}
+                            className="btn-ghost btn-sm min-h-[32px] px-2 text-xs"
+                            title={locale === "th" ? "ดูรายละเอียดและที่อยู่จัดส่ง" : "View details & shipping label"}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>{locale === "th" ? "ที่อยู่" : "Details"}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => void handleResendNotification(ord.id)}
@@ -1909,6 +2068,167 @@ export function AdminClient({ plerdy }: AdminClientProps) {
               </button>
             </div>
           </form>
+        </div>
+      ) : null}
+
+      {/* Order Detail & Shipping Label Modal */}
+      {viewingOrder ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="absolute inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
+            onClick={() => setViewingOrder(null)}
+          />
+          <div className="surface-card relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[var(--ink-primary)] mono-num">
+                  {viewingOrder.order_number}
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)]">
+                  {viewingOrder.customer_name} • {viewingOrder.customer_email || "—"} •{" "}
+                  {viewingOrder.customer_phone || "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingOrder(null)}
+                className="btn-ghost min-h-[36px] min-w-[36px] px-1"
+                aria-label={tCommon("close")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="surface-elevated rounded-xl p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase text-[var(--ink-subtle)]">
+                  {locale === "th" ? "ที่อยู่จัดส่ง (ป้ายพัสดุ)" : "Shipping Address"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(formatShippingLabel(viewingOrder));
+                    showToast(
+                      locale === "th" ? "คัดลอกที่อยู่จัดส่งแล้ว" : "Shipping label copied",
+                      "success"
+                    );
+                  }}
+                  className="btn-secondary btn-sm"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>{locale === "th" ? "คัดลอกป้ายพัสดุ" : "Copy Label"}</span>
+                </button>
+              </div>
+              <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[var(--ink-primary)]">
+                {formatShippingLabel(viewingOrder) || "—"}
+              </pre>
+            </div>
+
+            {viewingOrder.items && viewingOrder.items.length > 0 ? (
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase text-[var(--ink-subtle)]">
+                  {locale === "th" ? "รายการสินค้า" : "Order Items"}
+                </h3>
+                <ul className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)]">
+                  {viewingOrder.items.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--ink-primary)] truncate">
+                          {item.title_snapshot}
+                        </div>
+                        <div className="mono-num text-[11px] text-[var(--ink-muted)]">
+                          {item.sku} • ×{item.qty}
+                        </div>
+                      </div>
+                      {item.source_url ? (
+                        <a
+                          href={item.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-ghost btn-sm shrink-0 text-[var(--accent-cyan-text)]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>{locale === "th" ? "ลิงก์ซื้อ" : "Buy Link"}</span>
+                        </a>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {viewingOrder.payment_status === "paid" ? (
+              <form
+                onSubmit={handleSaveTrackingEdit}
+                className="surface-elevated rounded-xl p-4 space-y-3"
+              >
+                <h3 className="text-xs font-semibold uppercase text-[var(--ink-subtle)]">
+                  {locale === "th"
+                    ? "แก้ไขเลขพัสดุในประเทศ / ขนส่ง"
+                    : "Edit Domestic Tracking / Carrier"}
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="field-label">
+                      {locale === "th" ? "บริษัทขนส่ง" : "Carrier"}
+                    </label>
+                    <input
+                      type="text"
+                      value={editCarrier}
+                      onChange={(e) => setEditCarrier(e.target.value)}
+                      placeholder="Flash Express / Kerry / Thailand Post"
+                      className="field-input text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label">
+                      {locale === "th" ? "เลขพัสดุ" : "Tracking Number"}
+                    </label>
+                    <input
+                      type="text"
+                      value={editTrackingNumber}
+                      onChange={(e) => setEditTrackingNumber(e.target.value)}
+                      placeholder="TH0123456789"
+                      className="field-input mono-num text-xs"
+                    />
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+                  <input
+                    type="checkbox"
+                    checked={editTrackingNotify}
+                    onChange={(e) => setEditTrackingNotify(e.target.checked)}
+                  />
+                  <span>
+                    {locale === "th"
+                      ? "แจ้งเตือนลูกค้าทาง Email / LINE OA ด้วย"
+                      : "Notify customer via Email / LINE OA"}
+                  </span>
+                </label>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={editTrackingBusy}
+                    className="btn-primary btn-sm"
+                  >
+                    {editTrackingBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : null}
+                    <span>
+                      {locale === "th" ? "บันทึกเลขพัสดุ" : "Save Tracking"}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>
