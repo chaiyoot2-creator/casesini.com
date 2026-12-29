@@ -9,7 +9,9 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
 import { FloatingChatWidget } from "@/components/FloatingChatWidget";
+import { NewOaksWidget } from "@/components/NewOaksWidget";
 import { PlerdyTracker } from "@/components/PlerdyTracker";
+import { resolveNewOaksConfig } from "@/lib/integrations/newoaks";
 import { getSiteUrl } from "@/lib/env";
 import { buildLocaleAlternates, buildSocialMetadata } from "@/lib/seo/metadata";
 
@@ -79,6 +81,7 @@ export default async function LocaleLayout({
     process.env.NEXT_PUBLIC_PLERDY_SCRIPT_HOST?.trim() ||
     "d.plerdy.com";
   const siteUrl = getSiteUrl();
+  const newOaks = resolveNewOaksConfig(siteUrl);
 
   return (
     <NextIntlClientProvider locale={locale} messages={publicMessages}>
@@ -102,7 +105,14 @@ export default async function LocaleLayout({
           <main id="main-content" className="flex-1">{children}</main>
           <Footer />
           <CartDrawer />
-          <FloatingChatWidget />
+          <FloatingChatWidget position={newOaks.enabled ? "bottom-left" : "bottom-right"} />
+          {newOaks.enabled ? (
+            <NewOaksWidget
+              chatbotId={newOaks.chatbotId}
+              scriptUrl={newOaks.scriptUrl}
+              siteUrl={siteUrl}
+            />
+          ) : null}
         </div>
       </StoreProviders>
     </NextIntlClientProvider>

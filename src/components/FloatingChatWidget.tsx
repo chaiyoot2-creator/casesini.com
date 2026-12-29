@@ -41,7 +41,11 @@ function ChannelIcon({ id }: { id: SocialChatChannelId }) {
   return <WhatsAppIcon className="h-5 w-5 text-white" />;
 }
 
-export function FloatingChatWidget() {
+export function FloatingChatWidget({
+  position = "bottom-right",
+}: {
+  position?: "bottom-right" | "bottom-left";
+} = {}) {
   const t = useTranslations("chatWidget");
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -75,10 +79,15 @@ export function FloatingChatWidget() {
     return null;
   }
 
+  const positionClasses =
+    position === "bottom-left"
+      ? "fixed left-4 bottom-4 z-40 flex flex-col items-start gap-3 sm:left-6 sm:bottom-6"
+      : "fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6";
+
   return (
     <div
       ref={containerRef}
-      className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6"
+      className={positionClasses}
     >
       {/* Expandable Chat Channels Panel */}
       {open ? (
