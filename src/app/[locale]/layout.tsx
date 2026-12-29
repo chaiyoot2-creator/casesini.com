@@ -59,7 +59,13 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const messages = await getMessages();
+  const fullMessages = await getMessages();
+  // Strip admin-only namespaces from the public storefront client bundle (~24 KB saved per page)
+  const publicMessages = Object.fromEntries(
+    Object.entries(fullMessages).filter(
+      ([key]) => key !== "admin" && key !== "contentStudio"
+    )
+  );
   const plerdySiteHashCode =
     process.env.PLERDY_SITE_HASH_CODE?.trim() ||
     process.env.NEXT_PUBLIC_PLERDY_SITE_HASH_CODE?.trim() ||
@@ -75,7 +81,7 @@ export default async function LocaleLayout({
   const siteUrl = getSiteUrl();
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={publicMessages}>
       <StoreProviders>
         {plerdySiteHashCode && plerdySuid ? (
           <PlerdyTracker

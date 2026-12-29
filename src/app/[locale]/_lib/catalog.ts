@@ -1,4 +1,5 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { cache } from "react";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { toNumeric } from "@/lib/pricing";
@@ -69,7 +70,7 @@ function mapPublicProduct(
   };
 }
 
-export async function getPublishedProducts(): Promise<PublicProduct[]> {
+export const getPublishedProducts = cache(async (): Promise<PublicProduct[]> => {
   const db = await ensureDbReady();
   const rows = await db
     .select()
@@ -94,27 +95,61 @@ export async function getPublishedProducts(): Promise<PublicProduct[]> {
   }
 
   return rows.map((p) => mapPublicProduct(p, byProduct.get(p.id) ?? []));
-}
+});
 
-export async function getPublishedProductBySlug(
-  slug: string
-): Promise<PublicProduct | null> {
-  const db = await ensureDbReady();
-  const [product] = await db
-    .select()
-    .from(schema.products)
-    .where(eq(schema.products.slug, slug))
-    .limit(1);
+export const getPublishedProductsByCategory = cache(
+  async (category: schema.ProductCategory): Promise<PublicProduct[]> => {
+    const db = await ensureDbReady();
+    const rows = await db
+      .select()
+      .from(schema.products)
+      .where(
+        and(
+          eq(schema.products.status, "published"),
+          eq(schema.products.category, category)
+        )
+      )
+      .orderBy(desc(schema.products.created_at));
 
-  if (!product || product.status !== "published") {
-    return null;
+    if (rows.length === 0) return [];
+
+    const productIds = rows.map((p) => p.id);
+    const variantRows = await db
+      .select()
+      .from(schema.productVariants)
+      .where(inArray(schema.productVariants.product_id, productIds))
+      .orderBy(asc(schema.productVariants.sort_order));
+
+    const byProduct = new Map<string, schema.ProductVariantRow[]>();
+    for (const v of variantRows) {
+      const list = byProduct.get(v.product_id) ?? [];
+      list.push(v);
+      byProduct.set(v.product_id, list);
+    }
+
+    return rows.map((p) => mapPublicProduct(p, byProduct.get(p.id) ?? []));
   }
+);
 
-  const variants = await db
-    .select()
-    .from(schema.productVariants)
-    .where(eq(schema.productVariants.product_id, product.id))
-    .orderBy(asc(schema.productVariants.sort_order));
+export const getPublishedProductBySlug = cache(
+  async (slug: string): Promise<PublicProduct | null> => {
+    const db = await ensureDbReady();
+    const [product] = await db
+      .select()
+      .from(schema.products)
+      .where(eq(schema.products.slug, slug))
+      .limit(1);
 
-  return mapPublicProduct(product, variants);
-}
+    if (!product || product.status !== "published") {
+      return null;
+    }
+
+    const variants = await db
+      .select()
+      .from(schema.productVariants)
+      .where(eq(schema.productVariants.product_id, product.id))
+      .orderBy(asc(schema.productVariants.sort_order));
+
+    return mapPublicProduct(product, variants);
+  }
+);

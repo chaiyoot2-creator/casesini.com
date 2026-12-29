@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, desc, eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
@@ -67,59 +68,59 @@ function staticGuidesFallback(): PublicArticle[] {
   }));
 }
 
-export async function getPublishedArticles(
-  category?: string
-): Promise<PublicArticle[]> {
-  try {
-    const db = await ensureDbReady();
-    const conditions = [eq(schema.articles.status, "published")];
-    if (category && category.trim()) {
-      conditions.push(
-        eq(schema.articles.category, category.trim() as schema.ProductCategory)
-      );
-    }
-    const rows = await db
-      .select()
-      .from(schema.articles)
-      .where(and(...conditions))
-      .orderBy(desc(schema.articles.published_at), desc(schema.articles.created_at));
+export const getPublishedArticles = cache(
+  async (category?: string): Promise<PublicArticle[]> => {
+    try {
+      const db = await ensureDbReady();
+      const conditions = [eq(schema.articles.status, "published")];
+      if (category && category.trim()) {
+        conditions.push(
+          eq(schema.articles.category, category.trim() as schema.ProductCategory)
+        );
+      }
+      const rows = await db
+        .select()
+        .from(schema.articles)
+        .where(and(...conditions))
+        .orderBy(desc(schema.articles.published_at), desc(schema.articles.created_at));
 
-    return rows.map(rowToPublicArticle);
-  } catch (err) {
-    console.warn("[content/articles] DB read fallback:", err);
-    const fallback = staticGuidesFallback();
-    if (category && category.trim()) {
-      return fallback.filter(
-        (a) =>
-          a.category === category.trim() ||
-          a.relatedCategories.includes(category.trim())
-      );
+      return rows.map(rowToPublicArticle);
+    } catch (err) {
+      console.warn("[content/articles] DB read fallback:", err);
+      const fallback = staticGuidesFallback();
+      if (category && category.trim()) {
+        return fallback.filter(
+          (a) =>
+            a.category === category.trim() ||
+            a.relatedCategories.includes(category.trim())
+        );
+      }
+      return fallback;
     }
-    return fallback;
   }
-}
+);
 
-export async function getPublishedArticleBySlug(
-  slug: string
-): Promise<PublicArticle | null> {
-  try {
-    const db = await ensureDbReady();
-    const [row] = await db
-      .select()
-      .from(schema.articles)
-      .where(
-        and(
-          eq(schema.articles.slug, slug),
-          eq(schema.articles.status, "published")
+export const getPublishedArticleBySlug = cache(
+  async (slug: string): Promise<PublicArticle | null> => {
+    try {
+      const db = await ensureDbReady();
+      const [row] = await db
+        .select()
+        .from(schema.articles)
+        .where(
+          and(
+            eq(schema.articles.slug, slug),
+            eq(schema.articles.status, "published")
+          )
         )
-      )
-      .limit(1);
-    return row ? rowToPublicArticle(row) : null;
-  } catch (err) {
-    console.warn("[content/articles] DB slug fallback:", err);
-    return staticGuidesFallback().find((a) => a.slug === slug) ?? null;
+        .limit(1);
+      return row ? rowToPublicArticle(row) : null;
+    } catch (err) {
+      console.warn("[content/articles] DB slug fallback:", err);
+      return staticGuidesFallback().find((a) => a.slug === slug) ?? null;
+    }
   }
-}
+);
 
 export function getArticleLocalizedContent(
   article: PublicArticle,

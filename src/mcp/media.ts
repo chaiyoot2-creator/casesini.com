@@ -539,6 +539,60 @@ export async function saveMediaFromUrl(
 }
 
 /**
+ * Validates raw media bytes directly (zero base64 round-trip overhead), checks
+ * size limits and magic bytes, and saves under `<UPLOAD_DIR>/products/`.
+ */
+export async function saveMediaFromBuffer(
+  buffer: Buffer,
+  filenameHint?: string,
+  mime?: string
+): Promise<SavedMediaResult> {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    throw new Error("Media buffer is empty");
+  }
+
+  const declaredMime = mime?.split(";")[0]?.trim().toLowerCase();
+  if (declaredMime && !isAllowedMediaMime(declaredMime)) {
+    throw new Error(
+      `Unsupported declared MIME type: ${declaredMime}. Allowed: jpeg, png, webp, avif, mp4, webm`
+    );
+  }
+
+  const initialMaxBytes = declaredMime?.startsWith("video/")
+    ? MAX_VIDEO_BYTES
+    : MAX_MEDIA_BYTES;
+  if (buffer.length > initialMaxBytes) {
+    throw new Error(
+      `Media exceeds maximum allowed size of ${initialMaxBytes} bytes`
+    );
+  }
+
+  const detectedMime = detectMediaMimeFromMagicBytes(buffer);
+  if (!detectedMime) {
+    throw new Error(
+      "Invalid media magic bytes; only JPEG, PNG, WebP, AVIF, MP4, and WebM are supported"
+    );
+  }
+
+  if (declaredMime && declaredMime !== detectedMime) {
+    throw new Error(
+      `Declared MIME (${declaredMime}) does not match detected media bytes (${detectedMime})`
+    );
+  }
+
+  const detectedMaxBytes = detectedMime.startsWith("video/")
+    ? MAX_VIDEO_BYTES
+    : MAX_MEDIA_BYTES;
+  if (buffer.length > detectedMaxBytes) {
+    throw new Error(
+      `Media exceeds maximum allowed size of ${detectedMaxBytes} bytes`
+    );
+  }
+
+  return await writeVerifiedImage(buffer, detectedMime, filenameHint);
+}
+
+/**
  * Validates base64 image data (with optional data-URI prefix), checks magic bytes and size <= 10MB,
  * and saves it under `<UPLOAD_DIR>/products/`.
  */

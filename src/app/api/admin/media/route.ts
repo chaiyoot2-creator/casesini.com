@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyAdminRequest } from "@/lib/auth";
 import {
-  saveMediaFromBase64,
+  MAX_MEDIA_BYTES,
+  MAX_VIDEO_BYTES,
+  saveMediaFromBuffer,
   saveMediaFromUrl,
   type AllowedMediaMime,
 } from "@/mcp/media";
@@ -47,19 +49,34 @@ export async function POST(request: Request) {
         );
       }
 
-      const arrayBuf = await file.arrayBuffer();
-      const base64 = Buffer.from(arrayBuf).toString("base64");
       const mimeCandidate = file.type?.split(";")[0].trim().toLowerCase();
       const expectedMime = ALLOWED_MIMES.has(mimeCandidate)
         ? (mimeCandidate as AllowedMediaMime)
         : undefined;
+      const maxBytes = mimeCandidate?.startsWith("video/")
+        ? MAX_VIDEO_BYTES
+        : MAX_MEDIA_BYTES;
 
+      if (file.size === 0) {
+        return NextResponse.json(
+          { error: "Uploaded file is empty" },
+          { status: 400 }
+        );
+      }
+      if (file.size > maxBytes) {
+        return NextResponse.json(
+          { error: `File exceeds maximum allowed size of ${maxBytes} bytes` },
+          { status: 413 }
+        );
+      }
+
+      const buffer = Buffer.from(await file.arrayBuffer());
       const baseHint =
         filenameHint ||
         file.name.replace(/\.[^.]+$/, "").trim() ||
         "product-media";
 
-      const saved = await saveMediaFromBase64(base64, baseHint, expectedMime);
+      const saved = await saveMediaFromBuffer(buffer, baseHint, expectedMime);
       return NextResponse.json(saved, { status: 201 });
     }
 

@@ -61,7 +61,16 @@ function initDriver(dbUrl: string): { db: AppDb; driver: DbDriver } {
   }
 
   if (isPostgresUrl(dbUrl)) {
-    const pool = new Pool({ connectionString: dbUrl, max: 10 });
+    const pool = new Pool({
+      connectionString: dbUrl,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      statement_timeout: 15_000,
+    });
+    pool.on("error", (err) => {
+      console.error("[db/pg-pool] Unexpected idle client error:", err);
+    });
     const db = drizzlePg(pool, { schema });
     state.pgPool = pool;
     state.pglite = undefined;

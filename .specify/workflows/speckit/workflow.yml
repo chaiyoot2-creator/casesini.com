@@ -18,6 +18,7 @@ requires:
     # ones not listed below, as long as that integration provides the four
     # core commands referenced in ``steps``.
     any:
+      - "agy"
       - "alquimia"
       - "claude"
       - "copilot"

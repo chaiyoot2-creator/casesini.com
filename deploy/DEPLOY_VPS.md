@@ -192,3 +192,29 @@ curl -i https://casesini.com/indexnow-key.txt
 2. **Bing Webmaster Tools (สำคัญมากสำหรับ ChatGPT Search):** นำเข้าจาก GSC หรือยืนยันโดเมนแล้วส่ง `https://casesini.com/sitemap.xml`
 3. **Google Merchant Center (Free Listings):** เพิ่มฟีดสินค้า `https://casesini.com/feed/products.xml`
 4. **Admin → แท็บ `ออเดอร์ & MCP`:** กดปุ่ม **`Ping IndexNow ทันที`** เพื่อแจ้ง Bing/IndexNow ทันที
+
+---
+
+## 8. ตั้งค่า Content Studio Auto-Publisher Cron (ทุก 1 นาที)
+
+สำหรับตั้งเวลาเผยแพร่บทความและโพสต์ Facebook Page อัตโนมัติ ให้สร้างสคริปต์ยิงผ่าน loopback `127.0.0.1:3150` พร้อม `CRON_SECRET` (เก็บค่าใน `/opt/casesini/.env` เท่านั้น ห้าม commit):
+
+```bash
+sudo tee /usr/local/bin/casesini-publish-cron.sh > /dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+CRON_SECRET="$(grep '^CRON_SECRET=' /opt/casesini/.env | cut -d= -f2-)"
+curl -fsS -X POST "http://127.0.0.1:3150/api/cron/publish-scheduled" \
+  -H "Authorization: Bearer ${CRON_SECRET}" > /dev/null
+EOF
+sudo chmod 700 /usr/local/bin/casesini-publish-cron.sh
+
+sudo tee /etc/cron.d/casesini-content-scheduler > /dev/null <<'EOF'
+* * * * * root /usr/local/bin/casesini-publish-cron.sh >> /var/log/casesini-cron.log 2>&1
+EOF
+```
+
+ค่า Environment ที่เกี่ยวข้องใน `/opt/casesini/.env`:
+- `CRON_SECRET` (`openssl rand -hex 24`)
+- `CONTENT_ENCRYPTION_KEY` (`openssl rand -hex 24` สำหรับเข้ารหัส token ใน DB ด้วย AES-256-GCM)
+- `GEMINI_API_KEY` (optional — สำหรับสร้างฉบับร่างบทความข่าว SEO อัตโนมัติ)

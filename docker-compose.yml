@@ -9,6 +9,16 @@ services:
     image: postgres:16-alpine
     container_name: casesini-db
     restart: unless-stopped
+    mem_limit: 384m
+    cpus: "1.0"
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=4MB
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-casesini}
       POSTGRES_USER: ${POSTGRES_USER:-casesini}
@@ -43,6 +53,8 @@ services:
         NEXT_PUBLIC_PLERDY_SCRIPT_HOST: ${NEXT_PUBLIC_PLERDY_SCRIPT_HOST:-d.plerdy.com}
     container_name: casesini-web
     restart: unless-stopped
+    mem_limit: 768m
+    cpus: "1.5"
     depends_on:
       casesini-db:
         condition: service_healthy
@@ -52,6 +64,7 @@ services:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: "3000"
+      NODE_OPTIONS: "--max-old-space-size=512"
       # Always connect over internal Docker network using Postgres creds from .env.
       # Tip: generate POSTGRES_PASSWORD with `openssl rand -hex 24` so it needs no URL encoding.
       DATABASE_URL: postgresql://${POSTGRES_USER:-casesini}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@casesini-db:5432/${POSTGRES_DB:-casesini}

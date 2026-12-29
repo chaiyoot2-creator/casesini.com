@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
@@ -29,10 +30,27 @@ import {
 } from "lucide-react";
 import { useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
-import { AdminProcurementPanel } from "./AdminProcurementPanel";
-import { AdminProductReviewModal } from "./AdminProductReviewModal";
-import { AdminContentPanel } from "./AdminContentPanel";
-import { AdminPlerdyPanel } from "./AdminPlerdyPanel";
+const AdminPanelSkeleton = () => (
+  <div className="skeleton-shimmer h-64 rounded-2xl" />
+);
+
+const AdminProcurementPanel = dynamic(
+  () => import("./AdminProcurementPanel").then((m) => m.AdminProcurementPanel),
+  { ssr: false, loading: AdminPanelSkeleton }
+);
+const AdminProductReviewModal = dynamic(
+  () =>
+    import("./AdminProductReviewModal").then((m) => m.AdminProductReviewModal),
+  { ssr: false, loading: AdminPanelSkeleton }
+);
+const AdminContentPanel = dynamic(
+  () => import("./AdminContentPanel").then((m) => m.AdminContentPanel),
+  { ssr: false, loading: AdminPanelSkeleton }
+);
+const AdminPlerdyPanel = dynamic(
+  () => import("./AdminPlerdyPanel").then((m) => m.AdminPlerdyPanel),
+  { ssr: false, loading: AdminPanelSkeleton }
+);
 import { PREORDER_STAGES, PRODUCT_CATEGORIES } from "./types";
 import { formatMoney } from "@/lib/pricing";
 import type { FulfillmentStage, PreorderStage, ProductStatus, ShippingAddress } from "@/db/schema";

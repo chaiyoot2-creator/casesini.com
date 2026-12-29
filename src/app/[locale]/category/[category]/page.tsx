@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Check, BookOpen } from "lucide-react";
-import { getPublishedProducts } from "../../_lib/catalog";
+import { getPublishedProductsByCategory } from "../../_lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORY_VISUAL_IMAGES } from "@/lib/category-visuals";
 import { Link } from "@/components/navigation";
@@ -26,10 +26,6 @@ import {
 } from "@/lib/seo/schema";
 
 export const dynamic = "force-dynamic";
-
-export function generateStaticParams() {
-  return PRODUCT_CATEGORIES.map((category) => ({ category }));
-}
 
 export async function generateMetadata({
   params,
@@ -71,8 +67,7 @@ export default async function CategoryLandingPage({
   const tCommon = await getTranslations("common");
   const tSeo = await getTranslations("seoPages");
   const seo = getCategorySeo(category, safeLocale);
-  const allProducts = await getPublishedProducts();
-  const categoryProducts = allProducts.filter((p) => p.category === category);
+  const categoryProducts = await getPublishedProductsByCategory(category);
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}/${safeLocale}/category/${category}`;
 
