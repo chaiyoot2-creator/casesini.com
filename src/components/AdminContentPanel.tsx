@@ -24,7 +24,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { SIMPLIFIED_QUICK_LINKS } from "@/lib/content/simplified-csv";
+import { SIMPLIFIED_QUICK_LINKS } from "@/lib/content/simplified-links";
 import {
   AdminArticleEditorModal,
   type AdminArticleDto,
