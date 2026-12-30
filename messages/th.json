@@ -830,7 +830,15 @@
     "testConnectionBtn": "ทดสอบเชื่อมต่อ",
     "saveChannelBtn": "บันทึกการตั้งค่า",
     "sourcesManagerTitle": "จัดการแหล่งข่าว RSS ที่น่าเชื่อถือ",
-    "addSourceBtn": "เพิ่มแหล่งข่าว RSS"
+    "addSourceBtn": "เพิ่มแหล่งข่าว RSS",
+    "globalGptHeading": "GlobalGPT AI Content Engine",
+    "globalGptSubtitle": "เชื่อมต่อ GlobalGPT API (OpenAI-compatible) เพื่อเขียน/เกลาบทความ SEO 2 ภาษา และเจนรูปปก 16:9 จากเครดิตในบัญชีของคุณ",
+    "aiEnhanceBtn": "✨ AI เขียน/เกลา SEO (GlobalGPT)",
+    "aiEnhancing": "กำลังเขียนด้วย AI...",
+    "aiGenerateCoverBtn": "✨ สร้างรูปปก 16:9 (GlobalGPT)",
+    "aiGeneratingCover": "กำลังสร้างรูปปก...",
+    "aiCoverPromptLabel": "Prompt สำหรับสร้างรูปปก (แก้ไขได้)",
+    "aiCoverCreditHint": "จะหักเครดิต GlobalGPT เฉพาะเมื่อกดปุ่มสร้างรูปนี้เท่านั้น (ไม่รันอัตโนมัติ)"
   },
   "chatWidget": {
     "fabLabel": "แชทสอบถาม",

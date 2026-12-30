@@ -26,6 +26,18 @@ import {
 import { publishToFacebookPage } from "@/lib/content/facebook";
 import { publishToWebhook, signWebhookPayload } from "@/lib/content/webhook";
 import {
+  extractJsonObject,
+  generateGlobalGptCoverImage,
+  partitionGlobalGptModels,
+  resolveGlobalGptConfig,
+  sanitizeGlobalGptBaseUrl,
+  testGlobalGptChannel,
+} from "@/lib/content/globalgpt";
+import {
+  createDraftFromNewsItem,
+  enhanceArticleWithGlobalGpt,
+} from "@/lib/content/draft-generator";
+import {
   cascadeArticleScheduleChange,
   runScheduledPublisher,
   upsertSocialJobForArticle,
@@ -397,5 +409,269 @@ describe("CASESINI SEO News & Content Studio", () => {
     expect(parsed.slug).toBe("mcp-local-llm-news-draft");
 
     await client.close();
+  });
+
+  it("integrates GlobalGPT securely (encrypted DB key, HTTPS check, model partition, JSON draft/enhance, and submit-poll cover image)", async () => {
+    // 1. HTTPS enforcement & model helpers
+    expect(() => sanitizeGlobalGptBaseUrl("http://api.glbgpt.com/v1")).toThrow();
+    expect(() => sanitizeGlobalGptBaseUrl("http://127.0.0.1:8080/v1")).toThrow();
+    expect(sanitizeGlobalGptBaseUrl("https://api.glbgpt.com/v1/")).toBe(
+      "https://api.glbgpt.com/v1"
+    );
+    expect(extractJsonObject('```json\n{"ok":true}\n```')).toBe('{"ok":true}');
+
+    const partitioned = partitionGlobalGptModels([
+      { id: "gpt-4o-mini", type: "chat" },
+      { id: "claude-sonnet-4", type: "chat" },
+      { id: "gpt-image-2.5", type: "image" },
+      { id: "flux-pro", category: "image" },
+      { id: "veo-3", type: "video" },
+      { id: "whisper-1", type: "audio" },
+      { id: "text-embedding-3-small" },
+    ]);
+    expect(partitioned.chat).toEqual(["claude-sonnet-4", "gpt-4o-mini"]);
+    expect(partitioned.image).toEqual(["flux-pro", "gpt-image-2.5"]);
+    expect(partitioned.all_count).toBe(7);
+
+    // 2. Env fallback -> Admin DB encrypted override
+    process.env.GLOBALGPT_API_KEY = "sk-glb-env-secret-1111";
+    const envCfg = await resolveGlobalGptConfig();
+    expect(envCfg.credential_source).toBe("env");
+    expect(envCfg.api_key).toBe("sk-glb-env-secret-1111");
+
+    const saved = await updateChannelSetting({
+      id: "globalgpt_ai",
+      is_enabled: true,
+      page_url: "https://api.glbgpt.com/v1",
+      page_id: "gpt-4o-mini",
+      default_hashtags: "gpt-image-2.5",
+      token: "sk-glb-db-secret-9988",
+    });
+    expect(saved.credential_source).toBe("db");
+    expect(saved.masked_token).toBe("••••9988");
+    expect(JSON.stringify(saved)).not.toContain("sk-glb-db-secret-9988");
+
+    const resolvedDb = await resolveGlobalGptConfig();
+    expect(resolvedDb.api_key).toBe("sk-glb-db-secret-9988");
+
+    // 3. Test connection parses /v1/models and persists last_test_status
+    const testRes = await testGlobalGptChannel({
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              { id: "gpt-4o-mini" },
+              { id: "gpt-image-2.5" },
+              { id: "kling-video" },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        ),
+    });
+    expect(testRes.ok).toBe(true);
+    expect(testRes.models?.chat).toEqual(["gpt-4o-mini"]);
+    expect(testRes.models?.image).toEqual(["gpt-image-2.5"]);
+
+    // 4. Draft from RSS news uses GlobalGPT (strips markdown code fences)
+    const db = await ensureDbReady();
+    const newsId = "news_gg_test_1";
+    const now = new Date();
+    await db.insert(schema.newsItems).values({
+      id: newsId,
+      source_name: "Liliputing",
+      category: "mini-pc",
+      title: "New Compact N150 Mini PC With Dual 2.5G LAN",
+      url: "https://liliputing.example.com/n150-dual-lan",
+      summary: "Compact desktop with Intel N150 and dual 2.5GbE Ethernet.",
+      status: "new",
+      published_at: now,
+      fetched_at: now,
+    });
+
+    const aiJsonResponse = {
+      slug: "n150-dual-2-5g-mini-pc-news",
+      th_content: {
+        title: "เปิดตัว Mini PC ชิป N150 พร้อมพอร์ต LAN 2.5G คู่",
+        metaTitle: "เปิดตัว Mini PC ชิป N150 LAN 2.5G คู่",
+        metaDescription: "สรุปข่าว Mini PC ชิป Intel N150 พร้อมพอร์ต LAN 2.5GbE คู่สำหรับสาย Homelab และเราเตอร์",
+        tag: "ข่าว Mini PC & Homelab",
+        readingTime: "อ่าน 4 นาที",
+        directAnswer: "มินิพีซีรุ่นใหม่ใช้ชิป Intel N150 พร้อมพอร์ต LAN 2.5GbE คู่ ประหยัดไฟเหมาะกับงาน Homelab",
+        keywords: ["Mini PC", "N150", "LAN 2.5G", "Homelab", "CASESINI"],
+        sections: [
+          {
+            heading: "1. มีอะไรใหม่?",
+            body: "รองรับงานเน็ตเวิร์กและเซิร์ฟเวอร์ขนาดเล็กได้ดีขึ้น",
+            bullets: ["ชิป Intel N150", "พอร์ตคู่ 2.5GbE"],
+          },
+        ],
+        faqs: [{ question: "เหมาะกับงานอะไร?", answer: "เหมาะกับ Homelab และ Router" }],
+      },
+      en_content: {
+        title: "New N150 Mini PC Launches With Dual 2.5G LAN",
+        metaTitle: "New N150 Mini PC With Dual 2.5G LAN",
+        metaDescription: "Compact Intel N150 mini PC featuring dual 2.5GbE Ethernet ports.",
+        tag: "Mini PC News",
+        readingTime: "4 min read",
+        directAnswer: "A new compact Intel N150 mini PC ships with dual 2.5GbE LAN.",
+        keywords: ["Mini PC", "N150", "2.5GbE"],
+        sections: [{ heading: "1. Highlights", body: "Compact dual-LAN design." }],
+        faqs: [{ question: "What CPU?", answer: "Intel N150." }],
+      },
+      cover_image_alt_th: "ภาพประกอบ Mini PC ชิป N150 พอร์ต LAN 2.5G คู่",
+      cover_image_alt_en: "Compact Intel N150 Mini PC with dual 2.5G LAN",
+      facebook_caption: "🔥 เปิดตัว Mini PC ชิป N150 พร้อม LAN 2.5G คู่ #CASESINI",
+    };
+
+    const mockChatFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/chat/completions")) {
+        return new Response(
+          JSON.stringify({
+            model: "gpt-4o-mini",
+            choices: [
+              {
+                message: {
+                  content: "```json\n" + JSON.stringify(aiJsonResponse) + "\n```",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("<html><head><title>x</title></head><body></body></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html" },
+      });
+    };
+
+    const draftRes = await createDraftFromNewsItem(newsId, {
+      fetchImpl: mockChatFetch,
+    });
+    expect(draftRes.generator).toBe("globalgpt");
+    expect(draftRes.ai_model).toBe("gpt-4o-mini");
+    expect(draftRes.article.th_content.title).toContain("N150");
+    expect(draftRes.facebook_job.caption).toContain("N150");
+
+    // Enhance existing article via GlobalGPT
+    const enhRes = await enhanceArticleWithGlobalGpt(draftRes.article.id, {
+      instruction: "Focus on homelab buyers",
+      fetchImpl: mockChatFetch,
+    });
+    expect(enhRes.model).toBe("gpt-4o-mini");
+    expect(enhRes.facebook_job?.caption).toContain("#CASESINI");
+
+    // Privacy leak from GlobalGPT output must be rejected
+    await expect(
+      enhanceArticleWithGlobalGpt(draftRes.article.id, {
+        fetchImpl: async () =>
+          new Response(
+            JSON.stringify({
+              model: "gpt-4o-mini",
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      ...aiJsonResponse,
+                      facebook_caption: "ซื้อจาก taobao.com ได้เลย",
+                    }),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          ),
+      })
+    ).rejects.toThrow(/taobao\.com/i);
+
+    // 5. Cover image async task: processing -> succeeded -> saved WebP locally
+    const pngBuf = await sharp({
+      create: {
+        width: 64,
+        height: 36,
+        channels: 3,
+        background: { r: 245, g: 158, b: 11 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    let pollCount = 0;
+    const coverRes = await generateGlobalGptCoverImage({
+      prompt: "Minimalist brushed aluminum mini PC on studio desk",
+      filenameHint: "n150-ai-cover",
+      pollIntervalMs: 0,
+      maxPolls: 5,
+      fetchImpl: async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/tasks") && init?.method === "POST") {
+          return new Response(
+            JSON.stringify({ id: "task_img_1", status: "queued" }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url.endsWith("/tasks/task_img_1")) {
+          pollCount += 1;
+          if (pollCount === 1) {
+            return new Response(
+              JSON.stringify({ id: "task_img_1", status: "processing" }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              id: "task_img_1",
+              status: "succeeded",
+              output: { url: "https://cdn.example.com/generated/cover.png" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url === "https://cdn.example.com/generated/cover.png") {
+          return new Response(new Uint8Array(pngBuf), {
+            status: 200,
+            headers: { "Content-Type": "image/png" },
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      },
+    });
+    expect(coverRes.url).toMatch(/^\/api\/media\/products\/n150-ai-cover-.*\.webp$/);
+    expect(coverRes.width).toBe(1280);
+    expect(coverRes.height).toBe(720);
+    expect(pollCount).toBe(2);
+
+    // Failed task must throw immediately without re-submitting POST /tasks
+    let submitCount = 0;
+    await expect(
+      generateGlobalGptCoverImage({
+        prompt: "Test fail",
+        filenameHint: "fail-cover",
+        pollIntervalMs: 0,
+        maxPolls: 3,
+        fetchImpl: async (input, init) => {
+          const url = String(input);
+          if (url.endsWith("/tasks") && init?.method === "POST") {
+            submitCount += 1;
+            return new Response(
+              JSON.stringify({ id: "task_fail_1", status: "queued" }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              id: "task_fail_1",
+              status: "failed",
+              error: { message: "Safety check blocked" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        },
+      })
+    ).rejects.toThrow(/Safety check blocked/i);
+    expect(submitCount).toBe(1);
+
+    delete process.env.GLOBALGPT_API_KEY;
   });
 });

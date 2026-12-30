@@ -5,11 +5,12 @@ import {
   listPublicChannelStatuses,
   updateChannelSetting,
 } from "@/lib/content/channels";
+import { resolveGlobalGptConfig } from "@/lib/content/globalgpt";
 
 export const dynamic = "force-dynamic";
 
 const patchChannelSchema = z.object({
-  id: z.enum(["facebook_page", "webhook"]),
+  id: z.enum(["facebook_page", "webhook", "globalgpt_ai"]),
   is_enabled: z.boolean().optional(),
   page_url: z.string().url().nullable().optional(),
   page_id: z.string().max(120).nullable().optional(),
@@ -23,9 +24,15 @@ export async function GET(request: Request) {
   if (!verifyAdminRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const channels = await listPublicChannelStatuses();
+  const [channels, gg] = await Promise.all([
+    listPublicChannelStatuses(),
+    resolveGlobalGptConfig(),
+  ]);
   return NextResponse.json({
     channels,
+    globalgpt_configured: Boolean(gg.is_enabled && gg.api_key),
+    globalgpt_chat_model: gg.chat_model,
+    globalgpt_image_model: gg.image_model,
     gemini_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     cron_secret_configured: Boolean(process.env.CRON_SECRET?.trim()),
   });

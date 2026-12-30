@@ -8,7 +8,13 @@ import {
   maskSecret,
 } from "./crypto";
 
+import {
+  resolveGlobalGptConfig,
+  sanitizeGlobalGptBaseUrl,
+} from "./globalgpt";
+
 export type CredentialSource = "db" | "env" | "none";
+export type ChannelSettingId = "facebook_page" | "webhook" | "globalgpt_ai";
 
 export interface ResolvedFacebookChannel {
   is_enabled: boolean;
@@ -32,7 +38,7 @@ export interface ResolvedWebhookChannel {
 }
 
 export interface PublicChannelStatus {
-  id: "facebook_page" | "webhook";
+  id: ChannelSettingId;
   is_enabled: boolean;
   page_url: string | null;
   page_id: string | null;
@@ -128,9 +134,10 @@ export async function resolveWebhookChannel(): Promise<ResolvedWebhookChannel> {
 }
 
 export async function listPublicChannelStatuses(): Promise<PublicChannelStatus[]> {
-  const [fb, wh] = await Promise.all([
+  const [fb, wh, gg] = await Promise.all([
     resolveFacebookChannel(),
     resolveWebhookChannel(),
+    resolveGlobalGptConfig(),
   ]);
 
   return [
@@ -160,11 +167,24 @@ export async function listPublicChannelStatuses(): Promise<PublicChannelStatus[]
       last_tested_at: wh.last_tested_at?.toISOString() ?? null,
       last_test_status: wh.last_test_status,
     },
+    {
+      id: "globalgpt_ai",
+      is_enabled: gg.is_enabled,
+      page_url: gg.base_url,
+      page_id: gg.chat_model,
+      webhook_url: null,
+      default_hashtags: gg.image_model,
+      has_token: Boolean(gg.api_key),
+      masked_token: maskSecret(gg.api_key),
+      credential_source: gg.credential_source,
+      last_tested_at: gg.last_tested_at?.toISOString() ?? null,
+      last_test_status: gg.last_test_status,
+    },
   ];
 }
 
 export async function updateChannelSetting(input: {
-  id: "facebook_page" | "webhook";
+  id: ChannelSettingId;
   is_enabled?: boolean;
   page_url?: string | null;
   page_id?: string | null;
@@ -183,7 +203,14 @@ export async function updateChannelSetting(input: {
   if (input.webhook_url && input.webhook_url.trim()) {
     assertSafeExternalUrl(input.webhook_url.trim());
   }
-  if (input.page_url && input.page_url.trim()) {
+  let normalizedPageUrl =
+    input.page_url !== undefined
+      ? input.page_url?.trim() || null
+      : (existing?.page_url ?? null);
+
+  if (input.id === "globalgpt_ai" && input.page_url && input.page_url.trim()) {
+    normalizedPageUrl = sanitizeGlobalGptBaseUrl(input.page_url.trim());
+  } else if (input.page_url && input.page_url.trim()) {
     assertSafeExternalUrl(input.page_url.trim());
   }
 
@@ -201,10 +228,7 @@ export async function updateChannelSetting(input: {
       input.is_enabled !== undefined
         ? input.is_enabled
         : (existing?.is_enabled ?? false),
-    page_url:
-      input.page_url !== undefined
-        ? input.page_url?.trim() || null
-        : (existing?.page_url ?? null),
+    page_url: normalizedPageUrl,
     page_id:
       input.page_id !== undefined
         ? input.page_id?.trim() || null

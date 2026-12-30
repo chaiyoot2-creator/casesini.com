@@ -85,6 +85,7 @@ interface AdminArticleEditorModalProps {
   article: AdminArticleDto;
   products: ProductOptionItem[];
   webhookEnabled: boolean;
+  globalGptEnabled?: boolean;
   defaultHashtags: string;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
@@ -121,6 +122,7 @@ export function AdminArticleEditorModal({
   article,
   products,
   webhookEnabled,
+  globalGptEnabled = false,
   defaultHashtags,
   onClose,
   onSaved,
@@ -214,6 +216,12 @@ export function AdminArticleEditorModal({
   const [saving, setSaving] = useState(false);
   const [publishingNow, setPublishingNow] = useState(false);
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [enhancingAi, setEnhancingAi] = useState(false);
+  const [aiCoverPrompt, setAiCoverPrompt] = useState(
+    `Clean editorial tech photography inspired by "${(article.en_content.title || article.th_content.title).replace(/["'`]/g, "").slice(0, 120)}", featuring modern minimalist hardware on a clean engineer desk. Soft studio rim lighting, subtle amber and cool cyan reflections, shallow depth of field, 16:9 widescreen hero banner. No text, no letters, no watermark, no logos.`
+  );
+  const [generatingCover, setGeneratingCover] = useState(false);
 
   const activeEditContent = editLang === "th" ? thContent : enContent;
   const setActiveEditContent = (
@@ -293,6 +301,86 @@ export function AdminArticleEditorModal({
     setFbCaption(
       `🔥 ${thContent.title}\n\n${thContent.directAnswer}\n\nอ่านบทความและเช็กสเปกฉบับเต็มได้ที่: ${url}\n\n${defaultHashtags}`
     );
+  };
+
+  const handleAiEnhance = async () => {
+    setEnhancingAi(true);
+    try {
+      const res = await fetch(
+        `/api/admin/content/articles/${article.id}/ai-enhance`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            instruction: aiInstruction.trim() || undefined,
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "AI enhance failed");
+      if (data.article?.th_content) setThContent(data.article.th_content);
+      if (data.article?.en_content) setEnContent(data.article.en_content);
+      if (data.article?.cover_image_alt_th) {
+        setCoverAltTh(data.article.cover_image_alt_th);
+      }
+      if (data.article?.cover_image_alt_en) {
+        setCoverAltEn(data.article.cover_image_alt_en);
+      }
+      if (data.facebook_job?.caption) {
+        setFbCaption(data.facebook_job.caption);
+      }
+      onToast(
+        locale === "th"
+          ? `เกลาบทความ SEO & แคปชันด้วย ${data.model ?? "GlobalGPT"} เรียบร้อยแล้ว`
+          : `Enhanced SEO copy & caption via ${data.model ?? "GlobalGPT"}`,
+        "success"
+      );
+      await onSaved();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : "AI enhance failed", "error");
+    } finally {
+      setEnhancingAi(false);
+    }
+  };
+
+  const handleGenerateAiCover = async () => {
+    setGeneratingCover(true);
+    try {
+      const res = await fetch(
+        `/api/admin/content/articles/${article.id}/ai-cover`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: aiCoverPrompt.trim() || undefined,
+            filename_hint: seoFileHint.trim() || `${slug}-ai-cover`,
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "AI cover generation failed");
+      if (data.url) setCoverImageUrl(data.url);
+      if (data.cover_image_alt_th && !coverAltTh.trim()) {
+        setCoverAltTh(data.cover_image_alt_th);
+      }
+      if (data.cover_image_alt_en && !coverAltEn.trim()) {
+        setCoverAltEn(data.cover_image_alt_en);
+      }
+      onToast(
+        locale === "th"
+          ? `สร้างรูปปก 16:9 ด้วย ${data.model ?? "GlobalGPT"} สำเร็จแล้ว`
+          : `Generated 16:9 cover via ${data.model ?? "GlobalGPT"}`,
+        "success"
+      );
+      await onSaved();
+    } catch (err) {
+      onToast(
+        err instanceof Error ? err.message : "AI cover generation failed",
+        "error"
+      );
+    } finally {
+      setGeneratingCover(false);
+    }
   };
 
   const handleSave = async () => {
@@ -776,6 +864,43 @@ export function AdminArticleEditorModal({
                 </div>
               </div>
 
+              {/* GlobalGPT AI Polish Bar */}
+              <div className="surface-elevated flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] p-3 sm:flex-row sm:items-center">
+                <input
+                  type="text"
+                  value={aiInstruction}
+                  onChange={(e) => setAiInstruction(e.target.value)}
+                  placeholder={
+                    locale === "th"
+                      ? "คำสั่งเพิ่มเติมให้ AI (ไม่บังคับ) เช่น เน้นเทียบสเปกสำหรับสาย Homelab..."
+                      : "Optional instruction for AI (e.g. emphasize homelab value)..."
+                  }
+                  className="input-lab flex-1 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={enhancingAi || !globalGptEnabled}
+                  onClick={handleAiEnhance}
+                  title={
+                    globalGptEnabled
+                      ? undefined
+                      : locale === "th"
+                        ? "กรุณาเปิดใช้งานและใส่คีย์ GlobalGPT ที่แท็บช่องทางโพสต์ก่อน"
+                        : "Enable GlobalGPT in Publishing Channels first"
+                  }
+                  className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 text-xs disabled:opacity-50"
+                >
+                  {enhancingAi ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {enhancingAi ? t("aiEnhancing") : t("aiEnhanceBtn")}
+                  </span>
+                </button>
+              </div>
+
               {/* Language Switcher */}
               <div className="flex items-center gap-2">
                 <button
@@ -1173,6 +1298,53 @@ export function AdminArticleEditorModal({
                       className="input-lab w-full text-xs"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* GlobalGPT On-demand 16:9 Cover Generator */}
+              <div className="surface-elevated space-y-2.5 rounded-xl border border-[var(--border-hairline)] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="field-label inline-flex items-center gap-1.5 text-[var(--ink-primary)]">
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent-amber-text)]" />
+                    <span>{t("aiCoverPromptLabel")}</span>
+                  </label>
+                  <span className="text-[11px] text-[var(--ink-muted)]">
+                    {t("aiCoverCreditHint")}
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  value={aiCoverPrompt}
+                  onChange={(e) => setAiCoverPrompt(e.target.value)}
+                  className="input-lab w-full text-xs"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {!globalGptEnabled ? (
+                    <span className="text-[11px] text-[var(--accent-amber-text)]">
+                      {locale === "th"
+                        ? "เปิดใช้งาน GlobalGPT ในแท็บช่องทางโพสต์เพื่อใช้ปุ่มนี้"
+                        : "Enable GlobalGPT in Publishing Channels to use this button."}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="button"
+                    disabled={generatingCover || !globalGptEnabled}
+                    onClick={handleGenerateAiCover}
+                    className="btn-primary inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
+                  >
+                    {generatingCover ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {generatingCover
+                        ? t("aiGeneratingCover")
+                        : t("aiGenerateCoverBtn")}
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>

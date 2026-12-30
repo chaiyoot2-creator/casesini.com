@@ -18,6 +18,7 @@ import {
   Rss,
   Send,
   Settings2,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -55,7 +56,7 @@ interface NewsSourceDto {
 }
 
 interface ChannelStatusDto {
-  id: "facebook_page" | "webhook";
+  id: "facebook_page" | "webhook" | "globalgpt_ai";
   is_enabled: boolean;
   page_url: string | null;
   page_id: string | null;
@@ -150,6 +151,14 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
   const [whEnabled, setWhEnabled] = useState(false);
   const [whUrl, setWhUrl] = useState("");
   const [whSecretInput, setWhSecretInput] = useState("");
+  const [ggEnabled, setGgEnabled] = useState(false);
+  const [ggBaseUrl, setGgBaseUrl] = useState("https://api.glbgpt.com/v1");
+  const [ggApiKeyInput, setGgApiKeyInput] = useState("");
+  const [ggChatModel, setGgChatModel] = useState("gpt-4o-mini");
+  const [ggImageModel, setGgImageModel] = useState("gpt-image-2.5");
+  const [ggChatModels, setGgChatModels] = useState<string[]>([]);
+  const [ggImageModels, setGgImageModels] = useState<string[]>([]);
+  const [geminiEnvConfigured, setGeminiEnvConfigured] = useState(false);
   const [savingChannel, setSavingChannel] = useState<string | null>(null);
   const [testingChannel, setTestingChannel] = useState<string | null>(null);
 
@@ -207,6 +216,14 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
       setWhEnabled(wh.is_enabled);
       setWhUrl(wh.webhook_url || "");
     }
+    const gg = list.find((c) => c.id === "globalgpt_ai");
+    if (gg) {
+      setGgEnabled(gg.is_enabled);
+      setGgBaseUrl(gg.page_url || "https://api.glbgpt.com/v1");
+      setGgChatModel(gg.page_id || "gpt-4o-mini");
+      setGgImageModel(gg.default_hashtags || "gpt-image-2.5");
+    }
+    setGeminiEnvConfigured(Boolean(data.gemini_configured));
   }, []);
 
   useEffect(() => {
@@ -264,6 +281,14 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
           setWhEnabled(wh.is_enabled);
           setWhUrl(wh.webhook_url || "");
         }
+        const gg = list.find((c) => c.id === "globalgpt_ai");
+        if (gg) {
+          setGgEnabled(gg.is_enabled);
+          setGgBaseUrl(gg.page_url || "https://api.glbgpt.com/v1");
+          setGgChatModel(gg.page_id || "gpt-4o-mini");
+          setGgImageModel(gg.default_hashtags || "gpt-image-2.5");
+        }
+        setGeminiEnvConfigured(Boolean(d.gemini_configured));
       }
       if (active) setLoading(false);
     }
@@ -402,10 +427,18 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Draft creation failed");
+      const generatorLabel =
+        data.generator === "globalgpt"
+          ? `GlobalGPT${data.ai_model ? ` (${data.ai_model})` : ""}`
+          : data.generator === "gemini"
+            ? "Gemini"
+            : locale === "th"
+              ? "โหมดแปลเริ่มต้น"
+              : "Starter Translator";
       onToast(
         locale === "th"
-          ? "สร้างร่างบทความ SEO เรียบร้อยแล้ว เปิดหน้าต่างแก้ไข..."
-          : "SEO article draft created!",
+          ? `สร้างร่างบทความ SEO ด้วย ${generatorLabel} เรียบร้อยแล้ว`
+          : `SEO article draft created via ${generatorLabel}!`,
         "success"
       );
       await Promise.all([loadArticles(), loadRadar()]);
@@ -467,7 +500,9 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
     await loadRadar();
   };
 
-  const handleSaveChannel = async (channelId: "facebook_page" | "webhook") => {
+  const handleSaveChannel = async (
+    channelId: "facebook_page" | "webhook" | "globalgpt_ai"
+  ) => {
     setSavingChannel(channelId);
     try {
       const payload =
@@ -480,12 +515,21 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
               token: fbTokenInput.trim() || undefined,
               default_hashtags: fbHashtags.trim() || null,
             }
-          : {
-              id: "webhook",
-              is_enabled: whEnabled,
-              webhook_url: whUrl.trim() || null,
-              token: whSecretInput.trim() || undefined,
-            };
+          : channelId === "globalgpt_ai"
+            ? {
+                id: "globalgpt_ai",
+                is_enabled: ggEnabled,
+                page_url: ggBaseUrl.trim() || "https://api.glbgpt.com/v1",
+                page_id: ggChatModel.trim() || "gpt-4o-mini",
+                default_hashtags: ggImageModel.trim() || "gpt-image-2.5",
+                token: ggApiKeyInput.trim() || undefined,
+              }
+            : {
+                id: "webhook",
+                is_enabled: whEnabled,
+                webhook_url: whUrl.trim() || null,
+                token: whSecretInput.trim() || undefined,
+              };
 
       const res = await fetch("/api/admin/content/channels", {
         method: "PATCH",
@@ -496,6 +540,7 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
       if (!res.ok) throw new Error(data.error || "Save failed");
       if (channelId === "facebook_page") setFbTokenInput("");
       if (channelId === "webhook") setWhSecretInput("");
+      if (channelId === "globalgpt_ai") setGgApiKeyInput("");
       onToast(
         locale === "th"
           ? "บันทึกการตั้งค่าช่องทางเรียบร้อยแล้ว"
@@ -510,7 +555,9 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
     }
   };
 
-  const handleTestChannel = async (channelId: "facebook_page" | "webhook") => {
+  const handleTestChannel = async (
+    channelId: "facebook_page" | "webhook" | "globalgpt_ai"
+  ) => {
     setTestingChannel(channelId);
     try {
       const res = await fetch("/api/admin/content/channels/test", {
@@ -522,10 +569,16 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Connection test failed");
       }
+      if (channelId === "globalgpt_ai" && data.models) {
+        if (Array.isArray(data.models.chat)) setGgChatModels(data.models.chat);
+        if (Array.isArray(data.models.image)) setGgImageModels(data.models.image);
+      }
       onToast(
         channelId === "facebook_page"
           ? `เชื่อมต่อเพจสำเร็จ: ${data.page_name ?? data.page_id}`
-          : `Webhook ตอบกลับ HTTP ${data.status}`,
+          : channelId === "globalgpt_ai"
+            ? `เชื่อมต่อ GlobalGPT สำเร็จ: ${data.message ?? "OK"}`
+            : `Webhook ตอบกลับ HTTP ${data.status}`,
         "success"
       );
       await loadChannels();
@@ -539,6 +592,8 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
 
   const fbChannelMeta = channels.find((c) => c.id === "facebook_page");
   const whChannelMeta = channels.find((c) => c.id === "webhook");
+  const ggChannelMeta = channels.find((c) => c.id === "globalgpt_ai");
+  const globalGptReady = Boolean(ggEnabled && ggChannelMeta?.has_token);
 
   return (
     <div className="space-y-6">
@@ -860,7 +915,21 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
                 ))}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={
+                    globalGptReady
+                      ? "badge-verified inline-flex items-center gap-1"
+                      : "badge-spec inline-flex items-center gap-1"
+                  }
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {globalGptReady
+                    ? `GlobalGPT: ${ggChatModel}`
+                    : geminiEnvConfigured
+                      ? "AI: Gemini (.env)"
+                      : "AI: Starter Translator"}
+                </span>
                 <button
                   type="button"
                   onClick={() => setShowSourcesMgr((p) => !p)}
@@ -1277,6 +1346,140 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
               </button>
             </div>
           </div>
+
+          {/* GlobalGPT AI Content Engine */}
+          <div className="surface-card rounded-2xl p-5 space-y-4 lg:col-span-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="font-display inline-flex items-center gap-2 text-base font-bold text-[var(--ink-primary)]">
+                  <Sparkles className="h-4 w-4 text-[var(--accent-amber-text)]" />
+                  <span>{t("globalGptHeading")}</span>
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {t("globalGptSubtitle")}
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={ggEnabled}
+                  onChange={(e) => setGgEnabled(e.target.checked)}
+                />
+                <span>{ggEnabled ? "ON" : "OFF"}</span>
+              </label>
+            </div>
+
+            {ggChannelMeta ? (
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="badge-spec">
+                  Source: {ggChannelMeta.credential_source.toUpperCase()}
+                </span>
+                <span className="badge-spec">
+                  Key:{" "}
+                  {ggChannelMeta.has_token
+                    ? ggChannelMeta.masked_token
+                    : "Not set"}
+                </span>
+                {ggChannelMeta.last_test_status ? (
+                  <span className="text-[var(--ink-muted)]">
+                    {ggChannelMeta.last_test_status}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="field-label">Base URL (HTTPS)</label>
+                <input
+                  type="url"
+                  value={ggBaseUrl}
+                  onChange={(e) => setGgBaseUrl(e.target.value)}
+                  placeholder="https://api.glbgpt.com/v1"
+                  className="input-lab mono-num w-full text-xs"
+                />
+              </div>
+              <div>
+                <label className="field-label">
+                  API Key (Write-only · AES-256-GCM Encrypted)
+                </label>
+                <input
+                  type="password"
+                  value={ggApiKeyInput}
+                  onChange={(e) => setGgApiKeyInput(e.target.value)}
+                  placeholder={
+                    ggChannelMeta?.has_token
+                      ? `Stored (${ggChannelMeta.masked_token}) — leave blank to keep`
+                      : "Paste sk-glb-... API key"
+                  }
+                  className="input-lab mono-num w-full text-xs"
+                />
+              </div>
+              <div>
+                <label className="field-label">
+                  Chat Model (Articles & Captions)
+                </label>
+                <input
+                  type="text"
+                  list="globalgpt-chat-models"
+                  value={ggChatModel}
+                  onChange={(e) => setGgChatModel(e.target.value)}
+                  placeholder="gpt-4o-mini"
+                  className="input-lab mono-num w-full text-xs"
+                />
+                <datalist id="globalgpt-chat-models">
+                  {ggChatModels.map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label className="field-label">
+                  Image Model (On-demand 16:9 Cover)
+                </label>
+                <input
+                  type="text"
+                  list="globalgpt-image-models"
+                  value={ggImageModel}
+                  onChange={(e) => setGgImageModel(e.target.value)}
+                  placeholder="gpt-image-2.5"
+                  className="input-lab mono-num w-full text-xs"
+                />
+                <datalist id="globalgpt-image-models">
+                  {ggImageModels.map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                </datalist>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                disabled={savingChannel === "globalgpt_ai"}
+                onClick={() => handleSaveChannel("globalgpt_ai")}
+                className="btn-primary inline-flex items-center gap-1.5 text-xs"
+              >
+                {savingChannel === "globalgpt_ai" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : null}
+                <span>{t("saveChannelBtn")}</span>
+              </button>
+              <button
+                type="button"
+                disabled={testingChannel === "globalgpt_ai"}
+                onClick={() => handleTestChannel("globalgpt_ai")}
+                className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              >
+                {testingChannel === "globalgpt_ai" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                <span>{t("testConnectionBtn")}</span>
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -1287,6 +1490,7 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
           article={editingArticle}
           products={products}
           webhookEnabled={whEnabled}
+          globalGptEnabled={globalGptReady}
           defaultHashtags={fbHashtags}
           onClose={() => setEditingArticle(null)}
           onSaved={loadArticles}

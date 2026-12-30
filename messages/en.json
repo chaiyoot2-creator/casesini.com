@@ -830,7 +830,15 @@
     "testConnectionBtn": "Test Connection",
     "saveChannelBtn": "Save Settings",
     "sourcesManagerTitle": "Trusted RSS News Sources",
-    "addSourceBtn": "Add RSS Source"
+    "addSourceBtn": "Add RSS Source",
+    "globalGptHeading": "GlobalGPT AI Content Engine",
+    "globalGptSubtitle": "Connect your GlobalGPT API key to auto-write bilingual SEO articles, Thai Facebook captions, and on-demand 16:9 cover images.",
+    "aiEnhanceBtn": "✨ AI Polish SEO (GlobalGPT)",
+    "aiEnhancing": "Polishing with AI...",
+    "aiGenerateCoverBtn": "✨ Generate 16:9 Cover (GlobalGPT)",
+    "aiGeneratingCover": "Generating cover...",
+    "aiCoverPromptLabel": "Cover Image Prompt (editable)",
+    "aiCoverCreditHint": "Spends GlobalGPT credits only when you click Generate (never runs automatically)."
   },
   "chatWidget": {
     "fabLabel": "Chat with us",

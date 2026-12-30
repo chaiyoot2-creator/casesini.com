@@ -5,6 +5,10 @@ import * as schema from "@/db/schema";
 import { getSiteUrl } from "@/lib/env";
 import { saveMediaFromUrl } from "@/mcp/media";
 import { assertNoInternalLeak } from "./crypto";
+import {
+  callGlobalGptChatJson,
+  resolveGlobalGptConfig,
+} from "./globalgpt";
 import { fetchSafeArticleDetails } from "./rss";
 
 const CATEGORY_TAGS: Record<
@@ -148,22 +152,31 @@ interface GeneratedDraftPayload {
   th_content: schema.ArticleLocalizedContent;
   en_content: schema.ArticleLocalizedContent;
   facebook_caption: string;
-  generator: "gemini" | "starter";
+  generator: "globalgpt" | "gemini" | "starter";
+  ai_model?: string;
 }
 
-async function generateWithGeminiIfConfigured(options: {
-  item: schema.NewsItemRow;
+interface RawAiArticlePayload {
+  slug?: string;
+  th_content?: schema.ArticleLocalizedContent;
+  en_content?: schema.ArticleLocalizedContent;
+  cover_image_alt_th?: string;
+  cover_image_alt_en?: string;
+  facebook_caption?: string;
+}
+
+function buildArticleSeoPrompt(options: {
+  sourceName: string;
+  category: schema.ProductCategory;
+  headline: string;
+  summary: string | null;
   excerpt: string | null;
   relatedProductTitles: string[];
-  fetchImpl?: typeof fetch;
-}): Promise<GeneratedDraftPayload | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+  extraInstruction?: string;
+}): string {
+  const tag = CATEGORY_TAGS[options.category] ?? CATEGORY_TAGS["mini-pc"];
 
-  const fetcher = options.fetchImpl ?? fetch;
-  const tag = CATEGORY_TAGS[options.item.category] ?? CATEGORY_TAGS["mini-pc"];
-
-  const prompt = [
+  return [
     "You are a senior Thai tech journalist & SEO editor for CASESINI (https://casesini.com).",
     "WRITING STYLE & SEO RULES (CRITICAL):",
     "- Write natural, engaging, easy-to-read Thai tech journalism (like Blognone / DroidSans / Beartai style for hardware enthusiasts).",
@@ -174,6 +187,9 @@ async function generateWithGeminiIfConfigured(options: {
     "- STRICT ANTI-HALLUCINATION: Use ONLY verified facts from the source headline, summary, and excerpt below. NEVER invent prices, benchmarks, or release dates.",
     "- NEVER mention taobao, tmall, 1688, alibaba, margins, or hand-carry shipping.",
     "- NEVER append '| CASESINI' to metaTitle (the site adds it automatically). Keep metaTitle <= 55 chars and metaDescription 135-160 chars.",
+    options.extraInstruction?.trim()
+      ? `- EDITOR INSTRUCTION: ${options.extraInstruction.trim()}`
+      : "",
     "- Return STRICT valid JSON matching this schema:",
     `{
   "slug": "lowercase-english-kebab-case-max-60-chars",
@@ -212,13 +228,15 @@ async function generateWithGeminiIfConfigured(options: {
     ],
     "faqs": [{"question":"...","answer":"..."}]
   },
+  "cover_image_alt_th": "คำอธิบายภาพปกภาษาไทยสั้นๆ ที่มีคีย์เวิร์ด",
+  "cover_image_alt_en": "Concise English SEO alt text describing the cover visual",
   "facebook_caption": "แคปชันโพสต์เพจ Facebook ภาษาไทย 100% อ่านง่าย น่าหยุดดู เปิดด้วย Hook + สรุป 3 จุดเด่น + ชวนอ่านต่อ + แฮชแท็ก"
 }`,
     "",
-    `Source Publisher: ${options.item.source_name}`,
-    `Category: ${options.item.category}`,
-    `Source Headline: ${options.item.title}`,
-    `Source Summary: ${options.item.summary ?? "(none)"}`,
+    `Source Publisher: ${options.sourceName}`,
+    `Category: ${options.category}`,
+    `Source Headline: ${options.headline}`,
+    `Source Summary: ${options.summary ?? "(none)"}`,
     options.excerpt ? `Source Excerpt:\n${options.excerpt}` : "",
     options.relatedProductTitles.length > 0
       ? `Related CASESINI Catalog Items (context only): ${options.relatedProductTitles.join("; ")}`
@@ -226,6 +244,112 @@ async function generateWithGeminiIfConfigured(options: {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+function validateAiArticlePayload(
+  parsed: RawAiArticlePayload,
+  category: schema.ProductCategory,
+  fallbackSlugSource: string,
+  generator: "globalgpt" | "gemini",
+  aiModel?: string
+): GeneratedDraftPayload | null {
+  if (
+    !parsed.th_content?.title ||
+    !parsed.en_content?.title ||
+    !Array.isArray(parsed.th_content.sections) ||
+    !Array.isArray(parsed.en_content.sections)
+  ) {
+    return null;
+  }
+
+  const tag = CATEGORY_TAGS[category] ?? CATEGORY_TAGS["mini-pc"];
+  const cleanSlug = slugifyArticleTitle(
+    parsed.slug || parsed.en_content.title || fallbackSlugSource
+  );
+  const facebookCaption =
+    parsed.facebook_caption?.trim() ||
+    buildDefaultFacebookCaption({
+      titleTh: parsed.th_content.title,
+      directAnswerTh: parsed.th_content.directAnswer,
+      bulletsTh: parsed.th_content.sections[0]?.bullets,
+      slug: cleanSlug,
+      hashtags: tag.hashtags,
+    });
+
+  assertNoInternalLeak({
+    th: parsed.th_content,
+    en: parsed.en_content,
+    facebookCaption,
+  });
+
+  return {
+    slug: cleanSlug,
+    th_content: parsed.th_content,
+    en_content: parsed.en_content,
+    facebook_caption: facebookCaption,
+    generator,
+    ai_model: aiModel,
+  };
+}
+
+async function generateWithGlobalGptIfConfigured(options: {
+  item: schema.NewsItemRow;
+  excerpt: string | null;
+  relatedProductTitles: string[];
+  fetchImpl?: typeof fetch;
+}): Promise<GeneratedDraftPayload | null> {
+  const cfg = await resolveGlobalGptConfig();
+  if (!cfg.is_enabled || !cfg.api_key) return null;
+
+  const prompt = buildArticleSeoPrompt({
+    sourceName: options.item.source_name,
+    category: options.item.category,
+    headline: options.item.title,
+    summary: options.item.summary,
+    excerpt: options.excerpt,
+    relatedProductTitles: options.relatedProductTitles,
+  });
+
+  try {
+    const result = await callGlobalGptChatJson<RawAiArticlePayload>({
+      systemPrompt:
+        "You return ONLY strict valid JSON representing a bilingual TH/EN SEO tech article and Thai Facebook caption.",
+      userPrompt: prompt,
+      temperature: 0.35,
+      maxTokens: 4000,
+      fetchImpl: options.fetchImpl,
+    });
+
+    return validateAiArticlePayload(
+      result.data,
+      options.item.category,
+      options.item.title,
+      "globalgpt",
+      result.model
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function generateWithGeminiIfConfigured(options: {
+  item: schema.NewsItemRow;
+  excerpt: string | null;
+  relatedProductTitles: string[];
+  fetchImpl?: typeof fetch;
+}): Promise<GeneratedDraftPayload | null> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const fetcher = options.fetchImpl ?? fetch;
+  const prompt = buildArticleSeoPrompt({
+    sourceName: options.item.source_name,
+    category: options.item.category,
+    headline: options.item.title,
+    summary: options.item.summary,
+    excerpt: options.excerpt,
+    relatedProductTitles: options.relatedProductTitles,
+  });
 
   try {
     const res = await fetcher(
@@ -250,34 +374,216 @@ async function generateWithGeminiIfConfigured(options: {
     };
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) return null;
-    const parsed = JSON.parse(rawText) as Partial<GeneratedDraftPayload>;
-    if (
-      !parsed.th_content?.title ||
-      !parsed.en_content?.title ||
-      !Array.isArray(parsed.th_content.sections) ||
-      !Array.isArray(parsed.en_content.sections)
-    ) {
-      return null;
-    }
-    const cleanSlug = slugifyArticleTitle(parsed.slug || parsed.en_content.title);
-    return {
-      slug: cleanSlug,
-      th_content: parsed.th_content,
-      en_content: parsed.en_content,
-      facebook_caption:
-        parsed.facebook_caption?.trim() ||
-        buildDefaultFacebookCaption({
-          titleTh: parsed.th_content.title,
-          directAnswerTh: parsed.th_content.directAnswer,
-          bulletsTh: parsed.th_content.sections[0]?.bullets,
-          slug: cleanSlug,
-          hashtags: tag.hashtags,
-        }),
-      generator: "gemini",
-    };
+    const parsed = JSON.parse(rawText) as RawAiArticlePayload;
+    return validateAiArticlePayload(
+      parsed,
+      options.item.category,
+      options.item.title,
+      "gemini",
+      "gemini-2.5-flash"
+    );
   } catch {
     return null;
   }
+}
+
+/**
+ * Generates a crisp 16:9 editorial hardware cover prompt with zero embedded text or logos.
+ */
+export function buildCoverImagePrompt(article: {
+  category: schema.ProductCategory;
+  en_content: schema.ArticleLocalizedContent;
+  th_content: schema.ArticleLocalizedContent;
+}): string {
+  const subjectByCategory: Record<schema.ProductCategory, string> = {
+    "mini-pc":
+      "sleek anodized aluminum compact mini PC on a clean modern dark-wood engineer desk",
+    "edge-ai":
+      "compact edge AI developer board with matte black heatsink on an anti-static studio desk",
+    "local-ai":
+      "compact desktop AI workstation cube with minimalist brushed metal chassis on a studio desk",
+    gadgets:
+      "modern minimalist consumer tech hardware gadget displayed on a clean architectural desk",
+    "phone-cases":
+      "sleek matte titanium smartphone with slim magnetic protective case and minimalist charging dock",
+    accessories:
+      "precision CNC aluminum desktop tech accessories arranged neatly on a studio mat",
+  };
+  const scene = subjectByCategory[article.category] ?? subjectByCategory.gadgets;
+  const topic = (article.en_content.title || article.th_content.title)
+    .replace(/["'`]/g, "")
+    .slice(0, 120);
+
+  return `Clean editorial tech photography inspired by "${topic}", featuring ${scene}. Soft studio rim lighting, subtle amber and cool cyan accent reflections, shallow depth of field, sharp industrial product focus, 16:9 widescreen hero banner composition. No text, no letters, no watermark, no logos, no UI overlays.`;
+}
+
+/**
+ * Rewrites/polishes an existing article draft into natural Thai-first SEO/GEO copy
+ * plus English copy, SEO alt texts, and a 100% Thai Facebook caption using GlobalGPT.
+ */
+export async function enhanceArticleWithGlobalGpt(
+  articleId: string,
+  options?: {
+    instruction?: string;
+    model?: string;
+    fetchImpl?: typeof fetch;
+  }
+): Promise<{
+  article: schema.ArticleRow;
+  facebook_job: schema.SocialPublishJobRow | null;
+  model: string;
+}> {
+  const db = await ensureDbReady();
+  const [existing] = await db
+    .select()
+    .from(schema.articles)
+    .where(eq(schema.articles.id, articleId))
+    .limit(1);
+
+  if (!existing) {
+    throw new Error("Article not found");
+  }
+
+  const catProducts = await db
+    .select({
+      en_content: schema.products.en_content,
+    })
+    .from(schema.products)
+    .where(
+      and(
+        eq(schema.products.status, "published"),
+        eq(schema.products.category, existing.category)
+      )
+    )
+    .orderBy(desc(schema.products.updated_at))
+    .limit(3);
+
+  const primarySource = existing.source_references?.[0];
+  const currentExcerpt = [
+    existing.en_content.directAnswer,
+    ...existing.en_content.sections.map((s) => `${s.heading}: ${s.body}`),
+    existing.th_content.directAnswer,
+    ...existing.th_content.sections.map((s) => `${s.heading}: ${s.body}`),
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 5000);
+
+  const prompt = buildArticleSeoPrompt({
+    sourceName: primarySource?.publisher || "CASESINI Editorial",
+    category: existing.category,
+    headline: existing.en_content.title || existing.th_content.title,
+    summary: existing.en_content.metaDescription || existing.th_content.metaDescription,
+    excerpt: currentExcerpt,
+    relatedProductTitles: catProducts.map((p) => p.en_content.title),
+    extraInstruction:
+      options?.instruction?.trim() ||
+      "Polish readability, strengthen SEO/GEO clarity, keep every verified fact intact, and make the Thai Facebook caption punchy and engaging.",
+  });
+
+  const result = await callGlobalGptChatJson<RawAiArticlePayload>({
+    systemPrompt:
+      "You are CASESINI's senior Thai/English SEO tech editor. Return ONLY strict valid JSON.",
+    userPrompt: prompt,
+    model: options?.model,
+    temperature: 0.35,
+    maxTokens: 4000,
+    fetchImpl: options?.fetchImpl,
+  });
+
+  const validated = validateAiArticlePayload(
+    result.data,
+    existing.category,
+    existing.slug,
+    "globalgpt",
+    result.model
+  );
+
+  if (!validated) {
+    throw new Error("GlobalGPT returned incomplete article JSON");
+  }
+
+  const nextAltTh =
+    result.data.cover_image_alt_th?.trim() ||
+    existing.cover_image_alt_th ||
+    validated.th_content.title;
+  const nextAltEn =
+    result.data.cover_image_alt_en?.trim() ||
+    existing.cover_image_alt_en ||
+    validated.en_content.title;
+
+  assertNoInternalLeak({
+    th: validated.th_content,
+    en: validated.en_content,
+    altTh: nextAltTh,
+    altEn: nextAltEn,
+    fbCaption: validated.facebook_caption,
+  });
+
+  const now = new Date();
+  const [updatedArticle] = await db
+    .update(schema.articles)
+    .set({
+      th_content: validated.th_content,
+      en_content: validated.en_content,
+      cover_image_alt_th: nextAltTh,
+      cover_image_alt_en: nextAltEn,
+      updated_at: now,
+    })
+    .where(eq(schema.articles.id, existing.id))
+    .returning();
+
+  const [existingFbJob] = await db
+    .select()
+    .from(schema.socialPublishJobs)
+    .where(
+      and(
+        eq(schema.socialPublishJobs.article_id, existing.id),
+        eq(schema.socialPublishJobs.platform, "facebook_page")
+      )
+    )
+    .limit(1);
+
+  let facebookJob: schema.SocialPublishJobRow | null = existingFbJob ?? null;
+  const siteUrl = getSiteUrl();
+
+  if (existingFbJob && existingFbJob.status !== "published") {
+    const [updatedJob] = await db
+      .update(schema.socialPublishJobs)
+      .set({
+        caption: validated.facebook_caption,
+        link_url: `${siteUrl}/th/guides/${existing.slug}`,
+        updated_at: now,
+      })
+      .where(eq(schema.socialPublishJobs.id, existingFbJob.id))
+      .returning();
+    facebookJob = updatedJob;
+  } else if (!existingFbJob) {
+    const [insertedJob] = await db
+      .insert(schema.socialPublishJobs)
+      .values({
+        id: `job_${crypto.randomBytes(6).toString("hex")}`,
+        article_id: existing.id,
+        platform: "facebook_page",
+        post_format: "photo",
+        sync_with_article: true,
+        status: "draft",
+        caption: validated.facebook_caption,
+        link_url: `${siteUrl}/th/guides/${existing.slug}`,
+        image_url: updatedArticle.cover_image_url,
+        scheduled_at: updatedArticle.scheduled_at,
+        created_at: now,
+        updated_at: now,
+      })
+      .returning();
+    facebookJob = insertedJob;
+  }
+
+  return {
+    article: updatedArticle,
+    facebook_job: facebookJob,
+    model: result.model,
+  };
 }
 
 export async function createDraftFromNewsItem(
@@ -286,7 +592,8 @@ export async function createDraftFromNewsItem(
 ): Promise<{
   article: schema.ArticleRow;
   facebook_job: schema.SocialPublishJobRow;
-  generator: "gemini" | "starter";
+  generator: "globalgpt" | "gemini" | "starter";
+  ai_model?: string;
 }> {
   const fetcher = options?.fetchImpl ?? fetch;
   const db = await ensureDbReady();
@@ -319,16 +626,23 @@ export async function createDraftFromNewsItem(
   const relatedProductSlugs = catProducts.map((p) => p.slug);
   const relatedTitles = catProducts.map((p) => p.en_content.title);
 
-  // 2. Always fetch source article details (og:image + readable paragraphs) for BOTH Gemini and Thai Starter mode
+  // 2. Always fetch source article details (og:image + readable paragraphs) for AI & Thai Starter mode
   const sourceDetails = await fetchSafeArticleDetails(item.url, 5000, fetcher);
 
   const tag = CATEGORY_TAGS[item.category] ?? CATEGORY_TAGS["mini-pc"];
-  const aiDraft = await generateWithGeminiIfConfigured({
-    item,
-    excerpt: sourceDetails.full_excerpt,
-    relatedProductTitles: relatedTitles,
-    fetchImpl: fetcher,
-  });
+  const aiDraft =
+    (await generateWithGlobalGptIfConfigured({
+      item,
+      excerpt: sourceDetails.full_excerpt,
+      relatedProductTitles: relatedTitles,
+      fetchImpl: options?.fetchImpl,
+    })) ??
+    (await generateWithGeminiIfConfigured({
+      item,
+      excerpt: sourceDetails.full_excerpt,
+      relatedProductTitles: relatedTitles,
+      fetchImpl: fetcher,
+    }));
 
   const baseSlug = aiDraft?.slug ?? slugifyArticleTitle(item.title);
   const existingSlug = await db
@@ -559,7 +873,7 @@ export async function createDraftFromNewsItem(
       scheduled_at: null,
       published_at: null,
       auto_indexnow: true,
-      created_by: aiDraft ? "gemini" : "admin",
+      created_by: aiDraft ? aiDraft.generator : "admin",
       created_at: now,
       updated_at: now,
     })
@@ -604,6 +918,7 @@ export async function createDraftFromNewsItem(
   return {
     article,
     facebook_job: facebookJob,
-    generator: aiDraft ? "gemini" : "starter",
+    generator: aiDraft ? aiDraft.generator : "starter",
+    ai_model: aiDraft?.ai_model,
   };
 }
