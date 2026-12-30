@@ -10,6 +10,11 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import { POST as postCron } from "@/app/api/cron/publish-scheduled/route";
+import { GET as getSimplifiedExport } from "@/app/api/admin/content/simplified-export/route";
+import {
+  buildSimplifiedBulkCsv,
+  escapeCsvCell,
+} from "@/lib/content/simplified-csv";
 import {
   assertNoInternalLeak,
   assertSafeExternalUrl,
@@ -735,5 +740,72 @@ describe("CASESINI SEO News & Content Studio", () => {
     expect(autoCoverPollCount).toBe(1);
 
     delete process.env.GLOBALGPT_API_KEY;
+  });
+
+  it("builds Simplified Bulk Import CSV safely, blocks internal leaks, and requires admin auth on /api/admin/content/simplified-export", async () => {
+    // 1) Pure CSV formatting, UTF-8 BOM, Bangkok timezone, and formula-injection escaping
+    expect(escapeCsvCell("=SUM(A1:A2)")).toBe("'=SUM(A1:A2)");
+    expect(escapeCsvCell('Line 1, "quoted"\nLine 2')).toBe(
+      '"Line 1, ""quoted""\nLine 2"'
+    );
+
+    const csv = buildSimplifiedBulkCsv([
+      {
+        scheduledAt: new Date("2026-12-30T03:30:00.000Z"), // 10:30 Asia/Bangkok
+        message: 'Syitren POTTE (SN68), 100W "HiFi" speaker\n#CASESINI',
+        linkUrl: "https://casesini.com/th/products/syitren-potte-sn68",
+        mediaUrl: "https://casesini.com/api/media/products/hero.webp",
+        postType: "post",
+      },
+    ]);
+    expect(csv.startsWith("\uFEFFDate,Time,Message,Link,Media URL,Post Type")).toBe(
+      true
+    );
+    expect(csv).toContain("2026-12-30,10:30,");
+    expect(csv).toContain("https://casesini.com/th/products/syitren-potte-sn68");
+
+    // 2) Must throw when any supplier URL or private sourcing term leaks into CSV
+    expect(() =>
+      buildSimplifiedBulkCsv([
+        {
+          message: "Buy from https://detail.tmall.com/item.htm?id=123",
+          linkUrl: "https://casesini.com/th/products/test",
+        },
+      ])
+    ).toThrow(/restricted internal sourcing/i);
+
+    // 3) Admin API route rejects unauthenticated requests with 401
+    const unauthRes = await getSimplifiedExport(
+      new Request(
+        "https://casesini.com/api/admin/content/simplified-export?scope=articles&locale=th"
+      )
+    );
+    expect(unauthRes.status).toBe(401);
+
+    // 4) Authenticated admin export returns UTF-8 CSV for articles with zero leaks
+    process.env.CASESINI_MCP_ADMIN_TOKEN = "test-admin-token-simplified-csv";
+    const authRes = await getSimplifiedExport(
+      new Request(
+        "https://casesini.com/api/admin/content/simplified-export?scope=articles&locale=th",
+        {
+          headers: {
+            Authorization: "Bearer test-admin-token-simplified-csv",
+          },
+        }
+      )
+    );
+    expect(authRes.status).toBe(200);
+    expect(authRes.headers.get("content-type")).toContain("text/csv");
+    expect(authRes.headers.get("content-disposition")).toContain(
+      "casesini-simplified-articles-th-"
+    );
+    const rawBytes = new Uint8Array(await authRes.arrayBuffer());
+    expect(Array.from(rawBytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+    const body = Buffer.from(rawBytes).toString("utf8");
+    expect(body.startsWith("\uFEFFDate,Time,Message,Link,Media URL,Post Type")).toBe(
+      true
+    );
+    expect(body).toContain("https://casesini.com/th/guides/");
+    expect(body).not.toMatch(/taobao\.com|tmall\.com|1688\.com|source_price/i);
   });
 });

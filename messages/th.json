@@ -838,7 +838,16 @@
     "aiGenerateCoverBtn": "✨ สร้างรูปปก 16:9 (GlobalGPT)",
     "aiGeneratingCover": "กำลังสร้างรูปปก...",
     "aiCoverPromptLabel": "Prompt สำหรับสร้างรูปปก (แก้ไขได้)",
-    "aiCoverCreditHint": "จะหักเครดิต GlobalGPT เฉพาะเมื่อกดปุ่มสร้างรูปนี้เท่านั้น (ไม่รันอัตโนมัติ)"
+    "aiCoverCreditHint": "จะหักเครดิต GlobalGPT เฉพาะเมื่อกดปุ่มสร้างรูปนี้เท่านั้น (ไม่รันอัตโนมัติ)",
+    "simplifiedHeading": "Simplified Social Studio (Multi-Channel · LTD 1)",
+    "simplifiedSubtitle": "กระจายโพสต์สินค้าและบทความไปยัง Facebook, Instagram, TikTok, YouTube Shorts, Pinterest และ Google Business Profile ผ่าน Simplified MCP หรือ Bulk Import CSV (ปลอดภัย 100% กรองข้อมูลต้นทุน/ซัพพลายเออร์ออกอัตโนมัติ)",
+    "simplifiedOpenPlannerBtn": "เปิด Social Planner",
+    "simplifiedOpenBrandBookBtn": "Brand Book: Casesini",
+    "simplifiedOpenAccountsBtn": "จัดการบัญชีโซเชียล",
+    "simplifiedExportArticlesBtn": "Export CSV บทความ (Simplified)",
+    "simplifiedExportProductsBtn": "Export CSV สินค้าที่เผยแพร่ (Simplified)",
+    "simplifiedExporting": "กำลังสร้างไฟล์ CSV...",
+    "simplifiedMcpHint": "คำสั่งลัดผ่าน Antigravity MCP: พิมพ์ /casesini-social product <slug> หรือ /casesini-social article <slug> เพื่อส่ง Draft ติด Tag CASESINI เข้า Simplified ทันที (ห้ามโพสต์ปนกับบัญชีธุรกิจอื่น)"
   },
   "chatWidget": {
     "fabLabel": "แชทสอบถาม",

@@ -63,4 +63,4 @@ Follow **`get-cited-by-ai`** principles (human voice, zero AI fluff, direct answ
 
 ## Step 4 — Save Draft via MCP & Stop for Admin Review
 1. Call **`content_create_article_draft`** with all fields above + mirrored `cover_image_url` + `source_references[]` + `related_product_slugs[]` + `facebook_caption` + `facebook_post_format: "photo"`.
-2. Return a concise review summary in Thai + direct link to **`https://casesini.com/th/admin?tab=content`** so Admin can read the preview, edit if needed, and schedule Website + Facebook Page publishing.
+2. Return a concise review summary in Thai + direct link to **`https://casesini.com/th/admin?tab=content`** so Admin can read the preview, edit if needed, and schedule Website + Facebook Page publishing (or fan out to Instagram / TikTok / Pinterest / Google Business Profile via **`/casesini-social article <slug>`** or Simplified CSV Export in the Channels tab).

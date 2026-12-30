@@ -50,7 +50,7 @@ Verify the handoff package includes:
    - If `is_duplicate: true`, report the existing product and ask whether to update via `catalog_update_product` or sync via `pricing_sync_from_source`.
 3. Show the user the complete **Draft Review Table** (SEO URLs `/th/products/<slug>` & `/en/products/<slug>`, Meta char counts, 15 Keywords, Image/Video gallery summary, Variant Retail/Compare-At/Wholesale THB/USD & Margin %, linked `source.url`).
 4. **HARD STOP — Approval Gate:** Do **NOT** call `catalog_publish_product` until the user explicitly approves (`อนุมัติเผยแพร่` / `publish`).
-5. After approval, call `catalog_publish_product({ product_id, action: "publish" })` and return clickable live TH & EN storefront links.
+5. After approval, call `catalog_publish_product({ product_id, action: "publish" })`, return clickable live TH & EN storefront links, and offer 1-click multi-channel social drafting via **`/casesini-social product <slug>`** (sends tagged `CASESINI` drafts to Simplified Social Media Planner via `simplified` MCP).
 
 ---
 

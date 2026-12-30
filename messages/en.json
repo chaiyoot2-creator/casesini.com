@@ -838,7 +838,16 @@
     "aiGenerateCoverBtn": "✨ Generate 16:9 Cover (GlobalGPT)",
     "aiGeneratingCover": "Generating cover...",
     "aiCoverPromptLabel": "Cover Image Prompt (editable)",
-    "aiCoverCreditHint": "Spends GlobalGPT credits only when you click Generate (never runs automatically)."
+    "aiCoverCreditHint": "Spends GlobalGPT credits only when you click Generate (never runs automatically).",
+    "simplifiedHeading": "Simplified Social Studio (Multi-Channel · LTD 1)",
+    "simplifiedSubtitle": "Distribute published products and guides across Facebook, Instagram, TikTok, YouTube Shorts, Pinterest, and Google Business Profile via Simplified MCP or Bulk Import CSV (strictly strips all sourcing and margin data).",
+    "simplifiedOpenPlannerBtn": "Open Social Planner",
+    "simplifiedOpenBrandBookBtn": "Brand Book: Casesini",
+    "simplifiedOpenAccountsBtn": "Manage Social Accounts",
+    "simplifiedExportArticlesBtn": "Export Articles CSV (Simplified)",
+    "simplifiedExportProductsBtn": "Export Published Products CSV (Simplified)",
+    "simplifiedExporting": "Generating CSV...",
+    "simplifiedMcpHint": "Antigravity MCP shortcut: run /casesini-social product <slug> or /casesini-social article <slug> to queue CASESINI-tagged drafts directly into Simplified (strictly isolated from other business accounts)."
   },
   "chatWidget": {
     "fabLabel": "Chat with us",

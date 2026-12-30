@@ -5,12 +5,14 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   CalendarClock,
   CheckCircle2,
+  Download,
   ExternalLink,
   Eye,
   FilePlus2,
   Globe,
   Loader2,
   Newspaper,
+  Palette,
   Play,
   Plus,
   Radio,
@@ -18,9 +20,11 @@ import {
   Rss,
   Send,
   Settings2,
+  Share2,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { SIMPLIFIED_QUICK_LINKS } from "@/lib/content/simplified-csv";
 import {
   AdminArticleEditorModal,
   type AdminArticleDto,
@@ -161,6 +165,9 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
   const [geminiEnvConfigured, setGeminiEnvConfigured] = useState(false);
   const [savingChannel, setSavingChannel] = useState<string | null>(null);
   const [testingChannel, setTestingChannel] = useState<string | null>(null);
+  const [exportingCsv, setExportingCsv] = useState<"articles" | "products" | null>(
+    null
+  );
 
   const loadArticles = useCallback(async () => {
     const params = new URLSearchParams();
@@ -587,6 +594,45 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
       await loadChannels();
     } finally {
       setTestingChannel(null);
+    }
+  };
+
+  const handleExportSimplifiedCsv = async (scope: "articles" | "products") => {
+    setExportingCsv(scope);
+    try {
+      const res = await fetch(
+        `/api/admin/content/simplified-export?scope=${scope}&locale=${locale}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Export failed (HTTP ${res.status})`);
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get("content-disposition") || "";
+      const match = /filename="([^"]+)"/.exec(cd);
+      const filename =
+        match?.[1] || `casesini-simplified-${scope}-${locale}.csv`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      onToast(
+        locale === "th"
+          ? `ดาวน์โหลดไฟล์ ${filename} เรียบร้อยแล้ว นำเข้าได้ที่ Simplified → Bulk Import Posts`
+          : `Downloaded ${filename} — ready for Simplified Bulk Import Posts.`,
+        "success"
+      );
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : "Export failed", "error");
+    } finally {
+      setExportingCsv(null);
     }
   };
 
@@ -1509,6 +1555,99 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
                 )}
                 <span>{t("testConnectionBtn")}</span>
               </button>
+            </div>
+          </div>
+
+          {/* Simplified Social Studio (Quick-Launch + Bulk CSV Export + MCP) */}
+          <div className="surface-card rounded-2xl p-5 space-y-4 lg:col-span-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-base font-bold text-[var(--ink-primary)]">
+                    {t("simplifiedHeading")}
+                  </h3>
+                  <span className="badge-mcp">MCP Ready</span>
+                  <span className="badge-preorder">Tag: CASESINI</span>
+                  <span className="badge-verified">Zero-Leak CSV</span>
+                </div>
+                <p className="thai-copy text-xs text-[var(--ink-muted)]">
+                  {t("simplifiedSubtitle")}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={SIMPLIFIED_QUICK_LINKS.socialPlanner}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Share2 className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
+                <span>{t("simplifiedOpenPlannerBtn")}</span>
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </a>
+              <a
+                href={SIMPLIFIED_QUICK_LINKS.brandBook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Palette className="h-3.5 w-3.5 text-[var(--accent-amber-text)]" />
+                <span>{t("simplifiedOpenBrandBookBtn")}</span>
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </a>
+              <a
+                href={SIMPLIFIED_QUICK_LINKS.socialAccounts}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Settings2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                <span>{t("simplifiedOpenAccountsBtn")}</span>
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3">
+              <button
+                type="button"
+                disabled={exportingCsv !== null}
+                onClick={() => handleExportSimplifiedCsv("articles")}
+                className="btn-primary inline-flex items-center gap-1.5 text-xs"
+              >
+                {exportingCsv === "articles" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {exportingCsv === "articles"
+                    ? t("simplifiedExporting")
+                    : t("simplifiedExportArticlesBtn")}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingCsv !== null}
+                onClick={() => handleExportSimplifiedCsv("products")}
+                className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              >
+                {exportingCsv === "products" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {exportingCsv === "products"
+                    ? t("simplifiedExporting")
+                    : t("simplifiedExportProductsBtn")}
+                </span>
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+              {t("simplifiedMcpHint")}
             </div>
           </div>
         </div>
