@@ -7,6 +7,7 @@ import { saveMediaFromUrl } from "@/mcp/media";
 import { assertNoInternalLeak } from "./crypto";
 import {
   callGlobalGptChatJson,
+  generateGlobalGptCoverImage,
   resolveGlobalGptConfig,
 } from "./globalgpt";
 import { fetchSafeArticleDetails } from "./rss";
@@ -132,10 +133,16 @@ async function translateTextToThai(
 }
 
 function extractFactHighlights(text: string): string[] {
-  const sentences = text
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 35 && s.length <= 240);
+  const seen = new Set<string>();
+  const sentences: string[] = [];
+  for (const raw of text.split(/(?<=[.!?])\s+/)) {
+    const cleaned = raw.trim();
+    if (cleaned.length < 35 || cleaned.length > 240) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sentences.push(cleaned);
+  }
 
   // Prefer sentences containing concrete specs/numbers/units
   const specHeavy = sentences.filter((s) =>
@@ -655,16 +662,24 @@ export async function createDraftFromNewsItem(
       ? `${baseSlug.slice(0, 52)}-${crypto.randomBytes(2).toString("hex")}`
       : baseSlug;
 
-  // 3. Auto-import source hero image (RSS enclosure or og:image) into CASESINI media storage with SEO filename
+  // 3. Auto-import source hero image (deduplicated og:image + RSS enclosure) into CASESINI media storage
   let coverImageUrl: string | null = null;
-  const candidateImageUrl = sourceDetails.og_image_url || item.image_url || null;
-  if (candidateImageUrl) {
+  let coverSource: "source" | "globalgpt" | "none" = "none";
+  const candidateImageUrls = Array.from(
+    new Set(
+      [sourceDetails.og_image_url, item.image_url]
+        .map((u) => (typeof u === "string" ? u.trim() : ""))
+        .filter(Boolean)
+    )
+  );
+  for (const candidateUrl of candidateImageUrls) {
     try {
-      const mirrored = await saveMediaFromUrl(candidateImageUrl, `${slug}-cover`);
+      const mirrored = await saveMediaFromUrl(candidateUrl, `${slug}-cover`);
       coverImageUrl = mirrored.url;
+      coverSource = "source";
+      break;
     } catch {
-      // Non-fatal if source blocks hotlink or uses unsupported format
-      coverImageUrl = null;
+      // Try next candidate if source blocks hotlink (e.g. Cloudflare 403) or uses unsupported format
     }
   }
 
@@ -837,6 +852,41 @@ export async function createDraftFromNewsItem(
 
   assertNoInternalLeak({ thContent, enContent });
 
+  // 4. Fallback: if all free source images failed (e.g. Cloudflare 403) and GlobalGPT is enabled,
+  // auto-generate a clean 16:9 editorial cover once (non-fatal if generation fails).
+  if (!coverImageUrl) {
+    const ggCfg = await resolveGlobalGptConfig();
+    if (ggCfg.is_enabled && ggCfg.api_key) {
+      try {
+        const generatedCover = await generateGlobalGptCoverImage({
+          prompt: buildCoverImagePrompt({
+            category: item.category,
+            en_content: enContent,
+            th_content: thContent,
+          }),
+          filenameHint: `${slug}-ai-cover`,
+          aspectRatio: "16:9",
+          pollIntervalMs: options?.fetchImpl ? 0 : 2_000,
+          maxPolls: options?.fetchImpl ? 5 : 45,
+          fetchImpl: options?.fetchImpl,
+        });
+        coverImageUrl = generatedCover.url;
+        coverSource = "globalgpt";
+      } catch {
+        // Non-fatal: admin can generate or upload a cover manually from the editor modal
+      }
+    }
+  }
+
+  const coverAltTh =
+    coverSource === "source"
+      ? `${thContent.title} (ภาพประกอบจาก ${item.source_name})`
+      : thContent.title;
+  const coverAltEn =
+    coverSource === "source"
+      ? `${enContent.title} (Image credit: ${item.source_name})`
+      : enContent.title;
+
   const [fbChannel] = await db
     .select()
     .from(schema.contentChannelSettings)
@@ -863,8 +913,8 @@ export async function createDraftFromNewsItem(
       category: item.category,
       status: "draft",
       cover_image_url: coverImageUrl,
-      cover_image_alt_th: `${thContent.title} (ภาพประกอบจาก ${item.source_name})`,
-      cover_image_alt_en: `${enContent.title} (Image credit: ${item.source_name})`,
+      cover_image_alt_th: coverAltTh,
+      cover_image_alt_en: coverAltEn,
       th_content: thContent,
       en_content: enContent,
       related_product_slugs: relatedProductSlugs,

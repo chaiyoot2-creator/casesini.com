@@ -154,7 +154,7 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
   const [ggEnabled, setGgEnabled] = useState(false);
   const [ggBaseUrl, setGgBaseUrl] = useState("https://api.glbgpt.com/v1");
   const [ggApiKeyInput, setGgApiKeyInput] = useState("");
-  const [ggChatModel, setGgChatModel] = useState("gpt-4o-mini");
+  const [ggChatModel, setGgChatModel] = useState("gpt-5.4-mini");
   const [ggImageModel, setGgImageModel] = useState("gpt-image-2.5");
   const [ggChatModels, setGgChatModels] = useState<string[]>([]);
   const [ggImageModels, setGgImageModels] = useState<string[]>([]);
@@ -220,7 +220,7 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
     if (gg) {
       setGgEnabled(gg.is_enabled);
       setGgBaseUrl(gg.page_url || "https://api.glbgpt.com/v1");
-      setGgChatModel(gg.page_id || "gpt-4o-mini");
+      setGgChatModel(gg.page_id || "gpt-5.4-mini");
       setGgImageModel(gg.default_hashtags || "gpt-image-2.5");
     }
     setGeminiEnvConfigured(Boolean(data.gemini_configured));
@@ -520,7 +520,7 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
                 id: "globalgpt_ai",
                 is_enabled: ggEnabled,
                 page_url: ggBaseUrl.trim() || "https://api.glbgpt.com/v1",
-                page_id: ggChatModel.trim() || "gpt-4o-mini",
+                page_id: ggChatModel.trim() || "gpt-5.4-mini",
                 default_hashtags: ggImageModel.trim() || "gpt-image-2.5",
                 token: ggApiKeyInput.trim() || undefined,
               }
@@ -1388,6 +1388,14 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
               </div>
             ) : null}
 
+            {ggChannelMeta?.has_token && !ggEnabled ? (
+              <div className="rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-amber-text)]">
+                {locale === "th"
+                  ? "ใส่ API Key แล้ว แต่ยังปิดสวิตช์ ON อยู่ — ติ๊ก ON ด้านบนขวาแล้วกดบันทึกการตั้งค่าเพื่อเปิดใช้งาน AI"
+                  : "API key is saved, but the toggle is still OFF — check ON above and click Save Settings to activate AI."}
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
                 <label className="field-label">Base URL (HTTPS)</label>
@@ -1406,7 +1414,13 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
                 <input
                   type="password"
                   value={ggApiKeyInput}
-                  onChange={(e) => setGgApiKeyInput(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setGgApiKeyInput(val);
+                    if (!ggChannelMeta?.has_token && val.trim().length > 0 && !ggEnabled) {
+                      setGgEnabled(true);
+                    }
+                  }}
                   placeholder={
                     ggChannelMeta?.has_token
                       ? `Stored (${ggChannelMeta.masked_token}) — leave blank to keep`
@@ -1424,11 +1438,20 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
                   list="globalgpt-chat-models"
                   value={ggChatModel}
                   onChange={(e) => setGgChatModel(e.target.value)}
-                  placeholder="gpt-4o-mini"
+                  placeholder="gpt-5.4-mini"
                   className="input-lab mono-num w-full text-xs"
                 />
                 <datalist id="globalgpt-chat-models">
-                  {ggChatModels.map((m) => (
+                  {(ggChatModels.length > 0
+                    ? ggChatModels
+                    : [
+                        "gpt-5.4-mini",
+                        "gemini-3.8-flash",
+                        "gpt-4o",
+                        "claude-sonnet-5",
+                        "deepseek-v4.1-flash",
+                      ]
+                  ).map((m) => (
                     <option key={m} value={m} />
                   ))}
                 </datalist>
@@ -1446,7 +1469,15 @@ export function AdminContentPanel({ products, onToast }: AdminContentPanelProps)
                   className="input-lab mono-num w-full text-xs"
                 />
                 <datalist id="globalgpt-image-models">
-                  {ggImageModels.map((m) => (
+                  {(ggImageModels.length > 0
+                    ? ggImageModels
+                    : [
+                        "gpt-image-2.5",
+                        "nano-banana-2.1",
+                        "flux-pro-1.1",
+                        "seedream-5-0-flash",
+                      ]
+                  ).map((m) => (
                     <option key={m} value={m} />
                   ))}
                 </datalist>

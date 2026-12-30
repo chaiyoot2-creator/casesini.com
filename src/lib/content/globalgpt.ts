@@ -10,8 +10,23 @@ import {
 } from "./crypto";
 
 export const DEFAULT_GLOBALGPT_BASE_URL = "https://api.glbgpt.com/v1";
-export const DEFAULT_GLOBALGPT_CHAT_MODEL = "gpt-4o-mini";
+export const DEFAULT_GLOBALGPT_CHAT_MODEL = "gpt-5.4-mini";
 export const DEFAULT_GLOBALGPT_IMAGE_MODEL = "gpt-image-2.5";
+
+export const SUGGESTED_GLOBALGPT_CHAT_MODELS = [
+  "gpt-5.4-mini",
+  "gemini-3.8-flash",
+  "gpt-4o",
+  "claude-sonnet-5",
+  "deepseek-v4.1-flash",
+] as const;
+
+export const SUGGESTED_GLOBALGPT_IMAGE_MODELS = [
+  "gpt-image-2.5",
+  "nano-banana-2.1",
+  "flux-pro-1.1",
+  "seedream-5-0-flash",
+] as const;
 
 export type GlobalGptCredentialSource = "db" | "env" | "none";
 

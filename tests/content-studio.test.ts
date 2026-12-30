@@ -672,6 +672,68 @@ describe("CASESINI SEO News & Content Studio", () => {
     ).rejects.toThrow(/Safety check blocked/i);
     expect(submitCount).toBe(1);
 
+    // 6. Auto-cover fallback in createDraftFromNewsItem when source image returns 403 and GlobalGPT is ON
+    const autoCoverNewsId = "news_gg_autocover_1";
+    await db.insert(schema.newsItems).values({
+      id: autoCoverNewsId,
+      source_name: "Android Authority",
+      category: "phone-cases",
+      title: "Google Pixel 10 Camera Coach Update",
+      url: "https://blocked.example.com/pixel-camera-coach",
+      summary: "Camera Coach launched with Pixel 10 series and Google is winding it down.",
+      image_url: "https://blocked.example.com/pixel-camera-coach.jpg",
+      status: "new",
+      published_at: now,
+      fetched_at: now,
+    });
+
+    let autoCoverPollCount = 0;
+    const autoDraftRes = await createDraftFromNewsItem(autoCoverNewsId, {
+      fetchImpl: async (input, init) => {
+        const url = String(input);
+        if (url.startsWith("https://blocked.example.com/")) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        if (url.includes("/chat/completions")) {
+          return new Response(
+            JSON.stringify({
+              model: "gpt-5.4-mini",
+              choices: [{ message: { content: JSON.stringify(aiJsonResponse) } }],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url.endsWith("/tasks") && init?.method === "POST") {
+          return new Response(
+            JSON.stringify({ id: "task_auto_1", status: "queued" }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url.endsWith("/tasks/task_auto_1")) {
+          autoCoverPollCount += 1;
+          return new Response(
+            JSON.stringify({
+              id: "task_auto_1",
+              status: "succeeded",
+              output: { url: "https://cdn.example.com/generated/auto-cover.png" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url === "https://cdn.example.com/generated/auto-cover.png") {
+          return new Response(new Uint8Array(pngBuf), {
+            status: 200,
+            headers: { "Content-Type": "image/png" },
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      },
+    });
+    expect(autoDraftRes.generator).toBe("globalgpt");
+    expect(autoDraftRes.article.cover_image_url).toMatch(/^\/api\/media\/products\/.*-ai-cover-.*\.webp$/);
+    expect(autoDraftRes.facebook_job.image_url).toBe(autoDraftRes.article.cover_image_url);
+    expect(autoCoverPollCount).toBe(1);
+
     delete process.env.GLOBALGPT_API_KEY;
   });
 });

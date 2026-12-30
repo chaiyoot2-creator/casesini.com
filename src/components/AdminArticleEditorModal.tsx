@@ -731,6 +731,40 @@ export function AdminArticleEditorModal({
                         className="aspect-[16/9] w-full object-cover"
                       />
                     </div>
+                  ) : globalGptEnabled ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-[var(--ink-muted)]">
+                      <span>
+                        {locale === "th"
+                          ? "ยังไม่มีรูปปกบทความ"
+                          : "No cover image yet"}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={generatingCover}
+                          onClick={handleGenerateAiCover}
+                          className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] disabled:opacity-50"
+                        >
+                          {generatingCover ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          <span>
+                            {generatingCover
+                              ? t("aiGeneratingCover")
+                              : t("aiGenerateCoverBtn")}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("media")}
+                          className="btn-secondary px-2.5 py-1 text-[11px]"
+                        >
+                          {t("modalTabMedia")}
+                        </button>
+                      </div>
+                    </div>
                   ) : null}
                   <div className="rounded-xl border border-[var(--accent-cyan-border)]/50 bg-[var(--bg-surface)] p-4">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-cyan-text)]">
@@ -800,10 +834,41 @@ export function AdminArticleEditorModal({
                       className="aspect-[16/9] w-full border-t border-[var(--border-hairline)] object-cover"
                     />
                   ) : (
-                    <div className="flex aspect-[16/9] items-center justify-center border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs text-[var(--ink-subtle)]">
-                      {locale === "th"
-                        ? "ยังไม่มีรูปปก (ไปที่แท็บ รูปภาพ & Alt SEO)"
-                        : "No cover image yet"}
+                    <div className="flex aspect-[16/9] flex-col items-center justify-center gap-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 text-center text-xs text-[var(--ink-subtle)]">
+                      <span>
+                        {locale === "th"
+                          ? "ยังไม่มีรูปปกบทความ"
+                          : "No cover image yet"}
+                      </span>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {globalGptEnabled ? (
+                          <button
+                            type="button"
+                            disabled={generatingCover}
+                            onClick={handleGenerateAiCover}
+                            className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-50"
+                          >
+                            {generatingCover ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
+                            <span>
+                              {generatingCover
+                                ? t("aiGeneratingCover")
+                                : t("aiGenerateCoverBtn")}
+                            </span>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("media")}
+                          className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          <span>{t("modalTabMedia")}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                   {fbFormat === "link" ? (
