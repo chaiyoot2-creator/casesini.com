@@ -57,7 +57,7 @@ This orchestrator executes **7 strict stages** and **ALWAYS STOPS at Stage 7 for
    - Download main gallery images + key Chinese specification infographic images to a scratch folder (`<scratch>/<item_id>/raw/`).
    - Call **`read_file`** on those images to read specs hidden inside Chinese graphics (CPU/GPU/NPU TOPS, RAM/SSD slots, ports, dimensions `mm`, wattage `W`, weight `g`, material, box contents).
    - Merge image-verified specs with text specs and tag each source (`text` vs `image_ocr`) so nothing is missed and **nothing is ever fabricated**.
-   - If `weight_g` is nowhere in text or images, leave `weight_g: null` and `weight_estimated: true`.
+   - **Mandatory Dual-Weight & Boxed Shipping Rule:** Always capture (from listing `text` / `image_ocr`, or research via web & comparable hardware models when omitted on the source page) **BOTH** Net Product Weight (`น้ำหนักตัวเครื่อง` / `ProductWeight`) and Gross/Package Weight (`น้ำหนักรวมกล่อง` / `PackageWeight`). Always set `variants[].weight_g` to **Gross/Package Weight (รวมกล่อง)** so shipping fees (`shipping_thb_per_kg`) are calculated from actual boxed shipping weight, and include both rows in `th.specs` & `en.specs` (setting `weight_estimated: true` whenever estimated from comparable products).
 3. **Video Detection:** check `itemVideo`, `videoInfo`, `<video>` elements, and network `.mp4` / `.m3u8` URLs. Record `has_video`, `video_source_url`, and `poster_url`.
 
 ---

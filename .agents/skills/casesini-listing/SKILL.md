@@ -42,7 +42,7 @@ Verify the handoff package includes:
    - Complete option coverage: include real out-of-stock combos as `stock_status: "out_of_stock"` rather than silently omitting them
    - `source_price` (current effective price), `source_regular_price`, `source_promo_price` (if on promo/sale!), `source_currency` (`CNY|USD`)
    - `moq`, `tier_prices[]` (wholesale breaks from Alibaba/1688/Taobao)
-   - `weight_g` (null if unknown → `weight_estimated: true`)
+   - `weight_g`: **always set to Gross/Package Weight (น้ำหนักรวมกล่อง)** so `shipping_thb_per_kg` is computed accurately from boxed shipping weight (research via web/comparable hardware if missing on source page; set `weight_estimated: true` when estimated). Also display both `น้ำหนักตัวเครื่อง` / `ProductWeight` and `น้ำหนักรวมกล่อง` / `PackageWeight` in `th.specs` / `en.specs`.
    - `source_image_url` + mirrored option swatch `hosted_image_url` (so each model/color card displays its real photo)
 6. **Localized SEO Media:** all WebP images (`1200×900`, `≤ 250 KB`, `<slug>-01-hero.webp`, etc.) + optional `video_url` (`<slug>-demo.mp4`) and bilingual `video_subtitles: { th, en }` (`<slug>-sub-th.vtt`, `<slug>-sub-en.vtt`).
 
