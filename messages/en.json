@@ -1,9 +1,9 @@
 {
   "meta": {
-    "siteTitle": "CASESINI — Mini PC, Homelab & AI Hardware Thailand",
-    "siteDescription": "Pre-order curated Mini PCs for office, homelab & local AI, Edge AI boards, and CNC cases. 7–15 day delivery to Thailand with 6-stage tracking.",
+    "siteTitle": "CASESINI — Mini PC, Local AI & AI Robots Thailand",
+    "siteDescription": "Pre-order curated Mini PCs, Local AI workstations, Edge AI kits, AI Companion Robots, and AI Robotics in Thailand. Origin QC & 6-stage tracking.",
     "catalogTitle": "Hardware Pre-Order Catalog",
-    "catalogDescription": "Browse mini PCs, Edge AI boards, local AI workstations, and CNC cases with transparent THB/USD pricing and 7–15 day shipping.",
+    "catalogDescription": "Browse Mini PCs, Edge AI boards, Local AI workstations, AI Companion Robots, 6-DOF AI Robotics, and desk tech with THB/USD pricing.",
     "checkoutTitle": "Pre-Order Checkout",
     "trackTitle": "Track Pre-Order",
     "adminTitle": "Admin Ops Console",
@@ -16,6 +16,8 @@
     "miniPc": "Mini PC",
     "edgeAi": "Edge AI",
     "localAi": "Local AI",
+    "aiCompanions": "AI Companions",
+    "aiRobotics": "AI Robotics",
     "gadgets": "Gadgets",
     "phoneCases": "Cases",
     "accessories": "Accessories",
@@ -36,7 +38,7 @@
     "themeDark": "Dark"
   },
   "footer": {
-    "tagline": "Curated pre-order hardware lab for AI developers, homelab builders, and precision desk setups. Sourced directly from verified suppliers and delivered to Thailand in 7–15 days.",
+    "tagline": "Curated pre-order hardware lab for AI developers, homelab builders, AI Companions & Robotics, and precision desk setups. Vetted specs and origin hub QC delivered to Thailand.",
     "trustPreorder": "7–15d Pre-Order",
     "trustQc": "Origin Hub QC",
     "trustPayments": "PaySolutions & PayPal",
@@ -83,6 +85,8 @@
     "mini-pc": "Mini PC",
     "edge-ai": "Edge AI",
     "local-ai": "Local AI",
+    "ai-companions": "AI Companions",
+    "ai-robotics": "AI Robotics",
     "gadgets": "Gadgets",
     "phone-cases": "Phone Cases",
     "accessories": "Accessories"
@@ -91,7 +95,9 @@
     "mini-pc": "AI Mini PCs & OCuLink rigs",
     "edge-ai": "Vision & robotics dev kits",
     "local-ai": "Desktop 70B LLM workstations",
-    "gadgets": "Telemetry screens & macro decks",
+    "ai-companions": "Interactive desktop AI robots & smart pets",
+    "ai-robotics": "6-DOF arms, ROS2 kits & quadrupeds",
+    "gadgets": "HiFi speakers, telemetry & macro decks",
     "phone-cases": "600D aramid & CNC bezels",
     "accessories": "eGPU docks & shielded links"
   },
@@ -147,7 +153,7 @@
   "home": {
     "heroEyebrow": "7–15 Day Pre-Order • Direct to Thailand",
     "heroTitle": "Precision hardware built for local AI and clean desks",
-    "heroSubtitle": "Mini PCs, Edge AI developer kits, desktop LLM workstations, and CNC aramid cases—sourced directly from verified suppliers with 6-stage notifications.",
+    "heroSubtitle": "Mini PCs, Edge AI developer kits, desktop LLM workstations, AI Companion Robots & Pro Robotics, and machined desk gear—vetted specs with 6-stage tracking.",
     "heroCtaPrimary": "Configure Flagship",
     "heroCtaSecondary": "Browse Catalog",
     "flagshipLabel": "FLAGSHIP PRE-ORDER",
@@ -877,12 +883,12 @@
   },
   "aboutPage": {
     "metaTitle": "About Us — CASESINI by 888 Intertrade Limited Partnership",
-    "metaDescription": "Meet CASESINI (888 Intertrade Limited Partnership) — Thailand's precision hardware lab for curated Local AI workstations, Mini PCs, and Edge AI kits with origin hub QC.",
+    "metaDescription": "Meet CASESINI (888 Intertrade Limited Partnership) — Thailand's precision hardware lab for Local AI workstations, Mini PCs, Edge AI, and AI Robots with origin QC.",
     "breadcrumbHome": "Home",
     "breadcrumbCurrent": "About Us",
     "heroBadge": "CASESINI · PRECISION HARDWARE LAB",
-    "heroTitle": "Engineering-grade Local AI & Mini PC hardware, curated transparently for Thailand",
-    "heroLead": "CASESINI makes sourcing specialized hardware—high-spec Mini PCs, Local AI workstations, fanless Edge AI boxes, and machined desk gear—simple, transparent, and trustworthy from order to delivery in Thailand.",
+    "heroTitle": "Engineering-grade Local AI, Mini PC & AI Robotics hardware, curated for Thailand",
+    "heroLead": "CASESINI makes sourcing specialized hardware—high-spec Mini PCs, Local AI workstations, Edge AI boxes, AI Companion Robots & programmable Robotics, and machined desk gear—simple, transparent, and trustworthy in Thailand.",
     "ctaCatalog": "Browse Full Catalog",
     "ctaContact": "Contact Our Team",
     "statEta": "ETA to Thailand",
@@ -912,7 +918,7 @@
     "pillar3Desc": "Protected checkout via PaySolutions (PromptPay QR, cards, 6-bank installments) and PayPal with transparent landed totals.",
     "pillar4Title": "6-Stage Real-Time Tracking",
     "pillar4Desc": "Follow every milestone 24/7 online with instant automated Email and LINE OA updates through domestic delivery.",
-    "categoriesHeading": "Six Hardware Categories We Curate",
+    "categoriesHeading": "Eight Hardware Categories We Curate",
     "categoriesSub": "Explore equipment matched to your workload and budget"
   },
   "contactPage": {

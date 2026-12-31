@@ -2,6 +2,8 @@ export type ProductCategory =
   | "mini-pc"
   | "edge-ai"
   | "local-ai"
+  | "ai-companions"
+  | "ai-robotics"
   | "gadgets"
   | "phone-cases"
   | "accessories";
@@ -32,6 +34,8 @@ export const DEFAULT_FX_RULES: FxRuleInput = {
     "mini-pc": 18,
     "edge-ai": 20,
     "local-ai": 16,
+    "ai-companions": 28,
+    "ai-robotics": 18,
     gadgets: 28,
     "phone-cases": 45,
     accessories: 35,
@@ -40,6 +44,8 @@ export const DEFAULT_FX_RULES: FxRuleInput = {
     "mini-pc": 1400,
     "edge-ai": 1100,
     "local-ai": 3200,
+    "ai-companions": 1200,
+    "ai-robotics": 5500,
     gadgets: 450,
     "phone-cases": 120,
     accessories: 250,

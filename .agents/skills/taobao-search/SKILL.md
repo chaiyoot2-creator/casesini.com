@@ -46,7 +46,7 @@ Pipeline connection:
      - Note: If one platform hits an unauthenticated login wall and the user chooses to skip it, clearly report which platforms succeeded and which were skipped.
    - **Sort mode(s):** Default = **all 3 rankings** (`sales`, `price`, `new`), or filter to one if requested (`ขายดีที่สุด` / `ราคาถูกที่สุด` / `ออกใหม่ล่าสุด`).
    - **Result Count (`--top`):** Default **Top 5 per category**, **adaptive to quality** — never pad a Top 5 list with low-trust/irrelevant/bait items just to reach 5; if only 3–4 genuinely qualified listings exist, show those 3–4 cleanly (and if user requests `--top=10`, expand up to 10).
-   - **Optional Filters:** `--tmall-only`, `--verified-only` (only top-tier trusted stores across all 4 platforms), `--min-price=<num>`, `--max-price=<num>`, `--category=<mini-pc|edge-ai|local-ai|gadgets|phone-cases|accessories>`.
+   - **Optional Filters:** `--tmall-only`, `--verified-only` (only top-tier trusted stores across all 4 platforms), `--min-price=<num>`, `--max-price=<num>`, `--category=<mini-pc|edge-ai|local-ai|ai-companions|ai-robotics|gadgets|phone-cases|accessories>`.
 
 2. **Generate Dual-Language Search Keywords Automatically:**
    - **Chinese Query (`ZH`) for Taobao / Tmall / 1688:** native merchant wording + exact model/chip identifiers (e.g., `迷你主机 Ryzen AI 9 HX370`, `芳纶纤维 600D 凯夫拉 手机壳 iPhone16Pro`, `OCuLink 显卡坞 CNC`).

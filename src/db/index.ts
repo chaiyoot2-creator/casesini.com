@@ -181,9 +181,14 @@ export function fxRowToInput(row: schema.FxRuleRow): FxRuleInput {
       row.gateway_fee_buffer_pct,
       DEFAULT_FX_RULES.gateway_fee_buffer_pct
     ),
-    category_margins: row.category_margins ?? DEFAULT_FX_RULES.category_margins,
-    category_default_weights_g:
-      row.category_default_weights_g ?? DEFAULT_FX_RULES.category_default_weights_g,
+    category_margins: {
+      ...DEFAULT_FX_RULES.category_margins,
+      ...(row.category_margins ?? {}),
+    },
+    category_default_weights_g: {
+      ...DEFAULT_FX_RULES.category_default_weights_g,
+      ...(row.category_default_weights_g ?? {}),
+    },
     rounding_thb: row.rounding_thb === "nearest_10" ? "nearest_10" : "end_90",
   };
 }

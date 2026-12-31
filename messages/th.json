@@ -1,9 +1,9 @@
 {
   "meta": {
-    "siteTitle": "CASESINI — มินิพีซี ทำงาน Homelab & AI พรีออเดอร์ไทย",
-    "siteDescription": "พรีออเดอร์ Mini PC ทำงาน ออฟฟิศ Homelab บอร์ด Edge AI และเคส CNC ส่งตรงถึงไทย 7–15 วัน ตรวจ QC ก่อนส่ง พร้อมติดตามสถานะ 6 ขั้นตอน",
+    "siteTitle": "CASESINI — มินิพีซี Local AI & หุ่นยนต์ AI พรีออเดอร์ไทย",
+    "siteDescription": "พรีออเดอร์ Mini PC, Local AI, บอร์ด Edge AI, หุ่นยนต์ AI Companions & Robotics และอุปกรณ์โต๊ะทำงาน ส่งถึงไทย 7–15 วัน ตรวจ QC พร้อมติดตาม 6 ขั้นตอน",
     "catalogTitle": "แค็ตตาล็อกฮาร์ดแวร์พรีออเดอร์",
-    "catalogDescription": "เลือกชมมินิพีซี Edge AI Local LLM Workstation เคส CNC และอุปกรณ์เสริมพร้อมราคา THB/USD และระยะเวลาส่ง 7–15 วัน",
+    "catalogDescription": "เลือกชมมินิพีซี Edge AI Local LLM หุ่นยนต์เพื่อนคุย AI แขนกล Robotics เคส CNC และอุปกรณ์เสริม พร้อมราคา THB/USD และผ่อนชำระสูงสุด 36 เดือน",
     "checkoutTitle": "ชำระเงินพรีออเดอร์",
     "trackTitle": "ติดตามสถานะพรีออเดอร์",
     "adminTitle": "Admin Ops Console",
@@ -16,6 +16,8 @@
     "miniPc": "Mini PC",
     "edgeAi": "Edge AI",
     "localAi": "Local AI",
+    "aiCompanions": "AI Companions",
+    "aiRobotics": "AI Robotics",
     "gadgets": "Gadgets",
     "phoneCases": "เคส",
     "accessories": "อุปกรณ์เสริม",
@@ -36,7 +38,7 @@
     "themeDark": "โหมดมืด"
   },
   "footer": {
-    "tagline": "แล็บฮาร์ดแวร์พรีออเดอร์คัดพิเศษสำหรับนักพัฒนา AI, Homelab และสายโต๊ะทำงานสไตล์ Precision Desk นำเข้าตรงจากซัพพลายเออร์ที่ตรวจสอบแล้วถึงไทยภายใน 7–15 วัน",
+    "tagline": "แล็บฮาร์ดแวร์พรีออเดอร์คัดพิเศษสำหรับนักพัฒนา AI, Homelab, หุ่นยนต์ AI (Companions & Robotics) และสายโต๊ะทำงาน Precision Desk ตรวจ QC ก่อนส่งถึงไทย",
     "trustPreorder": "พรีออเดอร์ 7–15 วัน",
     "trustQc": "ตรวจ QC คลังต้นทาง",
     "trustPayments": "PaySolutions & PayPal",
@@ -83,6 +85,8 @@
     "mini-pc": "Mini PC",
     "edge-ai": "Edge AI",
     "local-ai": "Local AI",
+    "ai-companions": "AI Companions",
+    "ai-robotics": "AI Robotics",
     "gadgets": "Gadgets",
     "phone-cases": "Phone Cases",
     "accessories": "Accessories"
@@ -91,7 +95,9 @@
     "mini-pc": "มินิพีซีชิป AI & พอร์ต OCuLink",
     "edge-ai": "บอร์ดและชุดพัฒนา Vision / Robotics",
     "local-ai": "เครื่องรัน LLM 70B บนโต๊ะทำงาน",
-    "gadgets": "จอ Telemetry และ Macro Deck",
+    "ai-companions": "หุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะ & สัตว์เลี้ยงอัจฉริยะ",
+    "ai-robotics": "แขนกล 6-DOF, หุ่นยนต์ ROS2 & Quadruped",
+    "gadgets": "ลำโพง HiFi, จอ Telemetry และ Macro Deck",
     "phone-cases": "เคส Aramid 600D & กรอบ CNC",
     "accessories": "eGPU Dock และสายเชื่อมต่อความเร็วสูง"
   },
@@ -147,7 +153,7 @@
   "home": {
     "heroEyebrow": "พรีออเดอร์ 7–15 วัน • ส่งตรงถึงไทย",
     "heroTitle": "ฮาร์ดแวร์สาย Local AI เพื่อโต๊ะทำงานที่ออกแบบอย่างลงตัว",
-    "heroSubtitle": "มินิพีซีชิป AI ชุดพัฒนา Edge AI เวิร์กสเตชันรัน LLM และเคส Aramid CNC นำเข้าตรงจากซัพพลายเออร์ที่คัดแล้ว พร้อมแจ้งเตือนสถานะครบ 6 ขั้นตอน",
+    "heroSubtitle": "มินิพีซีชิป AI ชุดพัฒนา Edge AI เวิร์กสเตชันรัน LLM หุ่นยนต์ AI Companions & Robotics และอุปกรณ์โต๊ะทำงานพรีเมียม คัดสเปกจริงพร้อมแจ้งเตือนสถานะครบ 6 ขั้นตอน",
     "heroCtaPrimary": "สั่งพรีออเดอร์รุ่นแนะนำ",
     "heroCtaSecondary": "ดูแค็ตตาล็อกทั้งหมด",
     "flagshipLabel": "FLAGSHIP PRE-ORDER",
@@ -877,12 +883,12 @@
   },
   "aboutPage": {
     "metaTitle": "เกี่ยวกับเรา — CASESINI โดย หจก. 888 อินเตอร์เทรด",
-    "metaDescription": "รู้จัก CASESINI (ห้างหุ้นส่วนจำกัด 888 อินเตอร์เทรด) แพลตฟอร์มคัดสรรและพรีออเดอร์ฮาร์ดแวร์สาย Local AI, Mini PC และ Edge AI ที่โปร่งใสทุกขั้นตอนพร้อมตรวจ QC คลังต้นทาง",
+    "metaDescription": "รู้จัก CASESINI (ห้างหุ้นส่วนจำกัด 888 อินเตอร์เทรด) แพลตฟอร์มคัดสรรและพรีออเดอร์ฮาร์ดแวร์สาย Local AI, Mini PC, Edge AI และหุ่นยนต์ AI ที่โปร่งใสทุกขั้นตอน",
     "breadcrumbHome": "หน้าแรก",
     "breadcrumbCurrent": "เกี่ยวกับเรา",
     "heroBadge": "CASESINI · PRECISION HARDWARE LAB",
-    "heroTitle": "คัดสรรฮาร์ดแวร์สาย Local AI และมินิพีซีมาตรฐานวิศวกรรม เพื่อโต๊ะทำงานและทีมของคุณ",
-    "heroLead": "CASESINI เกิดขึ้นเพื่อแก้ปัญหาการหาซื้อฮาร์ดแวร์เฉพาะทางอย่าง Mini PC สเปกสูง, Local AI Workstation, Edge AI และอุปกรณ์โต๊ะทำงานคุณภาพระดับพรีเมียม ให้สั่งพรีออเดอร์ได้ง่าย โปร่งใส และมั่นใจได้จริงทุกขั้นตอนในประเทศไทย",
+    "heroTitle": "คัดสรรฮาร์ดแวร์สาย Local AI, มินิพีซี และหุ่นยนต์ AI มาตรฐานวิศวกรรม เพื่อโต๊ะทำงานและทีมของคุณ",
+    "heroLead": "CASESINI เกิดขึ้นเพื่อแก้ปัญหาการหาซื้อฮาร์ดแวร์เฉพาะทางอย่าง Mini PC สเปกสูง, Local AI Workstation, Edge AI, หุ่นยนต์ AI Companions & Robotics และอุปกรณ์โต๊ะทำงานระดับพรีเมียม ให้สั่งพรีออเดอร์ได้ง่าย โปร่งใส และมั่นใจได้จริงทุกขั้นตอนในประเทศไทย",
     "ctaCatalog": "เลือกชมสินค้าทั้งหมด",
     "ctaContact": "ติดต่อทีมงาน",
     "statEta": "ระยะเวลาจัดส่งถึงไทย",
@@ -912,7 +918,7 @@
     "pillar3Desc": "ชำระปลอดภัยผ่าน PaySolutions (PromptPay QR, บัตรเครดิต, ผ่อน 6 บัตรชั้นนำ) และ PayPal ไม่มีค่าใช้จ่ายแอบแฝง",
     "pillar4Title": "ติดตามสถานะครบ 6 ขั้นตอน",
     "pillar4Desc": "เช็กความคืบหน้าได้ตลอด 24 ชม. บนหน้าเว็บ พร้อมแจ้งเตือนอัตโนมัติทันทีทาง Email และ LINE OA ทุกจุดเปลี่ยนสถานะ",
-    "categoriesHeading": "6 หมวดหมู่ฮาร์ดแวร์ที่เราเชี่ยวชาญ",
+    "categoriesHeading": "8 หมวดหมู่ฮาร์ดแวร์ที่เราเชี่ยวชาญ",
     "categoriesSub": "เลือกดูอุปกรณ์ที่ตรงกับงานและงบประมาณของคุณ"
   },
   "contactPage": {

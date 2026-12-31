@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   ArrowRight,
   BellRing,
+  Bot,
   Check,
   Clock,
   Cpu,
@@ -13,6 +14,7 @@ import {
   QrCode,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Terminal,
   Truck,
   Wallet,
@@ -45,6 +47,8 @@ const CATEGORY_ICONS: Record<ProductCategory, React.ComponentType<{ className?: 
   "mini-pc": Cpu,
   "edge-ai": Gauge,
   "local-ai": Layers,
+  "ai-companions": Sparkles,
+  "ai-robotics": Bot,
   gadgets: Terminal,
   "phone-cases": Smartphone,
   accessories: Cable,
@@ -384,7 +388,7 @@ export default async function HomePage({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PRODUCT_CATEGORIES.map((cat) => {
             const Icon = CATEGORY_ICONS[cat];
             const count = products.filter((p) => p.category === cat).length;

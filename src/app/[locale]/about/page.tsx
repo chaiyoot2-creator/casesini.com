@@ -285,7 +285,7 @@ export default async function AboutPage({
         </div>
       </section>
 
-      {/* 6 Categories Quick Explore */}
+      {/* 8 Categories Quick Explore */}
       <section className="surface-card rounded-2xl p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -303,7 +303,7 @@ export default async function AboutPage({
             {t("ctaCatalog")} →
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {PRODUCT_CATEGORIES.map((cat) => (
             <Link
               key={cat}

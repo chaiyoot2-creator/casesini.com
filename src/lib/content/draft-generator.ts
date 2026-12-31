@@ -34,6 +34,18 @@ const CATEGORY_TAGS: Record<
     thLabel: "Local AI และ LLM",
     hashtags: "#CASESINI #LocalAI #LLM #AIส่วนตัว #ข่าวไอที",
   },
+  "ai-companions": {
+    th: "ข่าวหุ่นยนต์ AI ตั้งโต๊ะ & Companion",
+    en: "AI Companion Robots News",
+    thLabel: "หุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะ",
+    hashtags: "#CASESINI #AICompanion #AIRobot #หุ่นยนต์AI #DeskSetup",
+  },
+  "ai-robotics": {
+    th: "ข่าว AI Robotics & แขนกล",
+    en: "AI Robotics & Embodied AI News",
+    thLabel: "หุ่นยนต์ AI เชิงพัฒนาและแขนกล",
+    hashtags: "#CASESINI #AIRobotics #ROS2 #EmbodiedAI #หุ่นยนต์AI",
+  },
   gadgets: {
     th: "ข่าว Tech Gadgets",
     en: "Tech Gadgets News",
@@ -409,6 +421,10 @@ export function buildCoverImagePrompt(article: {
       "compact edge AI developer board with matte black heatsink on an anti-static studio desk",
     "local-ai":
       "compact desktop AI workstation cube with minimalist brushed metal chassis on a studio desk",
+    "ai-companions":
+      "sleek compact desktop AI companion robot with glowing cyan OLED eyes on a minimalist dark-wood workspace",
+    "ai-robotics":
+      "precision CNC aluminum 6-DOF developer robotic arm with stereo vision camera on a clean dark-slate engineering lab bench",
     gadgets:
       "modern minimalist consumer tech hardware gadget displayed on a clean architectural desk",
     "phone-cases":

@@ -115,6 +115,8 @@ describe("CASESINI SEO, GEO & AI Discovery System", () => {
     expect(urls).toContain("https://casesini.skillhall.art/en");
     expect(urls).toContain("https://casesini.skillhall.art/th/category/mini-pc");
     expect(urls).toContain("https://casesini.skillhall.art/en/category/edge-ai");
+    expect(urls).toContain("https://casesini.skillhall.art/th/category/ai-companions");
+    expect(urls).toContain("https://casesini.skillhall.art/en/category/ai-robotics");
     expect(urls).toContain(
       "https://casesini.skillhall.art/th/guides/local-ai-mini-pc-buying-guide"
     );
@@ -229,12 +231,14 @@ describe("CASESINI SEO, GEO & AI Discovery System", () => {
     expect(enMessages.meta.siteDescription.length).toBeGreaterThanOrEqual(70);
     expect(enMessages.meta.siteDescription.length).toBeLessThanOrEqual(160);
 
-    const miniPc = CATEGORY_SEO_MAP["mini-pc"];
-    expect(`${miniPc.th.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
-    expect(`${miniPc.en.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
-    expect(miniPc.th.metaDescription.length).toBeGreaterThanOrEqual(70);
-    expect(miniPc.th.metaDescription.length).toBeLessThanOrEqual(160);
-    expect(miniPc.en.metaDescription.length).toBeGreaterThanOrEqual(70);
-    expect(miniPc.en.metaDescription.length).toBeLessThanOrEqual(160);
+    for (const catKey of ["mini-pc", "ai-companions", "ai-robotics"] as const) {
+      const catSeo = CATEGORY_SEO_MAP[catKey];
+      expect(`${catSeo.th.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
+      expect(`${catSeo.en.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
+      expect(catSeo.th.metaDescription.length).toBeGreaterThanOrEqual(70);
+      expect(catSeo.th.metaDescription.length).toBeLessThanOrEqual(160);
+      expect(catSeo.en.metaDescription.length).toBeGreaterThanOrEqual(70);
+      expect(catSeo.en.metaDescription.length).toBeLessThanOrEqual(160);
+    }
   });
 });

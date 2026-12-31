@@ -23,11 +23,13 @@ Use immediately after **`/tabao listing`** completes (or when the user supplies 
 Verify the handoff package includes:
 1. `source`: `{ platform, url, item_id, endpoint_used, fetched_at, price_range }` — **permanent backend link** required for auto price sync & instant customer-order buy links.
 2. `slug`: clean lowercase SEO kebab-case URL slug (`<brand>-<model>-<product-type>`).
-3. `category`: classify strictly using the 6-category rubric (never blindly copy the search term):
+3. `category`: classify strictly using the 8-category rubric (never blindly copy the search term):
    - `local-ai`: Local LLM / ComfyUI / AI workstations (Ryzen AI 9 / AI Max, Core Ultra 45+ TOPS NPU, 32–128GB RAM, OCuLink eGPU, Dual 10GbE SFP+ AI nodes)
-   - `edge-ai`: Edge AI dev kits & robotics boards (NVIDIA Jetson Orin, RK3588, Hailo-8, Coral, industrial vision boxes)
+   - `edge-ai`: Edge AI dev kits & compute boards (NVIDIA Jetson Orin, RK3588, Hailo-8, Coral, fanless industrial vision boxes)
+   - `ai-companions`: Consumer desktop AI companion robots & smart desk pets (voice/LLM companion bots with Global/EN app support; standard ETA `7–15 days`)
+   - `ai-robotics`: Pro/developer AI robotics with open SDK/ROS2/Python API (6-DOF arms like LeRobot/myCobot, ROS2 mobile bases, Unitree quadrupeds; use true/volumetric weight & ETA `14–25 days` for heavy battery units)
    - `mini-pc`: Everyday office, multi-display, media, or compact budget/homelab Mini PCs (Intel N100/N150, Ryzen U-series, etc.)
-   - `gadgets`: Standalone desk/tech gear (eGPU docks, KVM switches, portable monitors, GaN chargers, USB4 hubs)
+   - `gadgets`: Standalone desk/tech gear (desktop HiFi speakers, eGPU docks, KVM switches, portable monitors, GaN chargers, USB4 hubs)
    - `phone-cases`: Smartphone cases (Aramid/Kevlar, CNC, MagSafe)
    - `accessories`: Cables, mounts, enclosures, adapters, and upgrade parts (OCuLink/SFP+ cables, NVMe enclosures, VESA brackets)
 4. **Full TH & EN SEO blocks:**

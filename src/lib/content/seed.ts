@@ -71,6 +71,32 @@ export const DEFAULT_NEWS_SOURCES: DefaultNewsSourceSeed[] = [
     site_url: "https://simonwillison.net",
     trust_tier: "tier1",
   },
+  // AI Companions
+  {
+    id: "src_new_atlas_robotics",
+    name: "New Atlas Robotics",
+    category: "ai-companions",
+    feed_url: "https://newatlas.com/robotics/index.rss",
+    site_url: "https://newatlas.com/robotics",
+    trust_tier: "tier2",
+  },
+  // AI Robotics
+  {
+    id: "src_ieee_spectrum_robotics",
+    name: "IEEE Spectrum Robotics",
+    category: "ai-robotics",
+    feed_url: "https://spectrum.ieee.org/feeds/topic/robotics.rss",
+    site_url: "https://spectrum.ieee.org/topic/robotics",
+    trust_tier: "tier1",
+  },
+  {
+    id: "src_the_robot_report",
+    name: "The Robot Report",
+    category: "ai-robotics",
+    feed_url: "https://www.therobotreport.com/feed/",
+    site_url: "https://www.therobotreport.com",
+    trust_tier: "tier1",
+  },
   // Gadgets
   {
     id: "src_the_verge_tech",
@@ -129,6 +155,8 @@ function inferGuideCategory(relatedCategories: string[]): schema.ProductCategory
     "mini-pc",
     "edge-ai",
     "local-ai",
+    "ai-companions",
+    "ai-robotics",
     "gadgets",
     "phone-cases",
     "accessories",

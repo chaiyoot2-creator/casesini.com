@@ -230,6 +230,138 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
       "oculink-egpu-vs-unified-memory-llm",
     ],
   },
+  "ai-companions": {
+    slug: "ai-companions",
+    th: {
+      name: "AI Companions",
+      h1: "หุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะ & สัตว์เลี้ยงอัจฉริยะ พรีออเดอร์ไทย",
+      metaTitle: "หุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะ พรีออเดอร์ไทย",
+      metaDescription:
+        "พรีออเดอร์หุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะและสัตว์เลี้ยงอัจฉริยะ คัดเฉพาะรุ่น Global / Open-API พร้อมสเปกโปร่งใสและตรวจ QC ก่อนส่งถึงไทย 7–15 วัน",
+      intro:
+        "รวมหุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะและสัตว์เลี้ยงอัจฉริยะสำหรับสายแต่งโต๊ะ ครอบครัว และของขวัญเทคโนโลยี คัดเฉพาะรุ่นที่รองรับภาษาอังกฤษ/Global App หรือเชื่อมต่อ LLM ได้จริง พร้อมแจ้งเงื่อนไขการใช้งานแอปและแรงดันไฟอย่างโปร่งใส",
+      checklist: [
+        "ตรวจสอบเวอร์ชัน Global / ภาษาที่รองรับและแอปควบคุมก่อนสั่ง เพื่อหลีกเลี่ยงรุ่นที่ล็อกโซน",
+        "ดูรูปแบบการโต้ตอบ (Voice AI, หน้าจอแสดงอารมณ์, เซ็นเซอร์สัมผัส, รองรับ LLM/API)",
+        "เช็กขนาด แบตเตอรี่ และพอร์ตชาร์จ USB-C / แท่นชาร์จให้เหมาะกับพื้นที่โต๊ะทำงาน",
+      ],
+      faqs: [
+        {
+          question: "หุ่นยนต์ AI Companions ต่างจากหมวด AI Robotics อย่างไร?",
+          answer:
+            "AI Companions เน้นหุ่นยนต์ตั้งโต๊ะและสัตว์เลี้ยง AI ที่เปิดกล่องใช้งานได้ทันทีผ่านเสียงและแอปมือถือโดยไม่ต้องเขียนโค้ด ส่วน AI Robotics เน้นแขนกล ชุดพัฒนา ROS2 และหุ่นยนต์เชิงวิศวกรรมสำหรับนักพัฒนาและห้องแล็บ",
+        },
+        {
+          question: "หุ่นยนต์เพื่อนคุย AI ใช้เวลาพรีออเดอร์กี่วันและต้องตั้งค่าซับซ้อนไหม?",
+          answer:
+            "รุ่นตั้งโต๊ะขนาดกะทัดรัดใช้เวลาพรีออเดอร์ประมาณ 7–15 วัน ทีม CASESINI คัดรุ่นที่เปิดใช้งานในไทยได้จริงพร้อมระบุภาษาและแอปที่รองรับไว้ชัดเจนบนหน้าสินค้า",
+        },
+        {
+          question: "สามารถผ่อนชำระหรือชำระผ่าน PromptPay ได้ไหม?",
+          answer:
+            "รองรับทั้ง PromptPay QR, บัตรเครดิต/เดบิต, ผ่อนชำระ PaySolutions สูงสุด 36 เดือน และ PayPal พร้อมแจ้งสถานะพรีออเดอร์ครบ 6 ขั้นตอนทาง Email และ LINE OA",
+        },
+      ],
+    },
+    en: {
+      name: "AI Companions",
+      h1: "Desktop AI Companion Robots & Smart Desk Pets — Pre-Order Thailand",
+      metaTitle: "Desktop AI Companion Robots Pre-Order Thailand",
+      metaDescription:
+        "Pre-order curated desktop AI companion robots and interactive smart desk pets vetted for Global app & LLM support. 7–15 day delivery to Thailand.",
+      intro:
+        "Interactive desktop AI companions and smart desk pets curated for modern workspaces, creators, and tech gifts—vetted for Global usability, clear app requirements, and transparent power specs.",
+      checklist: [
+        "Verify Global edition compatibility, supported voice languages, and companion app requirements before ordering.",
+        "Compare interaction hardware: expressive OLED face, touch/motion sensors, microphone array, and LLM/API hooks.",
+        "Check desk footprint, battery runtime, and USB-C or charging dock specs for daily desk placement.",
+      ],
+      faqs: [
+        {
+          question: "How do AI Companions differ from AI Robotics on CASESINI?",
+          answer:
+            "AI Companions are ready-to-use interactive desktop robots and smart pets controlled via voice and mobile apps with zero coding required, while AI Robotics focuses on programmable robotic arms, ROS2 kits, and quadruped platforms.",
+        },
+        {
+          question: "How long does pre-order delivery take for desktop AI companions?",
+          answer:
+            "Compact desktop AI companions typically arrive in Thailand within 7–15 days after payment confirmation, with origin hub QC and 6-stage Email & LINE OA tracking.",
+        },
+        {
+          question: "What payment options are supported?",
+          answer:
+            "Checkout supports Thai PromptPay QR, credit/debit cards, PaySolutions installments up to 36 months, and PayPal in THB or USD.",
+        },
+      ],
+    },
+    relatedGuideSlugs: ["local-ai-mini-pc-buying-guide", "jetson-orin-nano-super-edge-ai-guide"],
+  },
+  "ai-robotics": {
+    slug: "ai-robotics",
+    th: {
+      name: "AI Robotics",
+      h1: "หุ่นยนต์ AI เชิงพัฒนา แขนกล 6-DOF, ROS2 & Quadruped พรีออเดอร์ไทย",
+      metaTitle: "หุ่นยนต์ AI แขนกล ROS2 & Robotics พรีออเดอร์ไทย",
+      metaDescription:
+        "พรีออเดอร์แขนกล AI 6-DOF, ชุดหุ่นยนต์ ROS2/LeRobot และหุ่นยนต์สี่ขาสำหรับนักพัฒนา ห้องแล็บ และองค์กร รองรับผ่อนสูงสุด 36 เดือน ส่งถึงไทยพร้อม QC",
+      intro:
+        "ฮาร์ดแวร์หุ่นยนต์ระดับจริงจังสำหรับวิศวกร นักพัฒนา AI มหาวิทยาลัย และห้องแล็บ ตั้งแต่แขนกล 6-DOF สำหรับฝึก Embodied AI / LeRobot ชุดหุ่นยนต์ขับเคลื่อนด้วย Jetson + ROS2 ไปจนถึงหุ่นยนต์สี่ขา Quadruped ที่เปิด SDK และ Python API เต็มรูปแบบ",
+      checklist: [
+        "ตรวจสอบ SDK / เฟรมเวิร์กที่รองรับ (ROS2, Python API, LeRobot, Jetson Orin / Raspberry Pi) และอุปกรณ์ในกล่อง",
+        "ดูค่า Payload, จำนวนแกนอิสระ (DOF), แรงบิดเซอร์โว และพอร์ตเชื่อมต่อกล้อง Stereo / LiDAR",
+        "หุ่นยนต์ขนาดใหญ่หรือแบตเตอรี่ความจุสูงอาจใช้เวลาขนส่ง 14–25 วัน และสามารถผ่อนชำระได้สูงสุด 36 เดือน",
+      ],
+      faqs: [
+        {
+          question: "หุ่นยนต์ในหมวด AI Robotics ใช้ต่อกับบอร์ด Jetson Orin หรือ PC รัน Local AI ได้ไหม?",
+          answer:
+            "ได้ครับ รุ่นในหมวดนี้คัดเฉพาะแพลตฟอร์มที่เปิด SDK/API (เช่น ROS2, Python, USB/Ethernet/CAN) เพื่อให้เชื่อมต่อกับ Jetson Edge AI หรือ Local AI Workstation บนโต๊ะได้ทันที",
+        },
+        {
+          question: "ระยะเวลาพรีออเดอร์และค่าขนส่งของหุ่นยนต์ขนาดใหญ่คิดอย่างไร?",
+          answer:
+            "ราคาที่แสดงคำนวณจากน้ำหนักจริงและขนาดกล่องของแต่ละรุ่นแล้ว โดยแขนกลตั้งโต๊ะใช้เวลาประมาณ 7–15 วัน ส่วนหุ่นยนต์ขนาดใหญ่/แบตความจุสูงใช้เวลาประมาณ 14–25 วันตามที่ระบุบนหน้าสินค้า",
+        },
+        {
+          question: "ห้องแล็บ มหาวิทยาลัย หรือองค์กรต้องการสั่งหลายชุดหรือสอบถามสเปกทำอย่างไร?",
+          answer:
+            "สามารถทักทีม CASESINI ผ่าน LINE OA (@casesini) เพื่อขอคำแนะนำสเปกที่เข้ากันได้ ใบเสนอราคา หรือเงื่อนไขสั่งซื้อสำหรับองค์กรและสถาบันการศึกษาได้โดยตรง",
+        },
+      ],
+    },
+    en: {
+      name: "AI Robotics",
+      h1: "Developer AI Robotics — 6-DOF Arms, ROS2 Kits & Quadrupeds",
+      metaTitle: "AI Robotics — 6-DOF Arms, ROS2 & Quadrupeds TH",
+      metaDescription:
+        "Pre-order programmable 6-DOF AI robotic arms, LeRobot & ROS2 developer kits, and quadruped robots for labs & builders in Thailand. Up to 36-month installments.",
+      intro:
+        "Engineering-grade robotics hardware for AI developers, universities, and R&D teams—spanning 6-DOF Embodied AI / LeRobot arms, Jetson-powered ROS2 mobile bases, and SDK-open quadruped platforms.",
+      checklist: [
+        "Verify open SDK/framework support (ROS2, Python API, LeRobot, Jetson Orin / Raspberry Pi) and included power supplies.",
+        "Evaluate DOF count, payload rating, servo torque, and sensor interfaces (stereo camera, depth, LiDAR, CAN/USB).",
+        "Larger chassis or high-capacity battery robots may carry a 14–25 day pre-order ETA and qualify for up to 36-month PaySolutions installments.",
+      ],
+      faqs: [
+        {
+          question: "Can AI Robotics kits pair with CASESINI Jetson Edge AI or Local AI workstations?",
+          answer:
+            "Yes. Models in this category are vetted for open SDK, ROS2, and Python/API connectivity so they integrate cleanly with Jetson Orin kits or desktop Local AI workstations.",
+        },
+        {
+          question: "How are shipping weight and ETA handled for larger robots?",
+          answer:
+            "Displayed prices incorporate each model's verified weight and packaging logistics. Desktop arms typically deliver in 7–15 days, while heavier battery-powered robots show an explicit 14–25 day ETA on the product page.",
+        },
+        {
+          question: "Do you support university labs or B2B robotics orders in Thailand?",
+          answer:
+            "Yes. Reach out via LINE OA (@casesini) or our Contact page for multi-unit lab quotes, compatibility checks, and institutional order support.",
+        },
+      ],
+    },
+    relatedGuideSlugs: ["jetson-orin-nano-super-edge-ai-guide", "local-ai-mini-pc-buying-guide"],
+  },
   gadgets: {
     slug: "gadgets",
     th: {

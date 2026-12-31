@@ -129,6 +129,35 @@ function HardwareSchematic({
               UNIFIED 128GB // 256-BIT // 70B LLM
             </text>
           </g>
+        ) : category === "ai-companions" ? (
+          <g>
+            {/* Compact Desktop AI Companion Robot */}
+            <rect x="108" y="42" width="104" height="72" rx="22" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1.6" />
+            <rect x="120" y="54" width="80" height="48" rx="14" fill="var(--bg-canvas)" stroke="var(--accent-cyan)" strokeWidth="1.3" />
+            <rect x="138" y="69" width="14" height="20" rx="6" fill="var(--accent-cyan)" fillOpacity="0.85" />
+            <rect x="168" y="69" width="14" height="20" rx="6" fill="var(--accent-cyan)" fillOpacity="0.85" />
+            <ellipse cx="160" cy="122" rx="36" ry="7" fill="none" stroke="var(--accent-amber)" strokeWidth="1.6" />
+            <path d="M118 126 C118 120 202 120 202 126 L212 158 C212 164 108 164 108 158 Z" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.5" />
+            <text x="160" y="28" textAnchor="middle" fill="var(--ink-subtle)" fontSize="9" fontFamily="monospace">
+              VOICE AI // OLED FACE // DESK COMPANION
+            </text>
+          </g>
+        ) : category === "ai-robotics" ? (
+          <g>
+            {/* 6-DOF Developer Robotic Arm Schematic */}
+            <rect x="114" y="146" width="92" height="16" rx="4" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1.5" />
+            <circle cx="160" cy="134" r="14" fill="var(--bg-elevated)" stroke="var(--accent-amber)" strokeWidth="1.5" />
+            <line x1="160" y1="120" x2="196" y2="74" stroke="var(--border-strong)" strokeWidth="10" strokeLinecap="round" />
+            <line x1="160" y1="120" x2="196" y2="74" stroke="var(--accent-cyan)" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="196" cy="74" r="11" fill="var(--bg-elevated)" stroke="var(--accent-cyan)" strokeWidth="1.4" />
+            <line x1="186" y1="74" x2="124" y2="62" stroke="var(--border-strong)" strokeWidth="8" strokeLinecap="round" />
+            <line x1="186" y1="74" x2="124" y2="62" stroke="var(--accent-cyan)" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="124" cy="62" r="8" fill="var(--bg-elevated)" stroke="var(--accent-amber)" strokeWidth="1.4" />
+            <path d="M116 58 L98 50 M116 66 L98 74" stroke="var(--ink-primary)" strokeWidth="2" strokeLinecap="round" />
+            <text x="160" y="28" textAnchor="middle" fill="var(--ink-subtle)" fontSize="9" fontFamily="monospace">
+              6-DOF // ROS2 // EMBODIED AI ROBOTICS
+            </text>
+          </g>
         ) : category === "phone-cases" ? (
           <g>
             {/* Phone case shell silhouette */}

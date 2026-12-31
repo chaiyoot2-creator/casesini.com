@@ -6,8 +6,8 @@ description: End-to-end `/casesini-news` workflow that discovers trending hardwa
 # `/casesini-news` — Trusted Tech News → Thai-First SEO Article + Source Photo + Facebook Draft
 
 Trigger examples:
-- `/casesini-news` (picks the strongest breaking news across all 6 categories)
-- `/casesini-news mini-pc` (or `edge-ai`, `local-ai`, `gadgets`, `phone-cases`, `accessories`)
+- `/casesini-news` (picks the strongest breaking news across all 8 categories)
+- `/casesini-news mini-pc` (or `edge-ai`, `local-ai`, `ai-companions`, `ai-robotics`, `gadgets`, `phone-cases`, `accessories`)
 
 ## Hard Editorial, Privacy & Approval Guardrails
 1. **Thai-First Natural Tech Journalism (CRITICAL):**
