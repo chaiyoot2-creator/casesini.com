@@ -1,0 +1,459 @@
+/* ==========================================================================
+   CASESINI Landing Page Motion System — "Precision Bench Calibration"
+   GPU-composited transitions & surfaces built strictly on semantic tokens
+   from src/styles/tokens.css (zero hardcoded hex colors; Dark & Light parity).
+   ========================================================================== */
+
+:root {
+  --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-hero: 520ms;
+  --duration-reveal: 520ms;
+  --duration-pipeline: 900ms;
+
+  /* Pointer spotlight mix ratios (Dark obsidian surface: crisp 12% sheen) */
+  --spot-alpha-cyan: 12%;
+  --spot-alpha-amber: 12%;
+  --spot-alpha-emerald: 12%;
+  --spot-alpha-neutral: 10%;
+  --spot-border-alpha: 42%;
+
+  /* Hero ambient atmosphere */
+  --hero-grid-opacity: 0.9;
+  --hero-glow-opacity: 1;
+
+  /* 6-Stage pipeline rail */
+  --pipeline-rail-track: var(--border-strong);
+  --pipeline-beam-glow: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+}
+
+html[data-theme="light"] {
+  /* Daylight lab calibration: restrained 8% optical sheen without glare */
+  --spot-alpha-cyan: 8%;
+  --spot-alpha-amber: 8%;
+  --spot-alpha-emerald: 8%;
+  --spot-alpha-neutral: 6%;
+  --spot-border-alpha: 34%;
+
+  --hero-grid-opacity: 0.65;
+  --hero-glow-opacity: 0.85;
+
+  --pipeline-rail-track: var(--border-strong);
+  --pipeline-beam-glow: color-mix(in srgb, var(--accent-cyan) 18%, transparent);
+}
+
+/* ==========================================================================
+   Keyframes (GPU-composited transform + opacity only)
+   ========================================================================== */
+@keyframes lab-hero-rise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lab-telemetry-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Motion Components Layer (Tailwind v4 utilities override cleanly)
+   ========================================================================== */
+@layer components {
+  /* ---- Open Editorial Hero Stage (soft-masked ambient radial + micro-grid) ---- */
+  .lab-hero-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+  }
+
+  .lab-hero-stage::before {
+    content: "";
+    position: absolute;
+    inset: -2rem 0 0 0;
+    z-index: -2;
+    pointer-events: none;
+    opacity: var(--hero-glow-opacity);
+    background-image:
+      radial-gradient(58% 52% at 78% 18%, var(--radial-cyan), transparent 72%),
+      radial-gradient(46% 48% at 14% 78%, var(--radial-amber), transparent 72%);
+  }
+
+  .lab-hero-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--hero-grid-opacity);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: center top;
+    -webkit-mask-image: radial-gradient(
+      76% 66% at 50% 34%,
+      var(--ink-primary) 18%,
+      transparent 86%
+    );
+    mask-image: radial-gradient(
+      76% 66% at 50% 34%,
+      var(--ink-primary) 18%,
+      transparent 86%
+    );
+  }
+
+  /* ---- CSS-Only Staggered Hero Entrance (CLS-safe, resolves visible without JS) ---- */
+  .lab-hero-enter {
+    animation-name: lab-hero-rise;
+    animation-duration: var(--duration-hero);
+    animation-timing-function: var(--ease-precision);
+    animation-fill-mode: both;
+    animation-delay: var(--hero-delay, 0ms);
+  }
+
+  .lab-hero-enter[data-step="0"] {
+    --hero-delay: 0ms;
+  }
+
+  .lab-hero-enter[data-step="1"] {
+    --hero-delay: 70ms;
+  }
+
+  .lab-hero-enter[data-step="2"] {
+    --hero-delay: 140ms;
+  }
+
+  .lab-hero-enter[data-step="3"] {
+    --hero-delay: 210ms;
+  }
+
+  .lab-hero-enter[data-step="4"] {
+    --hero-delay: 280ms;
+  }
+
+  /* ---- SSR-Safe Scroll Reveal (visible by default; hidden only below fold on client) ---- */
+  .lab-reveal {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .lab-reveal[data-reveal="hidden"] {
+    opacity: 0;
+    transform: translate3d(0, var(--reveal-y, 16px), 0);
+    transition: none;
+    will-change: transform, opacity;
+  }
+
+  .lab-reveal[data-reveal="visible"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity var(--duration-reveal) var(--ease-precision) var(--reveal-delay, 0ms),
+      transform var(--duration-reveal) var(--ease-precision) var(--reveal-delay, 0ms);
+  }
+
+  /* ---- Pointer-Tracked Specular Spotlight Surface ---- */
+  .lab-spotlight {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    --spot-x: 50%;
+    --spot-y: 0%;
+    --spot-color: color-mix(in srgb, var(--accent-cyan) var(--spot-alpha-cyan), transparent);
+    --spot-border-hover: color-mix(
+      in srgb,
+      var(--accent-cyan) var(--spot-border-alpha),
+      var(--border-strong)
+    );
+  }
+
+  .lab-spotlight[data-tone="cyan"] {
+    --spot-color: color-mix(in srgb, var(--accent-cyan) var(--spot-alpha-cyan), transparent);
+    --spot-border-hover: color-mix(
+      in srgb,
+      var(--accent-cyan) var(--spot-border-alpha),
+      var(--border-strong)
+    );
+  }
+
+  .lab-spotlight[data-tone="amber"] {
+    --spot-color: color-mix(in srgb, var(--accent-amber) var(--spot-alpha-amber), transparent);
+    --spot-border-hover: color-mix(
+      in srgb,
+      var(--accent-amber) var(--spot-border-alpha),
+      var(--border-strong)
+    );
+  }
+
+  .lab-spotlight[data-tone="emerald"] {
+    --spot-color: color-mix(in srgb, var(--accent-emerald) var(--spot-alpha-emerald), transparent);
+    --spot-border-hover: color-mix(
+      in srgb,
+      var(--accent-emerald) var(--spot-border-alpha),
+      var(--border-strong)
+    );
+  }
+
+  .lab-spotlight[data-tone="neutral"] {
+    --spot-color: color-mix(in srgb, var(--ink-primary) var(--spot-alpha-neutral), transparent);
+    --spot-border-hover: var(--border-hover);
+  }
+
+  .lab-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      420px circle at var(--spot-x) var(--spot-y),
+      var(--spot-color),
+      transparent 70%
+    );
+    transition: opacity var(--duration-base) var(--ease-precision);
+  }
+
+  .lab-spotlight:hover::before,
+  .lab-spotlight:focus-within::before {
+    opacity: 1;
+  }
+
+  /* ---- Subtle Interactive Card Lift ---- */
+  .lab-card-lift {
+    transition:
+      transform var(--duration-base) var(--ease-precision),
+      border-color var(--duration-base) var(--ease-precision),
+      box-shadow var(--duration-base) var(--ease-precision),
+      background-color var(--duration-base) var(--ease-precision);
+  }
+
+  @media (hover: hover) {
+    .lab-card-lift:hover {
+      transform: translate3d(0, -3px, 0);
+      border-color: var(--spot-border-hover, var(--border-hover));
+      box-shadow: var(--shadow-elevated);
+    }
+
+    .lab-card-lift:active {
+      transform: translate3d(0, -1px, 0);
+      transition-duration: var(--duration-press);
+    }
+  }
+
+  /* ---- Live Hardware Telemetry LED Pulse ---- */
+  .lab-pulse {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: var(--radius-pill);
+    --pulse-color: var(--accent-emerald);
+    --pulse-ring: color-mix(in srgb, var(--accent-emerald) 55%, transparent);
+  }
+
+  .lab-pulse[data-size="sm"] {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .lab-pulse[data-size="md"] {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  .lab-pulse[data-tone="emerald"] {
+    --pulse-color: var(--accent-emerald);
+    --pulse-ring: color-mix(in srgb, var(--accent-emerald) 55%, transparent);
+  }
+
+  .lab-pulse[data-tone="amber"] {
+    --pulse-color: var(--accent-amber);
+    --pulse-ring: color-mix(in srgb, var(--accent-amber) 55%, transparent);
+  }
+
+  .lab-pulse[data-tone="cyan"] {
+    --pulse-color: var(--accent-cyan);
+    --pulse-ring: color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+  }
+
+  .lab-pulse::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--pulse-ring);
+    transform: scale(1);
+    opacity: 0.72;
+    animation: lab-telemetry-ping 2.4s ease-out infinite;
+  }
+
+  .lab-pulse::after {
+    content: "";
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background-color: var(--pulse-color);
+  }
+
+  /* ---- 6-Stage Pre-Order Pipeline Connector ---- */
+  .lab-pipeline {
+    position: relative;
+  }
+
+  .lab-pipeline-rail {
+    position: relative;
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--pipeline-rail-track);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .lab-pipeline-rail::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      90deg,
+      var(--accent-cyan) 0%,
+      var(--accent-amber) 52%,
+      var(--accent-emerald) 100%
+    );
+    box-shadow: 0 0 12px var(--pipeline-beam-glow);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0.85;
+    transition:
+      transform var(--duration-pipeline) var(--ease-precision) 120ms,
+      opacity var(--duration-base) var(--ease-precision) 120ms;
+  }
+
+  .lab-pipeline[data-active="true"] .lab-pipeline-rail::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  /* Optional vertical connector for compact/mobile viewports */
+  .lab-pipeline-rail-vertical {
+    position: relative;
+    width: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--pipeline-rail-track);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .lab-pipeline-rail-vertical::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      180deg,
+      var(--accent-cyan) 0%,
+      var(--accent-amber) 52%,
+      var(--accent-emerald) 100%
+    );
+    transform-origin: top center;
+    transform: scaleY(0);
+    opacity: 0.85;
+    transition:
+      transform var(--duration-pipeline) var(--ease-precision) 120ms,
+      opacity var(--duration-base) var(--ease-precision) 120ms;
+  }
+
+  .lab-pipeline[data-active="true"] .lab-pipeline-rail-vertical::after {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+
+  /* ---- Precision Media & Micro-Interaction Helpers ---- */
+  .lab-media-zoom {
+    transition: transform var(--duration-slow) var(--ease-precision);
+  }
+
+  .lab-arrow-nudge {
+    transition: transform var(--duration-fast) var(--ease-precision);
+  }
+}
+
+/* ==========================================================================
+   Touch Devices — Disable Hover Spotlight Sheen
+   ========================================================================== */
+@media (hover: none) {
+  .lab-spotlight::before {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Accessibility — Calm Static State, Preserve Legible Feedback
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .lab-hero-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .lab-reveal,
+  .lab-reveal[data-reveal="hidden"],
+  .lab-reveal[data-reveal="visible"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .lab-card-lift:hover,
+  .lab-card-lift:active {
+    transform: none !important;
+  }
+
+  .lab-spotlight::before {
+    transition: none !important;
+  }
+
+  .lab-pulse::before {
+    animation: none !important;
+    transform: scale(1.45);
+    opacity: 0.28;
+  }
+
+  .lab-pipeline-rail::after {
+    transform: scaleX(1) !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .lab-pipeline-rail-vertical::after {
+    transform: scaleY(1) !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .lab-media-zoom,
+  .lab-arrow-nudge {
+    transition: none !important;
+  }
+}
