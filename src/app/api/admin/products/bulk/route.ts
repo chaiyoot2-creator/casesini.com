@@ -19,6 +19,7 @@ const categoryEnum = z.enum([
   "mini-pc",
   "edge-ai",
   "local-ai",
+  "lab-outlet",
   "ai-companions",
   "ai-robotics",
   "gadgets",
