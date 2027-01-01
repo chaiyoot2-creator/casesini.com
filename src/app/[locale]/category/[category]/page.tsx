@@ -7,7 +7,10 @@ import { getPublishedProductsByCategory } from "../../_lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORY_VISUAL_IMAGES } from "@/lib/category-visuals";
 import { Link } from "@/components/navigation";
-import { PRODUCT_CATEGORIES } from "@/components/types";
+import {
+  VISIBLE_PRODUCT_CATEGORIES,
+  isHiddenStorefrontCategory,
+} from "@/components/types";
 import { getSiteUrl } from "@/lib/env";
 import {
   getCategorySeo,
@@ -34,8 +37,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, category } = await params;
   const safeLocale = locale === "en" ? "en" : "th";
-  if (!isValidCategory(category)) {
-    return { title: "Category Not Found" };
+  if (!isValidCategory(category) || isHiddenStorefrontCategory(category)) {
+    return {
+      title: "Category Not Found",
+      robots: { index: false, follow: false },
+    };
   }
   const seo = getCategorySeo(category, safeLocale);
   return {
@@ -60,7 +66,7 @@ export default async function CategoryLandingPage({
   const safeLocale = locale === "en" ? "en" : "th";
   setRequestLocale(safeLocale);
 
-  if (!isValidCategory(category)) {
+  if (!isValidCategory(category) || isHiddenStorefrontCategory(category)) {
     notFound();
   }
 
@@ -135,7 +141,7 @@ export default async function CategoryLandingPage({
 
             {/* Category Switcher Pills */}
             <div className="flex flex-wrap gap-2 pt-2">
-              {PRODUCT_CATEGORIES.map((cat) => {
+              {VISIBLE_PRODUCT_CATEGORIES.map((cat) => {
                 const label = getCategorySeo(cat, safeLocale).name;
                 const active = cat === category;
                 return (

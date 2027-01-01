@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { getSiteUrl } from "@/lib/env";
-import { PRODUCT_CATEGORIES } from "@/components/types";
+import { VISIBLE_PRODUCT_CATEGORIES } from "@/components/types";
 import { getPublishedArticles } from "@/lib/content/articles";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
 
     // 2. Clean SEO Category Landing Pages
-    for (const cat of PRODUCT_CATEGORIES) {
+    for (const cat of VISIBLE_PRODUCT_CATEGORIES) {
       entries.push({
         url: `${siteUrl}/${locale}/category/${cat}`,
         lastModified: now,

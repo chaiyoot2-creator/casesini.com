@@ -82,6 +82,20 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   "accessories",
 ];
 
+/**
+ * Categories temporarily hidden from public storefront navigation, catalog filters,
+ * category landing pages, sitemap, and llms.txt while remaining valid in DB/Admin/MCP.
+ */
+export const HIDDEN_STOREFRONT_CATEGORIES: ReadonlySet<ProductCategory> =
+  new Set<ProductCategory>(["phone-cases"]);
+
+export const VISIBLE_PRODUCT_CATEGORIES: ProductCategory[] =
+  PRODUCT_CATEGORIES.filter((c) => !HIDDEN_STOREFRONT_CATEGORIES.has(c));
+
+export function isHiddenStorefrontCategory(category: string): boolean {
+  return HIDDEN_STOREFRONT_CATEGORIES.has(category as ProductCategory);
+}
+
 export const CATEGORY_CODES: Record<ProductCategory, string> = {
   "mini-pc": "MINI-PC",
   "edge-ai": "EDGE-AI",

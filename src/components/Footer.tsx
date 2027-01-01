@@ -4,7 +4,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Clock, ShieldCheck, CreditCard, ArrowRight, BellRing } from "lucide-react";
 import { Link } from "./navigation";
-import { PRODUCT_CATEGORIES } from "./types";
+import { VISIBLE_PRODUCT_CATEGORIES } from "./types";
 import { BrandLogo } from "./BrandLogo";
 import {
   FacebookIcon,
@@ -83,7 +83,7 @@ export function Footer() {
               {t("categoriesHeading")}
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {PRODUCT_CATEGORIES.map((cat) => (
+              {VISIBLE_PRODUCT_CATEGORIES.map((cat) => (
                 <li key={cat}>
                   <Link
                     href={`/category/${cat}`}

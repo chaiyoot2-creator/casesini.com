@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, RotateCcw, PackageOpen } from "lucide-react";
 import { ProductCard } from "./ProductCard";
-import { PRODUCT_CATEGORIES, type PublicProduct } from "./types";
+import { VISIBLE_PRODUCT_CATEGORIES, type PublicProduct } from "./types";
 import { useRouter } from "./navigation";
 import {
   HARDWARE_QUICK_FILTERS,
@@ -43,7 +43,7 @@ export function CatalogClient({ products }: CatalogClientProps) {
     : "";
 
   const [category, setCategory] = useState<string>(
-    PRODUCT_CATEGORIES.includes(initialCategory as ProductCategory)
+    VISIBLE_PRODUCT_CATEGORIES.includes(initialCategory as ProductCategory)
       ? initialCategory
       : "all"
   );
@@ -62,7 +62,7 @@ export function CatalogClient({ products }: CatalogClientProps) {
   const spQ = searchParams.get("q") ?? "";
   const spSort = (searchParams.get("sort") as SortMode) || "featured";
   const spSpecRaw = searchParams.get("spec") ?? "";
-  const normalizedSpCat = PRODUCT_CATEGORIES.includes(spCat as ProductCategory)
+  const normalizedSpCat = VISIBLE_PRODUCT_CATEGORIES.includes(spCat as ProductCategory)
     ? spCat
     : "all";
   const normalizedSpSort: SortMode = [
@@ -201,7 +201,7 @@ export function CatalogClient({ products }: CatalogClientProps) {
         >
           {tCat("all")}
         </button>
-        {PRODUCT_CATEGORIES.map((cat) => (
+        {VISIBLE_PRODUCT_CATEGORIES.map((cat) => (
           <button
             key={cat}
             type="button"

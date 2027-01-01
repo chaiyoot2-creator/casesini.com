@@ -41,7 +41,7 @@ import {
 import {
   CATEGORY_CODES,
   CUSTOMER_WORKFLOW_STAGES,
-  PRODUCT_CATEGORIES,
+  VISIBLE_PRODUCT_CATEGORIES,
   extractTopSpecs,
 } from "@/components/types";
 import { formatMoney } from "@/lib/pricing";
@@ -508,7 +508,7 @@ export async function HomeLandingModern({
           </ScrollReveal>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-            {PRODUCT_CATEGORIES.map((cat, idx) => {
+            {VISIBLE_PRODUCT_CATEGORIES.map((cat, idx) => {
               const Icon = CATEGORY_ICONS[cat];
               const count = products.filter((p) => p.category === cat).length;
               return (

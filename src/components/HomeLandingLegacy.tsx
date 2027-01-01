@@ -27,7 +27,7 @@ import { CATEGORY_VISUAL_IMAGES, HERO_SHOWCASE_IMAGE } from "@/lib/category-visu
 import { INSTALLMENT_PLANS } from "@/lib/installments";
 import {
   CUSTOMER_WORKFLOW_STAGES,
-  PRODUCT_CATEGORIES,
+  VISIBLE_PRODUCT_CATEGORIES,
   type PublicProduct,
 } from "@/components/types";
 import { formatMoney } from "@/lib/pricing";
@@ -360,7 +360,7 @@ export async function HomeLandingLegacy({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PRODUCT_CATEGORIES.map((cat) => {
+          {VISIBLE_PRODUCT_CATEGORIES.map((cat) => {
             const Icon = CATEGORY_ICONS[cat];
             const count = products.filter((p) => p.category === cat).length;
             return (

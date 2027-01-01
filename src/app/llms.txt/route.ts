@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublishedProducts } from "@/app/[locale]/_lib/catalog";
 import { getSiteUrl } from "@/lib/env";
-import { PRODUCT_CATEGORIES } from "@/components/types";
+import { VISIBLE_PRODUCT_CATEGORIES } from "@/components/types";
 import { CATEGORY_SEO_MAP } from "@/lib/seo/categories";
 import { getPublishedArticles } from "@/lib/content/articles";
 
@@ -35,7 +35,7 @@ export async function GET() {
     "## Hardware Categories",
   ];
 
-  for (const cat of PRODUCT_CATEGORIES) {
+  for (const cat of VISIBLE_PRODUCT_CATEGORIES) {
     const info = CATEGORY_SEO_MAP[cat];
     lines.push(
       `- [${info.en.name} (${info.th.name})](${siteUrl}/th/category/${cat}): ${info.en.metaDescription} (EN: ${siteUrl}/en/category/${cat})`

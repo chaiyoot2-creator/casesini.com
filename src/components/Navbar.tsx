@@ -26,6 +26,7 @@ import {
 import { Link, usePathname, useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { BrandLogo } from "./BrandLogo";
+import { isHiddenStorefrontCategory } from "./types";
 
 interface NavCategoryItem {
   href: string;
@@ -60,16 +61,18 @@ export function Navbar() {
   const displayCurrency = hydrated ? currency : "THB";
   const displayTheme = hydrated ? theme : "dark";
 
-  const navCategories: NavCategoryItem[] = [
-    { href: "/category/mini-pc", label: t("miniPc"), key: "mini-pc", icon: Cpu },
-    { href: "/category/edge-ai", label: t("edgeAi"), key: "edge-ai", icon: Gauge },
-    { href: "/category/local-ai", label: t("localAi"), key: "local-ai", icon: Layers },
-    { href: "/category/ai-companions", label: t("aiCompanions"), key: "ai-companions", icon: Sparkles },
-    { href: "/category/ai-robotics", label: t("aiRobotics"), key: "ai-robotics", icon: Bot },
-    { href: "/category/gadgets", label: t("gadgets"), key: "gadgets", icon: Terminal },
-    { href: "/category/phone-cases", label: t("phoneCases"), key: "phone-cases", icon: Smartphone },
-    { href: "/category/accessories", label: t("accessories"), key: "accessories", icon: Cable },
-  ];
+  const navCategories: NavCategoryItem[] = (
+    [
+      { href: "/category/mini-pc", label: t("miniPc"), key: "mini-pc", icon: Cpu },
+      { href: "/category/edge-ai", label: t("edgeAi"), key: "edge-ai", icon: Gauge },
+      { href: "/category/local-ai", label: t("localAi"), key: "local-ai", icon: Layers },
+      { href: "/category/ai-companions", label: t("aiCompanions"), key: "ai-companions", icon: Sparkles },
+      { href: "/category/ai-robotics", label: t("aiRobotics"), key: "ai-robotics", icon: Bot },
+      { href: "/category/gadgets", label: t("gadgets"), key: "gadgets", icon: Terminal },
+      { href: "/category/phone-cases", label: t("phoneCases"), key: "phone-cases", icon: Smartphone },
+      { href: "/category/accessories", label: t("accessories"), key: "accessories", icon: Cable },
+    ] satisfies NavCategoryItem[]
+  ).filter((item) => !isHiddenStorefrontCategory(item.key));
 
   const isCatalogActive =
     pathname === "/products" || pathname.startsWith("/category/");
