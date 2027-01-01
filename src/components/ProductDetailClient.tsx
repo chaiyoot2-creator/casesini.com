@@ -23,6 +23,7 @@ import {
 import { Link, useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
+import { ProductBenchmarkSection } from "./ProductBenchmarkSection";
 import {
   CATEGORY_CODES,
   formatDualPrice,
@@ -491,6 +492,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 ))}
               </ul>
             </section>
+
+            <ProductBenchmarkSection product={product} />
 
             {specEntries.length > 0 ? (
               <section className="surface-card overflow-hidden rounded-2xl">
@@ -1089,6 +1092,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             ))}
           </ul>
         </section>
+
+        <ProductBenchmarkSection product={product} />
 
         {specEntries.length > 0 ? (
           <section className="surface-card overflow-hidden rounded-2xl">

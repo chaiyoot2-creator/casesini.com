@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPublishedProducts } from "@/app/[locale]/_lib/catalog";
 import { getSiteUrl } from "@/lib/env";
 import { getPublishedArticles } from "@/lib/content/articles";
+import { resolveProductBenchmarks } from "@/lib/benchmarks";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,63 @@ export async function GET() {
       lines.push("- Key Specifications:");
       for (const [k, v] of specEntries) {
         lines.push(`  - ${k}: ${v}`);
+      }
+    }
+
+    const { benchmarks, aiProfile } = resolveProductBenchmarks(
+      p.en_content,
+      p.category,
+      "en"
+    );
+    if (benchmarks.length > 0 || aiProfile) {
+      lines.push("- Benchmarks & AI Readiness:");
+      if (aiProfile?.total_tops || aiProfile?.npu_tops) {
+        lines.push(
+          `  - AI TOPS: ${aiProfile.total_tops ?? aiProfile.npu_tops}`
+        );
+      }
+      if (aiProfile?.memory_bandwidth_gbs) {
+        lines.push(`  - Memory Bandwidth: ${aiProfile.memory_bandwidth_gbs}`);
+      }
+      if (aiProfile?.max_ram_gb) {
+        const upg =
+          aiProfile.ram_upgradeable === true
+            ? "upgradeable"
+            : aiProfile.ram_upgradeable === false
+              ? "soldered"
+              : "";
+        lines.push(
+          `  - Max RAM: ${aiProfile.max_ram_gb} GB${upg ? ` (${upg})` : ""}`
+        );
+      }
+      if (aiProfile?.tdp_profile) {
+        lines.push(`  - Thermal / TDP: ${aiProfile.tdp_profile}`);
+      }
+      if (aiProfile?.model_fit && aiProfile.model_fit.length > 0) {
+        lines.push(
+          `  - LLM Model Fit (Q4_K_M): ${aiProfile.model_fit
+            .map(
+              (m) =>
+                `${m.model_tier}: ${m.rating}${m.est_speed ? ` (${m.est_speed})` : ""}`
+            )
+            .join(" | ")}`
+        );
+      }
+      for (const b of benchmarks) {
+        const tag =
+          b.source_type === "lab_tested"
+            ? "[Lab Tested]"
+            : b.source_type === "manufacturer"
+              ? "[Manufacturer]"
+              : "[Chip Reference]";
+        lines.push(`  - ${b.metric}: ${b.value} ${tag}`);
+      }
+      if (aiProfile?.cpu_tiers && aiProfile.cpu_tiers.length >= 2) {
+        lines.push(
+          `  - CPU Tiers: ${aiProfile.cpu_tiers
+            .map((t) => `${t.cpu} (${t.tdp}${t.r23_multi ? `, ${t.r23_multi}` : ""}) — ${t.best_for}`)
+            .join(" | ")}`
+        );
       }
     }
 

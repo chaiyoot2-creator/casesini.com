@@ -66,6 +66,8 @@ function serializePublicProduct(
       specs: p.th_content.specs,
       target_audience: p.th_content.target_audience,
       keywords: p.th_content.keywords,
+      ...(p.th_content.benchmarks ? { benchmarks: p.th_content.benchmarks } : {}),
+      ...(p.th_content.ai_profile ? { ai_profile: p.th_content.ai_profile } : {}),
     },
     en: {
       title: p.en_content.title,
@@ -76,6 +78,8 @@ function serializePublicProduct(
       specs: p.en_content.specs,
       target_audience: p.en_content.target_audience,
       keywords: p.en_content.keywords,
+      ...(p.en_content.benchmarks ? { benchmarks: p.en_content.benchmarks } : {}),
+      ...(p.en_content.ai_profile ? { ai_profile: p.en_content.ai_profile } : {}),
     },
     images: p.images,
     video_url: p.video_url ?? null,

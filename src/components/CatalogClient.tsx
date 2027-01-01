@@ -7,6 +7,11 @@ import { Search, SlidersHorizontal, RotateCcw, PackageOpen } from "lucide-react"
 import { ProductCard } from "./ProductCard";
 import { PRODUCT_CATEGORIES, type PublicProduct } from "./types";
 import { useRouter } from "./navigation";
+import {
+  HARDWARE_QUICK_FILTERS,
+  matchesHardwareFilter,
+  type HardwareQuickFilterId,
+} from "@/lib/benchmarks";
 import type { ProductCategory } from "@/db/schema";
 
 interface CatalogClientProps {
@@ -26,6 +31,16 @@ export function CatalogClient({ products }: CatalogClientProps) {
   const initialCategory = searchParams.get("category") ?? "all";
   const initialQuery = searchParams.get("q") ?? "";
   const initialSort = (searchParams.get("sort") as SortMode) || "featured";
+  const validFilterIds = useMemo(
+    () => new Set<string>(HARDWARE_QUICK_FILTERS.map((f) => f.id)),
+    []
+  );
+  const initialSpecRaw = searchParams.get("spec") ?? "";
+  const initialSpec: HardwareQuickFilterId | "" = validFilterIds.has(
+    initialSpecRaw
+  )
+    ? (initialSpecRaw as HardwareQuickFilterId)
+    : "";
 
   const [category, setCategory] = useState<string>(
     PRODUCT_CATEGORIES.includes(initialCategory as ProductCategory)
@@ -38,11 +53,15 @@ export function CatalogClient({ products }: CatalogClientProps) {
       ? initialSort
       : "featured"
   );
+  const [specFilter, setSpecFilter] = useState<HardwareQuickFilterId | "">(
+    initialSpec
+  );
 
   // Sync local filter state when URL search params change (e.g. Back/Forward or nav links)
   const spCat = searchParams.get("category") ?? "all";
   const spQ = searchParams.get("q") ?? "";
   const spSort = (searchParams.get("sort") as SortMode) || "featured";
+  const spSpecRaw = searchParams.get("spec") ?? "";
   const normalizedSpCat = PRODUCT_CATEGORIES.includes(spCat as ProductCategory)
     ? spCat
     : "all";
@@ -54,53 +73,79 @@ export function CatalogClient({ products }: CatalogClientProps) {
   ].includes(spSort)
     ? spSort
     : "featured";
+  const normalizedSpSpec: HardwareQuickFilterId | "" = validFilterIds.has(
+    spSpecRaw
+  )
+    ? (spSpecRaw as HardwareQuickFilterId)
+    : "";
 
   const [prevSearchKey, setPrevSearchKey] = useState(
-    `${normalizedSpCat}|${spQ}|${normalizedSpSort}`
+    `${normalizedSpCat}|${spQ}|${normalizedSpSort}|${normalizedSpSpec}`
   );
-  const currentSearchKey = `${normalizedSpCat}|${spQ}|${normalizedSpSort}`;
+  const currentSearchKey = `${normalizedSpCat}|${spQ}|${normalizedSpSort}|${normalizedSpSpec}`;
   if (currentSearchKey !== prevSearchKey) {
     setPrevSearchKey(currentSearchKey);
     setCategory(normalizedSpCat);
     setQuery(spQ);
     setSort(normalizedSpSort);
+    setSpecFilter(normalizedSpSpec);
   }
 
-  const syncUrl = (nextCat: string, nextQ: string, nextSort: SortMode) => {
+  const syncUrl = (
+    nextCat: string,
+    nextQ: string,
+    nextSort: SortMode,
+    nextSpec: HardwareQuickFilterId | ""
+  ) => {
     const params = new URLSearchParams();
     if (nextCat && nextCat !== "all") params.set("category", nextCat);
     if (nextQ.trim()) params.set("q", nextQ.trim());
     if (nextSort !== "featured") params.set("sort", nextSort);
+    if (nextSpec) params.set("spec", nextSpec);
     const qs = params.toString();
     router.replace(qs ? `/products?${qs}` : "/products", { scroll: false });
   };
 
   const handleCategoryChange = (next: string) => {
     setCategory(next);
-    syncUrl(next, query, sort);
+    syncUrl(next, query, sort, specFilter);
   };
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
-    syncUrl(category, val, sort);
+    syncUrl(category, val, sort, specFilter);
   };
 
   const handleSortChange = (next: SortMode) => {
     setSort(next);
-    syncUrl(category, query, next);
+    syncUrl(category, query, next, specFilter);
+  };
+
+  const handleSpecToggle = (next: HardwareQuickFilterId) => {
+    const toggled = specFilter === next ? "" : next;
+    setSpecFilter(toggled);
+    syncUrl(category, query, sort, toggled);
   };
 
   const handleReset = () => {
     setCategory("all");
     setQuery("");
     setSort("featured");
+    setSpecFilter("");
     router.replace("/products", { scroll: false });
   };
+
+  const showQuickFilters =
+    category === "all" ||
+    category === "mini-pc" ||
+    category === "edge-ai" ||
+    category === "local-ai";
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = products.filter((p) => {
       if (category !== "all" && p.category !== category) return false;
+      if (specFilter && !matchesHardwareFilter(p, specFilter)) return false;
       if (!q) return true;
       const content = locale === "th" ? p.th_content : p.en_content;
       const haystack = [
@@ -133,7 +178,7 @@ export function CatalogClient({ products }: CatalogClientProps) {
       );
     }
     return list;
-  }, [products, category, query, sort, locale]);
+  }, [products, category, query, sort, specFilter, locale]);
 
   return (
     <div className="space-y-6">
@@ -173,6 +218,33 @@ export function CatalogClient({ products }: CatalogClientProps) {
           </button>
         ))}
       </div>
+
+      {/* Hardware Quick-Filter Pills */}
+      {showQuickFilters ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[var(--ink-subtle)]">
+            {t("quickFilterLabel")}:
+          </span>
+          {HARDWARE_QUICK_FILTERS.map((f) => {
+            const active = specFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleSpecToggle(f.id)}
+                className={`min-h-[34px] whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan-text)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {t(f.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       {/* Search & Sort Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

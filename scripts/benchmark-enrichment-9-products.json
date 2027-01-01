@@ -1,0 +1,966 @@
+[
+  {
+    "slug": "minisforum-ms-03-core-ultra-mini-workstation",
+    "product_id": "prod_a06b0575cbb3",
+    "category": "local-ai",
+    "en_specs_merged": {
+      "OS": "Windows 11 (Barebone requires OS installation)",
+      "Memory": "Dual-Channel DDR5 SO-DIMM (up to 128GB, 5600–7200MT/s)",
+      "Storage": "3× M.2 NVMe (2× PCIe 5.0 + 1× PCIe 4.0) + U.2 Enterprise SSD (up to 15TB)",
+      "Expansion": "Internal PCIe Expansion Slot",
+      "AI Compute": "50 TOPS NPU + 40 TOPS iGPU = 90 TOPS · Qwen3.5-35B up to 23.86 tok/s [Manufacturer]",
+      "Networking": "Native Dual 10GbE SFP+ + 10GbE RJ45 + 2.5GbE RJ45",
+      "CPU Options": "Intel Core Ultra 7 356H (16C/16T, 4.7GHz) / Core Ultra 5 336H (12C/12T, 4.6GHz, Intel vPro)",
+      "Brand / Model": "Minisforum MS-03 (Panther Lake)",
+      "Cooling & TDP": "Dual Heatpipes + Turbine Fan + PCM | 65–70W Balanced / 45W Quiet",
+      "Chassis & Weight": "1.7L Tool-Less Slide-Out (196 × 189 × 48 mm) | 1.4 kg gross",
+      "Memory Bandwidth": "Dual-Ch DDR5 SO-DIMM up to 128GB (5600–7200 MT/s · ~89.6–115 GB/s · Upgradeable)",
+      "LLM Model Fit": "7B–8B: Optimal (fast offline) | 12B–14B: Optimal (RAG & coding) | 32B–35B: Good (up to 23.86 tok/s, 64GB+ RAM) | 70B: Tight (needs 128GB RAM, ~4–6 tok/s est.)",
+      "CPU Benchmark": "Core Ultra 7 356H: Cinebench R23 ~2,010–2,110 SC / ~18,100–20,700 MC [Chip Ref]; Core Ultra 5 336H: ~1,800–1,950 SC / ~13,300–14,500 MC [Chip Ref]",
+      "Storage Speed": "Dual M.2 PCIe 5.0 NVMe (up to 14,000 MB/s class) + PCIe 4.0 + U.2 Enterprise [Manufacturer]",
+      "Thermal & Power": "65–70W Balanced / 45W Quiet · Dual Heatpipes + Turbine Fan + PCM [Manufacturer]",
+      "Reliability / 24-7": "Intel vPro · Tool-Free Slide-Out Chassis · Dual 10GbE SFP+ + 10GbE RJ45 + 2.5GbE",
+      "Local AI Stack": "100% Offline Ready · Ollama, LM Studio, llama.cpp, OpenVINO, Local RAG (PDF/Docs)",
+      "CPU Tier Guide": "Core Ultra 5 336H (12C · 45–65W · ~13,900 R23) — Enterprise vPro & 14B–32B AI | Core Ultra 7 356H (16C · 65–70W · ~19,400 R23) — Heavy 32B–70B Local LLM & 10GbE Node"
+    },
+    "th_specs_merged": {
+      "OS": "Windows 11 (Barebone requires OS installation)",
+      "Memory": "Dual-Channel DDR5 SO-DIMM (up to 128GB, 5600–7200MT/s)",
+      "Storage": "3× M.2 NVMe (2× PCIe 5.0 + 1× PCIe 4.0) + U.2 Enterprise SSD (up to 15TB)",
+      "Expansion": "Internal PCIe Expansion Slot",
+      "AI Compute": "Up to 50 TOPS NPU + 40 TOPS iGPU (Qwen3.5-35B up to 23.86 tok/s)",
+      "Networking": "Native Dual 10GbE SFP+ + 10GbE RJ45 + 2.5GbE RJ45",
+      "CPU Options": "Intel Core Ultra 7 356H (16C/16T, 4.7GHz) / Core Ultra 5 336H (12C/12T, 4.6GHz, Intel vPro)",
+      "Brand / Model": "Minisforum MS-03 (Panther Lake)",
+      "Cooling & TDP": "Dual Heatpipes + Turbine Fan + PCM | 65–70W Balanced / 45W Quiet",
+      "Chassis & Weight": "1.7L Tool-Less Slide-Out (196 × 189 × 48 mm) | 1.4 kg gross",
+      "พลังประมวลผล AI": "50 TOPS NPU + 40 TOPS iGPU = 90 TOPS · Qwen3.5-35B สูงสุด 23.86 tok/s [ผู้ผลิต]",
+      "แบนด์วิดท์หน่วยความจำ": "Dual-Ch DDR5 SO-DIMM สูงสุด 128GB (5600–7200 MT/s · ~89.6–115 GB/s · อัปเกรดได้)",
+      "ขนาดโมเดล LLM ที่รองรับ": "7B–8B: ลื่นมาก (แชทออฟไลน์เร็ว) | 12B–14B: ลื่นมาก (RAG & เขียนโค้ด) | 32B–35B: ใช้งานได้ดี (สูงสุด 23.86 tok/s, แนะนำ RAM 64GB+) | 70B: ตึง (ต้องใช้ RAM 128GB, ประมาณ ~4–6 tok/s)",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Core Ultra 7 356H: Cinebench R23 ~2,010–2,110 SC / ~18,100–20,700 MC [อ้างอิงชิป]; Core Ultra 5 336H: ~1,800–1,950 SC / ~13,300–14,500 MC [อ้างอิงชิป]",
+      "ความเร็วสตอเรจ": "Dual M.2 PCIe 5.0 NVMe (ระดับสูงสุด 14,000 MB/s) + PCIe 4.0 + U.2 Enterprise [ผู้ผลิต]",
+      "การระบายความร้อนและกำลังไฟ": "65–70W Balanced / 45W Quiet · Dual Heatpipes + Turbine Fan + PCM [ผู้ผลิต]",
+      "ความทนทาน 24/7": "Intel vPro · เคสสไลด์ Tool-Free · Dual 10GbE SFP+ + 10GbE RJ45 + 2.5GbE",
+      "ซอฟต์แวร์ Local AI": "ออฟไลน์ 100% · Ollama, LM Studio, llama.cpp, OpenVINO, Local RAG (PDF/Docs)",
+      "เทียบระดับ CPU ในรุ่น": "Core Ultra 5 336H (12C · 45–65W · ~13,900 R23) — องค์กร vPro & AI 14B–32B | Core Ultra 7 356H (16C · 65–70W · ~19,400 R23) — Local LLM 32B–70B & โหนด 10GbE"
+    },
+    "benchmarks": [
+      {
+        "category": "ai",
+        "metric": "Qwen3.5-35B Local LLM",
+        "value": "Up to 23.86 tok/s",
+        "tool": "Local LLM",
+        "source_type": "manufacturer"
+      },
+      {
+        "category": "cpu",
+        "metric": "Core Ultra 7 356H — Cinebench R23",
+        "value": "~2,010–2,110 SC / ~18,100–20,700 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Core Ultra 5 336H — Cinebench R23",
+        "value": "~1,800–1,950 SC / ~13,300–14,500 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "storage",
+        "metric": "Dual M.2 PCIe 5.0 NVMe",
+        "value": "Up to 14,000 MB/s class",
+        "tool": "NVMe Gen5",
+        "source_type": "manufacturer"
+      },
+      {
+        "category": "thermal",
+        "metric": "TDP & Cooling Envelope",
+        "value": "65–70W Balanced / 45W Quiet",
+        "tool": "Dual Heatpipes + Turbine + PCM",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "local-ai",
+      "npu_tops": "50 TOPS",
+      "igpu_tops": "40 TOPS",
+      "total_tops": "90 TOPS",
+      "memory_bandwidth_gbs": "~89.6–115 GB/s",
+      "max_ram_gb": 128,
+      "ram_upgradeable": true,
+      "tdp_profile": "65–70W Balanced / 45W Quiet",
+      "storage_speed": "Dual M.2 PCIe 5.0 NVMe (up to 14,000 MB/s class) + PCIe 4.0 + U.2",
+      "upgrade_access": "Tool-Free Slide-Out Chassis",
+      "offline_ready": true,
+      "supported_runtimes": [
+        "Ollama",
+        "LM Studio",
+        "llama.cpp",
+        "OpenVINO",
+        "Local RAG (PDF/Docs)"
+      ],
+      "reliability_badges": [
+        "Intel vPro",
+        "Tool-Free Slide-Out Chassis",
+        "Dual 10GbE SFP+",
+        "10GbE RJ45",
+        "2.5GbE"
+      ],
+      "model_fit": [
+        {
+          "model_tier": "7B–8B (Q4)",
+          "rating": "optimal",
+          "note": "fast offline"
+        },
+        {
+          "model_tier": "12B–14B (Q4)",
+          "rating": "optimal",
+          "note": "RAG & coding"
+        },
+        {
+          "model_tier": "32B–35B (Q4)",
+          "rating": "good",
+          "est_speed": "up to 23.86 tok/s",
+          "note": "64GB+ RAM recommended"
+        },
+        {
+          "model_tier": "70B (Q4)",
+          "rating": "tight",
+          "est_speed": "~4–6 tok/s est.",
+          "note": "needs 128GB RAM"
+        }
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "Core Ultra 5 336H",
+          "tdp": "45–65W",
+          "r23_multi": "~13,900 R23",
+          "best_for": "Enterprise vPro & 14B–32B AI",
+          "score_pct": 72
+        },
+        {
+          "cpu": "Core Ultra 7 356H",
+          "tdp": "65–70W",
+          "r23_multi": "~19,400 R23",
+          "best_for": "Heavy 32B–70B Local LLM & 10GbE Node",
+          "score_pct": 100
+        }
+      ]
+    }
+  },
+  {
+    "slug": "aoostar-work-470-ryzen-ai-9-hx-470-mini-pc",
+    "product_id": "prod_d5753e0908b0",
+    "category": "local-ai",
+    "en_specs_merged": {
+      "CPU": "AMD Ryzen AI 9 HX 470 (Zen 5, 12C/24T, up to 5.2GHz)",
+      "GPU": "AMD Radeon 890M (16CU, up to 3.1GHz)",
+      "Memory": "32GB Onboard High-Speed LPDDR5",
+      "Cooling": "Glacier 4.0 Airflow + VC Vapor Chamber",
+      "Storage": "3× M.2 NVMe PCIe 4.0 Slots (1× PCIe 4.0×4 + 2× PCIe 4.0×2)",
+      "Networking": "Dual 2.5GbE LAN (2.5G RJ45 ×2)",
+      "Front Ports": "USB4 (40Gbps) ×1, USB 3.2 Gen2 Type-A ×2, 3.5mm Audio Jack, Built-in Mic, Fingerprint Power Button (Windows Hello)",
+      "Brand / Model": "AOOSTAR WORK 470 (CNC Aluminum Unibody)",
+      "Display Outputs": "Quad Display up to 8K (USB4 ×2 + HDMI ×1 + DP ×1)",
+      "eGPU / Expansion": "Dedicated OCuLink Port + Dual Full-Function USB4 (40Gbps)",
+      "Rear & Side Ports": "USB4 (40Gbps) ×1, Dual 2.5G LAN, HDMI ×1, DP ×1, USB 3.2 ×1, USB 2.0 ×1, DC In, Dedicated OCuLink (Side)",
+      "AI Compute": "55 TOPS XDNA 2 NPU · Up to 86 Total Platform TOPS (NPU + CPU + Radeon 890M) [Chip Ref]",
+      "Memory Bandwidth": "32GB Onboard LPDDR5X (Soldered, up to ~120–136.5 GB/s @ 7500–8533 MT/s · Non-upgradeable)",
+      "LLM Model Fit": "7B–8B: Optimal (high-speed offline) | 12B–14B: Optimal (coding & local RAG) | 32B: Tight (~20GB model fits 32GB RAM with modest context) | 70B: Not Recommended (add eGPU via OCuLink)",
+      "CPU Benchmark": "Ryzen AI 9 HX 470 (12C/24T): Cinebench R23 ~2,040–2,090 SC / ~21,000–24,100 MC [Chip Ref]; Radeon 890M (16CU RDNA 3.5): 1080p Creator & Gaming iGPU [Chip Ref]",
+      "Storage Speed": "3× M.2 NVMe PCIe 4.0 (1× PCIe 4.0×4 up to ~7,000 MB/s class + 2× PCIe 4.0×2) [Manufacturer]",
+      "Thermal & Power": "Glacier 4.0 Airflow + VC Vapor Chamber · High-Sustained TDP Cooling [Manufacturer]",
+      "Reliability / 24-7": "CNC Aluminum Unibody · Dedicated OCuLink 64Gbps eGPU · Dual 2.5GbE · Fingerprint Power",
+      "Local AI Stack": "100% Offline Ready · Ollama, LM Studio, llama.cpp (Vulkan/ROCm), ComfyUI (via OCuLink eGPU), Local RAG"
+    },
+    "th_specs_merged": {
+      "CPU": "AMD Ryzen AI 9 HX 470 (Zen 5, 12C/24T, up to 5.2GHz)",
+      "GPU": "AMD Radeon 890M (16CU, up to 3.1GHz)",
+      "Memory": "32GB Onboard High-Speed LPDDR5",
+      "Cooling": "Glacier 4.0 Airflow + VC Vapor Chamber",
+      "Storage": "3× M.2 NVMe PCIe 4.0 Slots (1× PCIe 4.0×4 + 2× PCIe 4.0×2)",
+      "Networking": "Dual 2.5GbE LAN (2.5G RJ45 ×2)",
+      "Front Ports": "USB4 (40Gbps) ×1, USB 3.2 Gen2 Type-A ×2, 3.5mm Audio Jack, Built-in Mic, Fingerprint Power Button (Windows Hello)",
+      "Brand / Model": "AOOSTAR WORK 470 (CNC Aluminum Unibody)",
+      "Display Outputs": "Quad Display up to 8K (USB4 ×2 + HDMI ×1 + DP ×1)",
+      "eGPU / Expansion": "Dedicated OCuLink Port + Dual Full-Function USB4 (40Gbps)",
+      "Rear & Side Ports": "USB4 (40Gbps) ×1, Dual 2.5G LAN, HDMI ×1, DP ×1, USB 3.2 ×1, USB 2.0 ×1, DC In, Dedicated OCuLink (Side)",
+      "พลังประมวลผล AI": "55 TOPS XDNA 2 NPU · รวมสูงสุด 86 Total Platform TOPS (NPU + CPU + Radeon 890M) [อ้างอิงชิป]",
+      "แบนด์วิดท์หน่วยความจำ": "32GB Onboard LPDDR5X (ฝังบอร์ด, สูงสุด ~120–136.5 GB/s @ 7500–8533 MT/s · อัปเกรดไม่ได้)",
+      "ขนาดโมเดล LLM ที่รองรับ": "7B–8B: ลื่นมาก (ออฟไลน์ความเร็วสูง) | 12B–14B: ลื่นมาก (เขียนโค้ด & RAG ในเครื่อง) | 32B: ตึง (โมเดล ~20GB พอดี RAM 32GB เหลือ Context ปานกลาง) | 70B: ไม่แนะนำ (แนะนำต่อ eGPU ผ่าน OCuLink)",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Ryzen AI 9 HX 470 (12C/24T): Cinebench R23 ~2,040–2,090 SC / ~21,000–24,100 MC [อ้างอิงชิป]; Radeon 890M (16CU RDNA 3.5): iGPU งานครีเอเตอร์และเกม 1080p [อ้างอิงชิป]",
+      "ความเร็วสตอเรจ": "3× M.2 NVMe PCIe 4.0 (1× PCIe 4.0×4 ระดับสูงสุด ~7,000 MB/s + 2× PCIe 4.0×2) [ผู้ผลิต]",
+      "การระบายความร้อนและกำลังไฟ": "Glacier 4.0 Airflow + VC Vapor Chamber · ระบายความร้อนรองรับ TDP สูงต่อเนื่อง [ผู้ผลิต]",
+      "ความทนทาน 24/7": "CNC Aluminum Unibody · พอร์ต OCuLink 64Gbps eGPU · Dual 2.5GbE · ปุ่มเปิดสแกนนิ้ว",
+      "ซอฟต์แวร์ Local AI": "ออฟไลน์ 100% · Ollama, LM Studio, llama.cpp (Vulkan/ROCm), ComfyUI (ผ่าน OCuLink eGPU), Local RAG"
+    },
+    "benchmarks": [
+      {
+        "category": "ai",
+        "metric": "AMD XDNA 2 NPU / Platform AI",
+        "value": "55 TOPS NPU / up to 86 Total TOPS",
+        "tool": "INT8 Spec",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Ryzen AI 9 HX 470 — Cinebench R23",
+        "value": "~2,040–2,090 SC / ~21,000–24,100 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "gpu",
+        "metric": "Radeon 890M (16CU RDNA 3.5)",
+        "value": "1080p Creator & Gaming iGPU",
+        "tool": "iGPU Class",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "storage",
+        "metric": "3× M.2 NVMe PCIe 4.0",
+        "value": "1× Gen4×4 (~7,000 MB/s class) + 2× Gen4×2",
+        "tool": "NVMe Gen4",
+        "source_type": "manufacturer"
+      },
+      {
+        "category": "thermal",
+        "metric": "Cooling Architecture",
+        "value": "Glacier 4.0 Airflow + VC Vapor Chamber",
+        "tool": "Manufacturer Spec",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "local-ai",
+      "npu_tops": "55 TOPS",
+      "total_tops": "86 TOPS",
+      "memory_bandwidth_gbs": "~120–136.5 GB/s",
+      "max_ram_gb": 32,
+      "ram_upgradeable": false,
+      "tdp_profile": "Glacier 4.0 + VC Vapor Chamber",
+      "storage_speed": "3× M.2 NVMe PCIe 4.0 (1× Gen4×4 up to ~7,000 MB/s class)",
+      "offline_ready": true,
+      "supported_runtimes": [
+        "Ollama",
+        "LM Studio",
+        "llama.cpp (Vulkan/ROCm)",
+        "ComfyUI (OCuLink eGPU)",
+        "Local RAG"
+      ],
+      "reliability_badges": [
+        "CNC Aluminum Unibody",
+        "OCuLink 64Gbps eGPU",
+        "Dual 2.5GbE",
+        "Fingerprint Power"
+      ],
+      "model_fit": [
+        {
+          "model_tier": "7B–8B (Q4)",
+          "rating": "optimal",
+          "note": "high-speed offline"
+        },
+        {
+          "model_tier": "12B–14B (Q4)",
+          "rating": "optimal",
+          "note": "coding & local RAG"
+        },
+        {
+          "model_tier": "32B (Q4)",
+          "rating": "tight",
+          "note": "~20GB model fits 32GB RAM with modest context"
+        },
+        {
+          "model_tier": "70B (Q4)",
+          "rating": "not_recommended",
+          "note": "add eGPU via OCuLink"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "limyee-m10-amd-r2314-dual-2-5g-mini-pc",
+    "product_id": "prod_27b209a983f0",
+    "category": "mini-pc",
+    "en_specs_merged": {
+      "Memory": "Dual-Channel SO-DIMM DDR4 (M10/L10) or DDR5 (N100/N150/U10), up to 64GB",
+      "Network": "Dual 2.5GbE RJ45 LAN (2500Mbps; L10 Dual 1GbE) + WiFi 5/6",
+      "Storage": "2× M.2 2280 Slots (NVMe/SATA auto-adapt + NVMe, up to 2TB + 2TB)",
+      "Rear_Ports": "DC 12V, 2× RJ45 LAN, 1× HDMI 2.0, 1× DP 1.2, 2× USB 2.0",
+      "Brand_Model": "LIMYEE M10 Series",
+      "CPU_Options": "AMD Ryzen Embedded R2314 (15W TDP) / Intel N100 / Intel N150 / Core i5-12450H / Core Ultra 5 125H",
+      "Front_Ports": "2× USB 3.2 Gen2 (10Gbps), 1× Full-Function Type-C (PD/Data/4K), 3.5mm Audio, Power, Reset",
+      "Power_Supply": "DC 12V/5A (60W adapter included) or 65W USB-C PD",
+      "Warranty_Cert": "1-Year Hardware Warranty · 3C Cert 2026010901874532",
+      "Display_Output": "4K Triple Display (1× HDMI 2.0 + 1× DP 1.2 + 1× Full-Function Type-C)",
+      "Dimensions_Weight": "128 × 128 × 44.5 mm · ~409g net (420g gross) · VESA mount supported",
+      "CPU Benchmark": "Core Ultra 5 125H: Cinebench R23 ~1,680 SC / ~11,500–12,800 MC [Chip Ref]; i5-12450H: ~1,630 SC / ~8,500–9,300 MC [Chip Ref]; R2314: ~1,050 SC / ~3,800–4,200 MC [Chip Ref]; N150/N100: ~930 SC / ~2,500–2,800 MC [Chip Ref]",
+      "Storage Speed": "2× M.2 2280 NVMe/SATA Slots (up to 4TB total) · Dual 2.5GbE LAN (2,500 Mbps ×2)",
+      "Thermal & Power": "6W (N100/N150) / 15W (R2314) / 28–35W (12450H/125H) · DC 12V/5A 60W or 65W USB-C PD [Manufacturer]",
+      "Reliability / 24-7": "Dual 2.5GbE Homelab / Router Ready · Dual-Channel SO-DIMM up to 64GB · 3C Certified · VESA Ready",
+      "CPU Tier Guide": "Intel N100 / N150 (6W · ~2,650 R23) — 24/7 Soft Router, NAS & Proxmox | AMD R2314 (15W · ~4,000 R23) — Value Dual-2.5G Homelab | Core i5-12450H (35W · ~8,900 R23) — Heavy Office & Docker | Core Ultra 5 125H (28W · ~12,100 R23) — Multi-VM, Media & Entry Local AI (NPU)"
+    },
+    "th_specs_merged": {
+      "Memory": "Dual-Channel SO-DIMM DDR4 (M10/L10) or DDR5 (N100/N150/U10), up to 64GB",
+      "Network": "Dual 2.5GbE RJ45 LAN (2500Mbps; L10 Dual 1GbE) + WiFi 5/6",
+      "Storage": "2× M.2 2280 Slots (NVMe/SATA auto-adapt + NVMe, up to 2TB + 2TB)",
+      "Rear_Ports": "DC 12V, 2× RJ45 LAN, 1× HDMI 2.0, 1× DP 1.2, 2× USB 2.0",
+      "Brand_Model": "LIMYEE (凌壹) M10 Series",
+      "CPU_Options": "AMD Ryzen Embedded R2314 (15W TDP) / Intel N100 / Intel N150 / Core i5-12450H / Core Ultra 5 125H",
+      "Front_Ports": "2× USB 3.2 Gen2 (10Gbps), 1× Full-Function Type-C (PD/Data/4K), 3.5mm Audio, Power, Reset",
+      "Power_Supply": "DC 12V/5A (60W adapter included) or 65W USB-C PD",
+      "Warranty_Cert": "1-Year Hardware Warranty · 3C Cert 2026010901874532",
+      "Display_Output": "4K Triple Display (1× HDMI 2.0 + 1× DP 1.2 + 1× Full-Function Type-C)",
+      "Dimensions_Weight": "128 × 128 × 44.5 mm · ~409g net (420g gross) · VESA mount supported",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Core Ultra 5 125H: Cinebench R23 ~1,680 SC / ~11,500–12,800 MC [อ้างอิงชิป]; i5-12450H: ~1,630 SC / ~8,500–9,300 MC [อ้างอิงชิป]; R2314: ~1,050 SC / ~3,800–4,200 MC [อ้างอิงชิป]; N150/N100: ~930 SC / ~2,500–2,800 MC [อ้างอิงชิป]",
+      "ความเร็วสตอเรจ": "2× M.2 2280 NVMe/SATA (รวมสูงสุด 4TB) · Dual 2.5GbE LAN (2,500 Mbps ×2)",
+      "การระบายความร้อนและกำลังไฟ": "6W (N100/N150) / 15W (R2314) / 28–35W (12450H/125H) · อะแดปเตอร์ DC 12V/5A 60W หรือ USB-C PD 65W [ผู้ผลิต]",
+      "ความทนทาน 24/7": "พร้อมงาน Homelab / Router Dual 2.5GbE · Dual-Channel SO-DIMM สูงสุด 64GB · มาตรฐาน 3C · รองรับ VESA",
+      "เทียบระดับ CPU ในรุ่น": "Intel N100 / N150 (6W · ~2,650 R23) — Soft Router, NAS & Proxmox 24 ชม. | AMD R2314 (15W · ~4,000 R23) — Homelab Dual-2.5G คุ้มค่า | Core i5-12450H (35W · ~8,900 R23) — ออฟฟิศหนัก & Docker | Core Ultra 5 125H (28W · ~12,100 R23) — Multi-VM, มีเดีย & Local AI เริ่มต้น (NPU)"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Core Ultra 5 125H — Cinebench R23",
+        "value": "~1,680 SC / ~11,500–12,800 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Core i5-12450H — Cinebench R23",
+        "value": "~1,630 SC / ~8,500–9,300 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "AMD R2314 — Cinebench R23",
+        "value": "~1,050 SC / ~3,800–4,200 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Intel N150 / N100 — Cinebench R23",
+        "value": "~930 SC / ~2,500–2,800 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "mini-pc",
+      "max_ram_gb": 64,
+      "ram_upgradeable": true,
+      "tdp_profile": "6W (N100/N150) / 15W (R2314) / 28–35W (H)",
+      "storage_speed": "2× M.2 2280 NVMe/SATA (up to 4TB) · Dual 2.5GbE",
+      "reliability_badges": [
+        "Dual 2.5GbE Homelab Ready",
+        "SO-DIMM up to 64GB",
+        "3C Certified",
+        "VESA Ready"
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "Intel N100 / N150",
+          "tdp": "6W",
+          "r23_multi": "~2,650 R23",
+          "best_for": "24/7 Soft Router, NAS & Proxmox",
+          "score_pct": 22
+        },
+        {
+          "cpu": "AMD R2314",
+          "tdp": "15W",
+          "r23_multi": "~4,000 R23",
+          "best_for": "Value Dual-2.5G Homelab",
+          "score_pct": 33
+        },
+        {
+          "cpu": "Core i5-12450H",
+          "tdp": "35W",
+          "r23_multi": "~8,900 R23",
+          "best_for": "Heavy Office & Docker",
+          "score_pct": 74
+        },
+        {
+          "cpu": "Core Ultra 5 125H",
+          "tdp": "28W",
+          "r23_multi": "~12,100 R23",
+          "best_for": "Multi-VM, Media & Entry Local AI (NPU)",
+          "score_pct": 100
+        }
+      ]
+    }
+  },
+  {
+    "slug": "acemagic-w1-ryzen-3-5400u-mini-pc",
+    "product_id": "prod_fa3b030baf90",
+    "category": "mini-pc",
+    "en_specs_merged": {
+      "OS": "Windows 11",
+      "CPU": "AMD Ryzen 3 5400U (4C/8T, up to 4.0GHz, 8MB L3 Cache)",
+      "GPU": "AMD Radeon Graphics (6 Cores, 1600MHz)",
+      "Memory": "Onboard LPDDR4 3200MT/s (8GB or 16GB)",
+      "Storage": "Dual M.2 2280 Slots (M.2 + SATA, expandable up to 4TB)",
+      "Rear Ports": "HDMI 2.0 ×1, DP 1.4 ×1, Gigabit LAN (1GbE) ×1, USB 3.2 Gen1 Type-A ×4, DC In, Security Lock Slot",
+      "Front Ports": "USB 3.2 Gen2 Type-C ×1, USB 3.2 Gen2 Type-A ×2, 3.5mm Audio Jack, Power Button",
+      "Brand / Model": "ACEMAGIC W1 (W1-5400U)",
+      "Cooling & Noise": "Fresh Air Cooling 3.0 (Air-Cooled, Dual Exhaust) | Ultra-Quiet 38dB",
+      "Display Outputs": "Triple 4K@60Hz (HDMI 2.0 ×1 + DP 1.4 ×1 + USB 3.2 Gen2 Type-C ×1)",
+      "Chassis & Weight": "0.68L Silver Chassis (128.2 × 128.2 × 41 mm, VESA Mount Ready) | 0.41 kg gross",
+      "CPU Benchmark": "AMD Ryzen 3 5400U (4C/8T Zen 3): Cinebench R23 ~1,240 SC / ~5,600–6,200 MC · PassMark ~10,700 [Chip Ref]",
+      "Storage Speed": "Dual M.2 2280 Slots (NVMe + SATA, up to 4TB) · Triple 4K@60Hz Display Output",
+      "Thermal & Power": "15W Nominal TDP (10–25W cTDP) · Fresh Air Cooling 3.0 · Ultra-Quiet 38 dBA [Manufacturer]",
+      "Reliability / 24-7": "Compact 0.68L VESA-Ready Chassis · Onboard LPDDR4-3200 (8GB/16GB, Non-upgradeable RAM)"
+    },
+    "th_specs_merged": {
+      "OS": "Windows 11",
+      "CPU": "AMD Ryzen 3 5400U (4C/8T, up to 4.0GHz, 8MB L3 Cache)",
+      "GPU": "AMD Radeon Graphics (6 Cores, 1600MHz)",
+      "Memory": "Onboard LPDDR4 3200MT/s (8GB or 16GB)",
+      "Storage": "Dual M.2 2280 Slots (M.2 + SATA, expandable up to 4TB)",
+      "Rear Ports": "HDMI 2.0 ×1, DP 1.4 ×1, Gigabit LAN (1GbE) ×1, USB 3.2 Gen1 Type-A ×4, DC In, Security Lock Slot",
+      "Front Ports": "USB 3.2 Gen2 Type-C ×1, USB 3.2 Gen2 Type-A ×2, 3.5mm Audio Jack, Power Button",
+      "Brand / Model": "ACEMAGIC W1 (W1-5400U)",
+      "Cooling & Noise": "Fresh Air Cooling 3.0 (Air-Cooled, Dual Exhaust) | Ultra-Quiet 38dB",
+      "Display Outputs": "Triple 4K@60Hz (HDMI 2.0 ×1 + DP 1.4 ×1 + USB 3.2 Gen2 Type-C ×1)",
+      "Chassis & Weight": "0.68L Silver Chassis (128.2 × 128.2 × 41 mm, VESA Mount Ready) | 0.41 kg gross",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "AMD Ryzen 3 5400U (4C/8T Zen 3): Cinebench R23 ~1,240 SC / ~5,600–6,200 MC · PassMark ~10,700 [อ้างอิงชิป]",
+      "ความเร็วสตอเรจ": "Dual M.2 2280 (NVMe + SATA รวมสูงสุด 4TB) · ต่อออกได้ 3 จอ 4K@60Hz",
+      "การระบายความร้อนและกำลังไฟ": "TDP 15W (10–25W cTDP) · Fresh Air Cooling 3.0 · เงียบพิเศษ 38 dBA [ผู้ผลิต]",
+      "ความทนทาน 24/7": "เคสกะทัดรัด 0.68L รองรับ VESA · แรม LPDDR4-3200 ฝังบอร์ด (8GB/16GB อัปเกรดไม่ได้)"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Ryzen 3 5400U — Cinebench R23",
+        "value": "~1,240 SC / ~5,600–6,200 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Ryzen 3 5400U — PassMark CPU Mark",
+        "value": "~10,700 pts",
+        "tool": "PassMark",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "thermal",
+        "metric": "Acoustic Noise & TDP",
+        "value": "38 dBA · 15W Nominal TDP",
+        "tool": "Fresh Air Cooling 3.0",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "mini-pc",
+      "max_ram_gb": 16,
+      "ram_upgradeable": false,
+      "tdp_profile": "15W Nominal TDP (10–25W cTDP)",
+      "noise_db": "38 dBA",
+      "storage_speed": "Dual M.2 2280 (NVMe + SATA, up to 4TB)",
+      "reliability_badges": [
+        "0.68L Compact Chassis",
+        "VESA Mount Ready",
+        "Triple 4K@60Hz",
+        "38 dBA Quiet"
+      ]
+    }
+  },
+  {
+    "slug": "hw7077-compact-intel-core-office-mini-pc",
+    "product_id": "prod_92569e4c8aaa",
+    "category": "mini-pc",
+    "en_specs_merged": {
+      "Cooling": "Active Air Cooling (Perforated Mesh Venting)",
+      "Included": "Mini PC, Power Adapter, Wall / VESA Mount Bracket, Manual",
+      "CPU Options": "Intel Core i3-7100/8100/10100T · i5-7500/8400/10400T · i7-7700/8700/10700T",
+      "Brand / Model": "HuaWeiZhiYun HW7077",
+      "Wireless & LAN": "Dual-Band 2.4GHz / 5GHz Wi-Fi (Dual Antenna Ports) + Gigabit LAN",
+      "Display & Ports": "HDMI ×1 + VGA ×1 | 6× USB (2 Front + 4 Rear) | Front & Rear Audio/Mic | DC 12V",
+      "Memory & Storage": "8GB–16GB RAM + 256GB–512GB SSD (per configuration)",
+      "Dimensions & Weight": "200 × 195 × 50 mm | 1.5 kg",
+      "CPU Benchmark": "Core i7-10700T (8C/16T): Cinebench R23 ~1,150 SC / ~9,000–10,000 MC · PassMark ~12,800 [Chip Ref]; Core i5-10400T (6C/12T): ~1,150 SC / ~6,000–6,500 MC · PassMark ~9,780 [Chip Ref]",
+      "Thermal & Power": "35W Desktop T-Series TDP · Active Perforated Mesh Cooling · DC 12V Power [Manufacturer]",
+      "Reliability / 24-7": "Slim Commercial Office Chassis · Wall / VESA Mount Included · HDMI + VGA Legacy Display Support",
+      "CPU Tier Guide": "Core i3-7100/8100/10100T (35W · ~3,500 R23) — POS, Web & Front-Desk | Core i5-7500/8400/10400T (35W · ~6,200 R23) — Everyday Office & Accounting | Core i7-7700/8700/10700T (35W · ~9,500 R23) — Heavy Spreadsheets & Multitasking"
+    },
+    "th_specs_merged": {
+      "Cooling": "Active Air Cooling (Perforated Mesh Venting)",
+      "Included": "Mini PC, Power Adapter, Wall / VESA Mount Bracket, Manual",
+      "CPU Options": "Intel Core i3-7100/8100/10100T · i5-7500/8400/10400T · i7-7700/8700/10700T",
+      "Brand / Model": "HuaWeiZhiYun HW7077",
+      "Wireless & LAN": "Dual-Band 2.4GHz / 5GHz Wi-Fi (Dual Antenna Ports) + Gigabit LAN",
+      "Display & Ports": "HDMI ×1 + VGA ×1 | 6× USB (2 Front + 4 Rear) | Front & Rear Audio/Mic | DC 12V",
+      "Memory & Storage": "8GB–16GB RAM + 256GB–512GB SSD (per configuration)",
+      "Dimensions & Weight": "200 × 195 × 50 mm | 1.5 kg",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Core i7-10700T (8C/16T): Cinebench R23 ~1,150 SC / ~9,000–10,000 MC · PassMark ~12,800 [อ้างอิงชิป]; Core i5-10400T (6C/12T): ~1,150 SC / ~6,000–6,500 MC · PassMark ~9,780 [อ้างอิงชิป]",
+      "การระบายความร้อนและกำลังไฟ": "TDP 35W (Desktop T-Series) · ระบายอากาศแบบ Perforated Mesh · ไฟ DC 12V [ผู้ผลิต]",
+      "ความทนทาน 24/7": "เคสสำนักงานทรงบาง · แถมขาแขวนผนัง/VESA · พอร์ต HDMI + VGA รองรับจอรุ่นเก่า",
+      "เทียบระดับ CPU ในรุ่น": "Core i3-7100/8100/10100T (35W · ~3,500 R23) — งาน POS, เว็บ & เคาน์เตอร์ | Core i5-7500/8400/10400T (35W · ~6,200 R23) — ออฟฟิศทั่วไป & บัญชี | Core i7-7700/8700/10700T (35W · ~9,500 R23) — สเปรดชีตหนัก & เปิดหลายโปรแกรม"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Core i7-10700T — Cinebench R23",
+        "value": "~1,150 SC / ~9,000–10,000 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Core i7-10700T — PassMark",
+        "value": "~12,800 pts",
+        "tool": "PassMark",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Core i5-10400T — Cinebench R23",
+        "value": "~1,150 SC / ~6,000–6,500 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "mini-pc",
+      "max_ram_gb": 16,
+      "tdp_profile": "35W Desktop T-Series TDP",
+      "reliability_badges": [
+        "Slim Office Chassis",
+        "Wall / VESA Mount Included",
+        "HDMI + VGA Legacy"
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "Core i3-7100/8100/10100T",
+          "tdp": "35W",
+          "r23_multi": "~3,500 R23",
+          "best_for": "POS, Web & Front-Desk",
+          "score_pct": 37
+        },
+        {
+          "cpu": "Core i5-7500/8400/10400T",
+          "tdp": "35W",
+          "r23_multi": "~6,200 R23",
+          "best_for": "Everyday Office & Accounting",
+          "score_pct": 65
+        },
+        {
+          "cpu": "Core i7-7700/8700/10700T",
+          "tdp": "35W",
+          "r23_multi": "~9,500 R23",
+          "best_for": "Heavy Spreadsheets & Multitasking",
+          "score_pct": 100
+        }
+      ]
+    }
+  },
+  {
+    "slug": "xcy-x30a-compact-fanless-industrial-pc",
+    "product_id": "prod_f2005dc60a9f",
+    "category": "edge-ai",
+    "en_specs_merged": {
+      "Networking": "Dual Gigabit LAN (2× RJ45) + Optional Wi-Fi",
+      "CPU Options": "Intel N2840 / J1900 (2.4GHz) / N5095 / J6412 / Core i3-5005U / i7-5500U / i3-10110U / i7-10610U",
+      "Brand / Model": "XCY X30A Industrial Series",
+      "Operating Temp": "-10°C to 65°C (Dust-Sealed Fanless Aluminum)",
+      "OS Compatibility": "Windows 7/8/10, Ubuntu, Linux, CentOS | Auto Power-On",
+      "Serial & Display": "2× COM (RS232; RS485 on J6412) | HDMI ×1 + VGA ×1",
+      "Storage Expansion": "mSATA SSD + 2.5-inch SATA bay (varies by CPU)",
+      "Dimensions & Weight": "133 × 125 × 40 mm | 0.65 kg",
+      "CPU Benchmark": "Core i7-10610U (4C/8T): Cinebench R23 ~1,124 SC / ~3,267 MC · PassMark ~6,550 [Chip Ref]; Celeron N5095: ~619 SC / ~2,227 MC [Chip Ref]; Celeron J6412: ~440 SC / ~1,250 MC · PassMark ~3,690 [Chip Ref]",
+      "Thermal & Power": "0 dBA Fanless Dust-Sealed Aluminum · 10–15W TDP · Operating Temp -10°C to 65°C [Manufacturer]",
+      "Reliability / 24-7": "24/7 Fanless Industrial Duty · Auto Power-On · Dual 1GbE LAN · Dual COM RS232/RS485 · Ubuntu/Linux Ready",
+      "CPU Tier Guide": "Celeron J6412 (10W · ~1,250 R23) — PLC, IoT Gateway & Serial Telemetry | Celeron N5095 (15W · ~2,227 R23) — Signage & Light Edge Linux | Core i7-10610U (15W · ~3,267 R23) — Multi-Service Edge App & Vision Preprocessing"
+    },
+    "th_specs_merged": {
+      "Networking": "Dual Gigabit LAN (2× RJ45) + Optional Wi-Fi",
+      "CPU Options": "Intel N2840 / J1900 (2.4GHz) / N5095 / J6412 / Core i3-5005U / i7-5500U / i3-10110U / i7-10610U",
+      "Brand / Model": "XCY X30A Industrial Series",
+      "Operating Temp": "-10°C to 65°C (Dust-Sealed Fanless Aluminum)",
+      "OS Compatibility": "Windows 7/8/10, Ubuntu, Linux, CentOS | Auto Power-On",
+      "Serial & Display": "2× COM (RS232; RS485 on J6412) | HDMI ×1 + VGA ×1",
+      "Storage Expansion": "mSATA SSD + 2.5-inch SATA bay (varies by CPU)",
+      "Dimensions & Weight": "133 × 125 × 40 mm | 0.65 kg",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Core i7-10610U (4C/8T): Cinebench R23 ~1,124 SC / ~3,267 MC · PassMark ~6,550 [อ้างอิงชิป]; Celeron N5095: ~619 SC / ~2,227 MC [อ้างอิงชิป]; Celeron J6412: ~440 SC / ~1,250 MC · PassMark ~3,690 [อ้างอิงชิป]",
+      "การระบายความร้อนและกำลังไฟ": "0 dBA ไร้พัดลมซีลกันฝุ่น · TDP 10–15W · อุณหภูมิทำงาน -10°C ถึง 65°C [ผู้ผลิต]",
+      "ความทนทาน 24/7": "เกรดอุตสาหกรรมเปิด 24 ชม. · Auto Power-On · Dual 1GbE LAN · Dual COM RS232/RS485 · พร้อมใช้ Ubuntu/Linux",
+      "เทียบระดับ CPU ในรุ่น": "Celeron J6412 (10W · ~1,250 R23) — PLC, IoT Gateway & อ่านค่าซีเรียล | Celeron N5095 (15W · ~2,227 R23) — Signage & Edge Linux เบาๆ | Core i7-10610U (15W · ~3,267 R23) — แอป Edge หลายเซอร์วิส & เตรียมภาพ Vision"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Core i7-10610U — Cinebench R23",
+        "value": "~1,124 SC / ~3,267 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Celeron N5095 — Cinebench R23",
+        "value": "~619 SC / ~2,227 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Celeron J6412 — PassMark",
+        "value": "~3,690 pts",
+        "tool": "PassMark",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "thermal",
+        "metric": "Fanless Industrial Envelope",
+        "value": "0 dBA · -10°C to 65°C",
+        "tool": "Dust-Sealed Aluminum",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "edge-ai",
+      "tdp_profile": "10–15W Fanless TDP",
+      "noise_db": "0 dBA",
+      "operating_temp": "-10°C to 65°C",
+      "reliability_badges": [
+        "24/7 Fanless Industrial",
+        "Auto Power-On",
+        "Dual 1GbE LAN",
+        "Dual COM RS232/485",
+        "Ubuntu/Linux Ready"
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "Celeron J6412",
+          "tdp": "10W",
+          "r23_multi": "~1,250 R23",
+          "best_for": "PLC, IoT Gateway & Serial Telemetry",
+          "score_pct": 38
+        },
+        {
+          "cpu": "Celeron N5095",
+          "tdp": "15W",
+          "r23_multi": "~2,227 R23",
+          "best_for": "Signage & Light Edge Linux",
+          "score_pct": 68
+        },
+        {
+          "cpu": "Core i7-10610U",
+          "tdp": "15W",
+          "r23_multi": "~3,267 R23",
+          "best_for": "Multi-Service Edge App & Vision Preprocessing",
+          "score_pct": 100
+        }
+      ]
+    }
+  },
+  {
+    "slug": "yingchi-ym503-fanless-industrial-edge-server",
+    "product_id": "prod_c59b47ec2133",
+    "category": "edge-ai",
+    "en_specs_merged": {
+      "Networking": "Dual Gigabit LAN + Built-in Wi-Fi + 4G Module Ready",
+      "CPU Options": "Intel N2830 / J1800 / N2920 / J1900 / J4125 / N5095 / J6412 / N100 / N150",
+      "Mfg Warranty": "36 Months (China Manufacturer)",
+      "Serial & USB": "2× COM (RS232; RS422/485 on select options) | 6× USB",
+      "Brand / Model": "Yingchi YM-503 (Official Flagship)",
+      "Display Outputs": "HDMI + VGA (Dual HDMI+DP on J6412 / Dual HDMI on N150)",
+      "Cooling & Weight": "Fanless Aluminum Finned Heatsink | ~1.3 kg",
+      "Memory & Storage": "4GB–8GB RAM + 64GB–128GB SSD + Built-in Wi-Fi",
+      "CPU Benchmark": "Intel N150/N100 (4C/4T): Cinebench R23 ~930 SC / ~2,500–2,800 MC [Chip Ref]; N5095: ~619 SC / ~2,227 MC [Chip Ref]; J6412/J4125: ~440 SC / ~1,200 MC [Chip Ref]",
+      "Thermal & Power": "0 dBA Fanless Finned Aluminum Heatsink · 6W (N100/N150) – 15W (N5095) Low-Power 24/7 [Manufacturer]",
+      "Reliability / 24-7": "36-Month Mfg Warranty · Fanless 24/7 Edge Server · Dual LAN + Built-in Wi-Fi + 4G Module Ready · Dual COM",
+      "CPU Tier Guide": "J4125 / J6412 (10W · ~1,220 R23) — Serial SCADA & Telemetry | N5095 (15W · ~2,227 R23) — Edge Gateway & Signage | N100 / N150 (6W · ~2,650 R23) — Best Perf/Watt for 24/7 Edge Docker & AV1 Decode"
+    },
+    "th_specs_merged": {
+      "Networking": "Dual Gigabit LAN + Built-in Wi-Fi + 4G Module Ready",
+      "CPU Options": "Intel N2830 / J1800 / N2920 / J1900 / J4125 / N5095 / J6412 / N100 / N150",
+      "Mfg Warranty": "36 Months (China Manufacturer)",
+      "Serial & USB": "2× COM (RS232; RS422/485 on select options) | 6× USB",
+      "Brand / Model": "Yingchi YM-503 (Official Flagship)",
+      "Display Outputs": "HDMI + VGA (Dual HDMI+DP on J6412 / Dual HDMI on N150)",
+      "Cooling & Weight": "Fanless Aluminum Finned Heatsink | ~1.3 kg",
+      "Memory & Storage": "4GB–8GB RAM + 64GB–128GB SSD + Built-in Wi-Fi",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Intel N150/N100 (4C/4T): Cinebench R23 ~930 SC / ~2,500–2,800 MC [อ้างอิงชิป]; N5095: ~619 SC / ~2,227 MC [อ้างอิงชิป]; J6412/J4125: ~440 SC / ~1,200 MC [อ้างอิงชิป]",
+      "การระบายความร้อนและกำลังไฟ": "0 dBA ฮีตซิงก์อะลูมิเนียมไร้พัดลม · 6W (N100/N150) – 15W (N5095) เปิด 24 ชม. ประหยัดไฟ [ผู้ผลิต]",
+      "ความทนทาน 24/7": "ประกันผู้ผลิต 36 เดือน · Edge Server ไร้พัดลม 24/7 · Dual LAN + Wi-Fi ในตัว + รองรับโมดูล 4G · Dual COM",
+      "เทียบระดับ CPU ในรุ่น": "J4125 / J6412 (10W · ~1,220 R23) — SCADA ซีเรียล & เก็บข้อมูล | N5095 (15W · ~2,227 R23) — Edge Gateway & Signage | N100 / N150 (6W · ~2,650 R23) — คุ้มไฟสุดสำหรับ Edge Docker & ถอดรหัส AV1"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Intel N150 / N100 — Cinebench R23",
+        "value": "~930 SC / ~2,500–2,800 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Celeron N5095 — Cinebench R23",
+        "value": "~619 SC / ~2,227 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "thermal",
+        "metric": "Fanless Power Envelope",
+        "value": "0 dBA · 6W–15W TDP",
+        "tool": "Finned Aluminum Heatsink",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "edge-ai",
+      "tdp_profile": "6W (N100/N150) – 15W (N5095)",
+      "noise_db": "0 dBA",
+      "reliability_badges": [
+        "36-Mo Mfg Warranty",
+        "Fanless 24/7 Edge Server",
+        "Dual LAN + Wi-Fi",
+        "4G Module Ready",
+        "Dual COM"
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "J4125 / J6412",
+          "tdp": "10W",
+          "r23_multi": "~1,220 R23",
+          "best_for": "Serial SCADA & Telemetry",
+          "score_pct": 46
+        },
+        {
+          "cpu": "N5095",
+          "tdp": "15W",
+          "r23_multi": "~2,227 R23",
+          "best_for": "Edge Gateway & Signage",
+          "score_pct": 84
+        },
+        {
+          "cpu": "N100 / N150",
+          "tdp": "6W",
+          "r23_multi": "~2,650 R23",
+          "best_for": "Best Perf/Watt for 24/7 Edge Docker & AV1 Decode",
+          "score_pct": 100
+        }
+      ]
+    }
+  },
+  {
+    "slug": "panshi-hbmk601v-fanless-industrial-edge-pc",
+    "product_id": "prod_b3ceb040951e",
+    "category": "edge-ai",
+    "en_specs_merged": {
+      "Cooling": "Fanless All-Aluminum Finned Heatsink",
+      "Networking": "Dual Gigabit LAN (2× RJ45) + Built-in Wi-Fi + 4G Module Support",
+      "CPU Options": "Intel N2830 / J1900 / J6412 / N100 / N150 / Core i5-i7 (12th–13th Gen) / Core Ultra 5 125H–225H / Ultra 7 165U–255H",
+      "Serial & USB": "2× COM (RS232 / RS485 / RS422) | 6× to 10× USB",
+      "Brand / Model": "Panshi Jiake HBMK601V",
+      "Display Outputs": "HDMI ×1 + VGA ×1 (Dual Display)",
+      "Memory & Storage": "Pre-installed 4GB–16GB DDR4/DDR5 + 64GB–512GB SSD (per option)",
+      "Dimensions / Weight": "240 × 127 × 71 mm (12th/13th Gen chassis) | 2.0 kg gross",
+      "CPU Benchmark": "Core Ultra 5 125H (14C/18T): Cinebench R23 ~1,680 SC / ~11,500–12,800 MC (chassis-limited fanless) [Chip Ref]; Intel N150/N100: ~930 SC / ~2,500–2,800 MC [Chip Ref]; J6412: ~440 SC / ~1,250 MC [Chip Ref]",
+      "AI Compute": "Core Ultra 5 125H/225H options include Integrated Intel AI Boost NPU (OpenVINO Edge Vision / Audio) [Chip Ref]",
+      "Thermal & Power": "0 dBA All-Aluminum Finned Heatsink · 6W (N100/N150) to 28W+ (Core Ultra, passive-cooled) [Manufacturer]",
+      "Reliability / 24-7": "24/7 Fanless Industrial · Dual LAN + Wi-Fi + 4G Ready · Dual COM RS232/485/422 · 6–10× USB",
+      "Local AI Stack": "OpenVINO, ONNX Runtime, Docker, Ubuntu/Linux (Core Ultra options for Edge Vision & Light LLM)",
+      "CPU Tier Guide": "J6412 (10W · ~1,250 R23) — Serial/PLC Node | N100 / N150 (6W · ~2,650 R23) — Low-Watt Edge Gateway | Core i5/i7 12th–13th Gen (15–28W · ~8,500 R23) — Multi-Cam OpenVINO | Core Ultra 5 125H–225H (28W · ~12,000 R23) — Fanless Edge AI + NPU"
+    },
+    "th_specs_merged": {
+      "Cooling": "Fanless All-Aluminum Finned Heatsink",
+      "Networking": "Dual Gigabit LAN (2× RJ45) + Built-in Wi-Fi + 4G Module Support",
+      "CPU Options": "Intel N2830 / J1900 / J6412 / N100 / N150 / Core i5-i7 (12th–13th Gen) / Core Ultra 5 125H–225H / Ultra 7 165U–255H",
+      "Serial & USB": "2× COM (RS232 / RS485 / RS422) | 6× to 10× USB",
+      "Brand / Model": "Panshi Jiake HBMK601V",
+      "Display Outputs": "HDMI ×1 + VGA ×1 (Dual Display)",
+      "Memory & Storage": "Pre-installed 4GB–16GB DDR4/DDR5 + 64GB–512GB SSD (per option)",
+      "Dimensions / Weight": "240 × 127 × 71 mm (12th/13th Gen chassis) | 2.0 kg gross",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Core Ultra 5 125H (14C/18T): Cinebench R23 ~1,680 SC / ~11,500–12,800 MC (ขึ้นกับเพดานความร้อนเคสไร้พัดลม) [อ้างอิงชิป]; Intel N150/N100: ~930 SC / ~2,500–2,800 MC [อ้างอิงชิป]; J6412: ~440 SC / ~1,250 MC [อ้างอิงชิป]",
+      "พลังประมวลผล AI": "ตัวเลือก Core Ultra 5 125H/225H มาพร้อม Intel AI Boost NPU ในตัว (รองรับ OpenVINO Edge Vision / Audio) [อ้างอิงชิป]",
+      "การระบายความร้อนและกำลังไฟ": "0 dBA ฮีตซิงก์อะลูมิเนียมทั้งตัว · 6W (N100/N150) ถึง 28W+ (Core Ultra แบบระบายความร้อนไร้พัดลม) [ผู้ผลิต]",
+      "ความทนทาน 24/7": "อุตสาหกรรมไร้พัดลม 24/7 · Dual LAN + Wi-Fi + รองรับ 4G · Dual COM RS232/485/422 · USB 6–10 พอร์ต",
+      "ซอฟต์แวร์ Local AI": "OpenVINO, ONNX Runtime, Docker, Ubuntu/Linux (รุ่น Core Ultra รองรับ Edge Vision & LLM ขนาดเล็ก)",
+      "เทียบระดับ CPU ในรุ่น": "J6412 (10W · ~1,250 R23) — โหนด Serial/PLC | N100 / N150 (6W · ~2,650 R23) — Edge Gateway กินไฟต่ำ | Core i5/i7 Gen 12–13 (15–28W · ~8,500 R23) — กล้องหลายตัว OpenVINO | Core Ultra 5 125H–225H (28W · ~12,000 R23) — Edge AI ไร้พัดลม + NPU"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Core Ultra 5 125H — Cinebench R23",
+        "value": "~1,680 SC / ~11,500–12,800 MC",
+        "tool": "Cinebench R23",
+        "note": "Chassis-limited in fanless enclosure",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Intel N150 / N100 — Cinebench R23",
+        "value": "~930 SC / ~2,500–2,800 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "ai",
+        "metric": "Intel AI Boost NPU (Core Ultra options)",
+        "value": "OpenVINO Edge Vision & Audio Ready",
+        "tool": "Intel AI Boost",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "thermal",
+        "metric": "Fanless Heatsink Envelope",
+        "value": "0 dBA · 6W–28W+ Passive",
+        "tool": "All-Aluminum Finned",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "edge-ai",
+      "tdp_profile": "6W (N100/N150) to 28W+ (Core Ultra)",
+      "noise_db": "0 dBA",
+      "supported_runtimes": [
+        "OpenVINO",
+        "ONNX Runtime",
+        "Docker",
+        "Ubuntu/Linux"
+      ],
+      "reliability_badges": [
+        "24/7 Fanless Industrial",
+        "Dual LAN + Wi-Fi",
+        "4G Module Ready",
+        "Dual COM RS232/485/422",
+        "6–10× USB"
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "J6412",
+          "tdp": "10W",
+          "r23_multi": "~1,250 R23",
+          "best_for": "Serial / PLC Node",
+          "score_pct": 15
+        },
+        {
+          "cpu": "N100 / N150",
+          "tdp": "6W",
+          "r23_multi": "~2,650 R23",
+          "best_for": "Low-Watt Edge Gateway",
+          "score_pct": 22
+        },
+        {
+          "cpu": "Core i5/i7 12th–13th Gen",
+          "tdp": "15–28W",
+          "r23_multi": "~8,500 R23",
+          "best_for": "Multi-Cam OpenVINO",
+          "score_pct": 71
+        },
+        {
+          "cpu": "Core Ultra 5 125H–225H",
+          "tdp": "28W",
+          "r23_multi": "~12,000 R23",
+          "best_for": "Fanless Edge AI + NPU",
+          "score_pct": 100
+        }
+      ]
+    }
+  },
+  {
+    "slug": "jiuhua-ipc107-fanless-industrial-edge-pc",
+    "product_id": "prod_d406d367cc2c",
+    "category": "edge-ai",
+    "en_specs_merged": {
+      "Cooling": "Fanless All-Aluminum Finned Heatsink",
+      "Dimensions": "180 × 128 × 55 mm",
+      "Networking": "2× Gigabit LAN (RTL8111H RJ45)",
+      "OS Support": "Linux / Windows 10 Pro",
+      "CPU Options": "Intel N2840 / J1900 / J4125 / J6412 / N100 / Core i5-i7 (up to 13th Gen) / Core 7 150U",
+      "Serial Ports": "2× RS232 COM (supports RS485)",
+      "Brand / Model": "JiuHua IPC107 / IPC118 / IPC030 (Barebone)",
+      "Configuration": "Barebone Chassis + Power Adapter (No RAM / No SSD included)",
+      "Display & USB": "HDMI ×1 + VGA ×1 | 4× USB 3.0 + 2× USB 2.0 + Audio",
+      "CPU Benchmark": "Core 7 150U (10C/12T): Cinebench R23 ~1,876 SC / ~8,883 MC · PassMark ~14,600 [Chip Ref]; Intel N100: ~920 SC / ~2,600 MC [Chip Ref]; J6412/J4125: ~440 SC / ~1,220 MC [Chip Ref]",
+      "Thermal & Power": "0 dBA Fanless All-Aluminum Finned Heatsink · 6W–15W Class Passive Thermal Envelope [Manufacturer]",
+      "Reliability / 24-7": "Barebone Custom-Build Edge PC (BYO RAM/SSD) · Dual 1GbE (RTL8111H) · Dual RS232/RS485 COM · Linux/Win10 Pro",
+      "CPU Tier Guide": "J4125 / J6412 (10W · ~1,220 R23) — Basic Serial Controller | Intel N100 (6W · ~2,600 R23) — Low-Power Fanless Gateway | Core 7 150U (15W · ~8,883 R23) — High-Throughput Fanless Edge Compute"
+    },
+    "th_specs_merged": {
+      "Cooling": "Fanless All-Aluminum Finned Heatsink",
+      "Dimensions": "180 × 128 × 55 mm",
+      "Networking": "2× Gigabit LAN (RTL8111H RJ45)",
+      "OS Support": "Linux / Windows 10 Pro",
+      "CPU Options": "Intel N2840 / J1900 / J4125 / J6412 / N100 / Core i5-i7 (up to 13th Gen) / Core 7 150U",
+      "Serial Ports": "2× RS232 COM (supports RS485)",
+      "Brand / Model": "JiuHua IPC107 / IPC118 / IPC030 (Barebone)",
+      "Configuration": "Barebone Chassis + Power Adapter (No RAM / No SSD included)",
+      "Display & USB": "HDMI ×1 + VGA ×1 | 4× USB 3.0 + 2× USB 2.0 + Audio",
+      "ผลทดสอบ CPU (อ้างอิงชิป)": "Core 7 150U (10C/12T): Cinebench R23 ~1,876 SC / ~8,883 MC · PassMark ~14,600 [อ้างอิงชิป]; Intel N100: ~920 SC / ~2,600 MC [อ้างอิงชิป]; J6412/J4125: ~440 SC / ~1,220 MC [อ้างอิงชิป]",
+      "การระบายความร้อนและกำลังไฟ": "0 dBA ฮีตซิงก์อะลูมิเนียมไร้พัดลม · ระดับความร้อน 6W–15W แบบ Passive [ผู้ผลิต]",
+      "ความทนทาน 24/7": "Barebone ปรับสเปกเองได้ (BYO RAM/SSD) · Dual 1GbE (RTL8111H) · Dual RS232/RS485 COM · Linux/Win10 Pro",
+      "เทียบระดับ CPU ในรุ่น": "J4125 / J6412 (10W · ~1,220 R23) — คอนโทรลเลอร์ซีเรียลพื้นฐาน | Intel N100 (6W · ~2,600 R23) — Gateway ไร้พัดลมประหยัดไฟ | Core 7 150U (15W · ~8,883 R23) — Edge Compute แรงสูงไร้พัดลม"
+    },
+    "benchmarks": [
+      {
+        "category": "cpu",
+        "metric": "Core 7 150U — Cinebench R23",
+        "value": "~1,876 SC / ~8,883 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Core 7 150U — PassMark",
+        "value": "~14,600 pts",
+        "tool": "PassMark",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "cpu",
+        "metric": "Intel N100 — Cinebench R23",
+        "value": "~920 SC / ~2,600 MC",
+        "tool": "Cinebench R23",
+        "source_type": "chip_reference"
+      },
+      {
+        "category": "thermal",
+        "metric": "Passive Thermal Class",
+        "value": "0 dBA · 6W–15W Class",
+        "tool": "All-Aluminum Finned",
+        "source_type": "manufacturer"
+      }
+    ],
+    "ai_profile": {
+      "profile_type": "edge-ai",
+      "tdp_profile": "6W–15W Class Passive",
+      "noise_db": "0 dBA",
+      "reliability_badges": [
+        "Barebone BYO RAM/SSD",
+        "Dual 1GbE (RTL8111H)",
+        "Dual RS232/RS485 COM",
+        "Linux / Win10 Pro"
+      ],
+      "cpu_tiers": [
+        {
+          "cpu": "J4125 / J6412",
+          "tdp": "10W",
+          "r23_multi": "~1,220 R23",
+          "best_for": "Basic Serial Controller",
+          "score_pct": 15
+        },
+        {
+          "cpu": "Intel N100",
+          "tdp": "6W",
+          "r23_multi": "~2,600 R23",
+          "best_for": "Low-Power Fanless Gateway",
+          "score_pct": 29
+        },
+        {
+          "cpu": "Core 7 150U",
+          "tdp": "15W",
+          "r23_multi": "~8,883 R23",
+          "best_for": "High-Throughput Fanless Edge Compute",
+          "score_pct": 100
+        }
+      ]
+    }
+  }
+]

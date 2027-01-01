@@ -1,4 +1,5 @@
 import type { PublicProduct } from "@/components/types";
+import { resolveProductBenchmarks } from "@/lib/benchmarks";
 import type { SupportedLocale } from "./metadata";
 
 export interface BreadcrumbItem {
@@ -165,6 +166,59 @@ export function buildProductSchema(
 
   const images = product.images.map((img) => toAbsoluteUrl(siteUrl, img));
 
+  const { benchmarks, aiProfile } = resolveProductBenchmarks(
+    content,
+    product.category,
+    locale
+  );
+  const additionalProperty: Array<{
+    "@type": "PropertyValue";
+    name: string;
+    value: string;
+  }> = [];
+  const seenPropNames = new Set<string>();
+  const pushProp = (name: string, value: string | undefined) => {
+    const cleanName = name.trim();
+    const cleanVal = value?.trim();
+    if (!cleanName || !cleanVal) return;
+    const key = cleanName.toLowerCase();
+    if (seenPropNames.has(key)) return;
+    seenPropNames.add(key);
+    additionalProperty.push({
+      "@type": "PropertyValue",
+      name: cleanName,
+      value: cleanVal,
+    });
+  };
+
+  if (aiProfile) {
+    pushProp("AI Compute TOPS", aiProfile.total_tops ?? aiProfile.npu_tops);
+    pushProp("Memory Bandwidth", aiProfile.memory_bandwidth_gbs);
+    if (aiProfile.max_ram_gb) {
+      pushProp("Max RAM", `${aiProfile.max_ram_gb} GB`);
+    }
+    pushProp("TDP Profile", aiProfile.tdp_profile);
+    pushProp("Operating Temperature", aiProfile.operating_temp);
+    pushProp("Acoustic Noise", aiProfile.noise_db);
+    if (aiProfile.model_fit && aiProfile.model_fit.length > 0) {
+      pushProp(
+        "LLM Model Fit",
+        aiProfile.model_fit
+          .map((m) => `${m.model_tier}: ${m.rating}${m.est_speed ? ` (${m.est_speed})` : ""}`)
+          .join(" | ")
+      );
+    }
+  }
+  for (const b of benchmarks.slice(0, 6)) {
+    pushProp(
+      `${b.metric} (${b.source_type})`,
+      b.value
+    );
+  }
+  for (const [k, v] of Object.entries(content.specs ?? {}).slice(0, 6)) {
+    pushProp(k, v);
+  }
+
   const productNode: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -175,6 +229,7 @@ export function buildProductSchema(
     category: product.category,
     url: canonicalUrl,
     ...(images.length > 0 ? { image: images } : {}),
+    ...(additionalProperty.length > 0 ? { additionalProperty } : {}),
     brand: {
       "@type": "Brand",
       name: "CASESINI",

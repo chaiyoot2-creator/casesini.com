@@ -73,6 +73,74 @@ export const sourceCurrencySchema = z.enum(SOURCE_CURRENCIES);
 export const stockStatusSchema = z.enum(STOCK_STATUSES);
 export const preorderStageSchema = z.enum(PREORDER_STAGES);
 
+export const benchmarkSourceTypeSchema = z.enum([
+  "lab_tested",
+  "manufacturer",
+  "chip_reference",
+]);
+
+export const benchmarkCategorySchema = z.enum([
+  "cpu",
+  "ai",
+  "gpu",
+  "storage",
+  "thermal",
+  "power",
+  "reliability",
+]);
+
+export const modelFitRatingSchema = z.enum([
+  "optimal",
+  "good",
+  "tight",
+  "not_recommended",
+]);
+
+export const benchmarkItemSchema = z.object({
+  category: benchmarkCategorySchema,
+  metric: z.string().min(1),
+  value: z.string().min(1),
+  tool: z.string().optional(),
+  note: z.string().optional(),
+  source_type: benchmarkSourceTypeSchema,
+});
+
+export const modelFitItemSchema = z.object({
+  model_tier: z.string().min(1),
+  rating: modelFitRatingSchema,
+  est_speed: z.string().optional(),
+  note: z.string().optional(),
+});
+
+export const cpuTierItemSchema = z.object({
+  cpu: z.string().min(1),
+  tdp: z.string().min(1),
+  r23_multi: z.string().optional(),
+  best_for: z.string().min(1),
+  score_pct: z.number().min(0).max(100),
+});
+
+export const aiProfileSchema = z.object({
+  profile_type: z.enum(["mini-pc", "local-pc", "edge-ai", "local-ai"]),
+  npu_tops: z.string().optional(),
+  igpu_tops: z.string().optional(),
+  total_tops: z.string().optional(),
+  memory_bandwidth_gbs: z.string().optional(),
+  max_ram_gb: z.number().int().positive().optional(),
+  ram_upgradeable: z.boolean().optional(),
+  max_shared_vram: z.string().optional(),
+  tdp_profile: z.string().optional(),
+  noise_db: z.string().optional(),
+  operating_temp: z.string().optional(),
+  storage_speed: z.string().optional(),
+  upgrade_access: z.string().optional(),
+  offline_ready: z.boolean().optional(),
+  supported_runtimes: z.array(z.string()).optional(),
+  reliability_badges: z.array(z.string()).optional(),
+  model_fit: z.array(modelFitItemSchema).optional(),
+  cpu_tiers: z.array(cpuTierItemSchema).optional(),
+});
+
 export const localizedContentSchema = z.object({
   title: z.string().min(1),
   meta_title: z.string().min(1),
@@ -82,6 +150,9 @@ export const localizedContentSchema = z.object({
   specs: z.record(z.string(), z.string()).default({}),
   target_audience: z.string().min(1),
   keywords: z.array(z.string()).default([]),
+  image_alts: z.record(z.string(), z.string()).optional(),
+  benchmarks: z.array(benchmarkItemSchema).optional(),
+  ai_profile: aiProfileSchema.optional(),
 });
 
 export const partialLocalizedContentSchema = z.object({
@@ -93,6 +164,9 @@ export const partialLocalizedContentSchema = z.object({
   specs: z.record(z.string(), z.string()).optional(),
   target_audience: z.string().min(1).optional(),
   keywords: z.array(z.string()).optional(),
+  image_alts: z.record(z.string(), z.string()).optional(),
+  benchmarks: z.array(benchmarkItemSchema).optional(),
+  ai_profile: aiProfileSchema.optional(),
 });
 
 export const tierPriceSchema = z.object({

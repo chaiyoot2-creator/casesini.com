@@ -8,9 +8,9 @@ import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
 import { formatMoney } from "@/lib/pricing";
 import { getInstallmentHighlights } from "@/lib/installments";
+import { extractPrioritizedTopSpecs } from "@/lib/benchmarks";
 import {
   CATEGORY_CODES,
-  extractTopSpecs,
   formatDualPrice,
   type PublicProduct,
 } from "./types";
@@ -44,7 +44,7 @@ export function ProductCard({ product }: ProductCardProps) {
   );
   const prices = formatDualPrice(minPriceThb, minPriceUsd, currency, locale);
   const installment = getInstallmentHighlights(minPriceThb);
-  const topSpecs = extractTopSpecs(content.specs, 3);
+  const topSpecs = extractPrioritizedTopSpecs(content.specs, product.category, 3);
   const primaryImage =
     product.images[0] ?? firstAvailable?.hosted_image_url ?? null;
   const primaryAlt =

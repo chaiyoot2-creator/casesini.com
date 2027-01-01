@@ -18,6 +18,7 @@ This orchestrator executes **7 strict stages** and **ALWAYS STOPS at Stage 7 for
 - **Thai SEO rules:** `taobao-product-seo` (strict char counts & zero fabricated specs)
 - **Image localization + resize + SEO naming:** `taobao-image-localize` (plus [`scripts/optimize-media.mjs`](../taobao-image-localize/scripts/optimize-media.mjs))
 - **Video + cover localization:** `taobao-video-extract`
+- **Hardware benchmark & AI readiness (`mini-pc`, `edge-ai`, `local-ai`):** `casesini-hardware-benchmark`
 - **CASESINI MCP Endpoint:** `https://casesini.skillhall.art/api/mcp` (local dev: `http://localhost:3000/api/mcp`, alias `https://casesini.com/api/mcp`) with `Authorization: Bearer <CASESINI_MCP_ADMIN_TOKEN>`
 
 ---
@@ -57,7 +58,12 @@ This orchestrator executes **7 strict stages** and **ALWAYS STOPS at Stage 7 for
    - Download main gallery images + key Chinese specification infographic images to a scratch folder (`<scratch>/<item_id>/raw/`).
    - Call **`read_file`** on those images to read specs hidden inside Chinese graphics (CPU/GPU/NPU TOPS, RAM/SSD slots, ports, dimensions `mm`, wattage `W`, weight `g`, material, box contents).
    - Merge image-verified specs with text specs and tag each source (`text` vs `image_ocr`) so nothing is missed and **nothing is ever fabricated**.
-   - **Mandatory Dual-Weight & Boxed Shipping Rule:** Always capture (from listing `text` / `image_ocr`, or research via web & comparable hardware models when omitted on the source page) **BOTH** Net Product Weight (`น้ำหนักตัวเครื่อง` / `ProductWeight`) and Gross/Package Weight (`น้ำหนักรวมกล่อง` / `PackageWeight`). Always set `variants[].weight_g` to **Gross/Package Weight (รวมกล่อง)** so shipping fees (`shipping_thb_per_kg`) are calculated from actual boxed shipping weight, and include both rows in `th.specs` & `en.specs` (setting `weight_estimated: true` whenever estimated from comparable products).
+   - **Mandatory Dual-Weight, Box Dimensions & Sea Freight (> 5 kg) Rule:** Always capture (from listing `text` / `image_ocr`, or research via web & comparable hardware models when omitted on the source page) **ALL THREE**: Net Product Weight (`น้ำหนักตัวเครื่อง` / `ProductWeight`), Gross/Package Weight (`น้ำหนักรวมกล่อง` / `PackageWeight`), and Package Dimensions (`W × L × H cm` / `ขนาดกล่อง`).
+     - If Gross/Package Weight **`≤ 5 kg`**: set `variants[].weight_g` to **Gross/Package Weight (รวมกล่อง)** so standard `shipping_thb_per_kg` is computed automatically (setting `weight_estimated: true` whenever estimated from comparable products).
+     - If Gross/Package Weight **`> 5 kg`**: calculate **Sea Freight (tax-inclusive)** at **`6,500 THB / CBM`**:
+       `shipping_thb = (W_cm × L_cm × H_cm / 1,000,000) × 6,500`, then compute retail price `(base_cost_thb + shipping_thb) / (1 - margin_pct - gateway_pct)` rounded to `end_90` and store via `override_thb` / `override_usd`. **Set pre-order ETA to `25–45 days`** (`preorder: { eta_min_days: 25, eta_max_days: 45 }`).
+     - If Gross/Package Weight **`> 5 kg`** and **Package Dimensions (`W × L × H cm`)** are unknown on the source page or web, **STOP and ask the user to fill in `W × L × H (cm)`** before finalizing the price.
+     - Always include Net Weight, Gross/Package Weight, and Package Dimensions (when known) in `th.specs` & `en.specs`.
 3. **Video Detection:** check `itemVideo`, `videoInfo`, `<video>` elements, and network `.mp4` / `.m3u8` URLs. Record `has_video`, `video_source_url`, and `poster_url`.
 
 ---
@@ -71,13 +77,15 @@ Invoke **`taobao-image-localize`**:
 
 ---
 
-## Stage 4 — Video Handling & Bilingual Subtitles (Run only if `has_video === true`)
+## Stage 4 — Video Handling & Bilingual Subtitles (MANDATORY whenever `has_video === true`)
 
 Invoke **`taobao-video-extract`**:
 1. Localize the video cover/poster image to English via `taobao-image-localize`.
-2. Download & validate direct `.mp4`/`.webm` (`≤ 25 MB`). If HLS/protected/oversized, note clearly for manual replacement rather than inventing a link.
+2. **ALWAYS download & validate direct `.mp4`/`.webm` (`≤ 25 MB`, valid `ftyp`/WebM magic bytes) and attach `video_url` on every listing — NEVER silently skip a product video!**
+   - For 1688/Taobao `cloud.video.taobao.com` URLs, pass `Referer: https://detail.1688.com/` (or `https://item.taobao.com/`) when downloading.
+   - If `> 25 MB`, re-encode to 720p H.264 MP4 (`≤ 20 MB`) if `ffmpeg` is available. If HLS/protected/still blocked (e.g. HTTP 490), note transparently in Stage 7 rather than inventing a broken link.
 3. Generate **bilingual WebVTT subtitle tracks** (`<seo-slug>-sub-th.vtt` for Thai and `<seo-slug>-sub-en.vtt` for English) by inspecting the video frames/audio via `read_file`, syncing accurate cues with zero fabricated specs.
-4. Keep the validated video (`<seo-slug>-demo.mp4`) and `video_subtitles: { th, en }` ready for CASESINI MCP upload/staging.
+4. Keep the validated video (`<seo-slug>-demo.mp4`) and `video_subtitles: { th, en }` ready for CASESINI upload/staging.
 
 ---
 
@@ -116,6 +124,7 @@ Build and **verify exact character counts** before creating the draft:
      - **Good TH:** `M10 DDR4 (ฟ้า) · 8GB + 128GB` / `U10-125H DDR5 (เขียวมรกต) · Barebone`
      - **Good EN:** `M10 DDR4 (Glacier Blue) · 8GB + 128GB` / `U10-125H DDR5 (Emerald) · Barebone`
      - **Bad (FORBIDDEN):** `M10 (AMD R2314 · DDR4 · Dual 2.5G · สีฟ้า Glacier Blue) — 8GB RAM + 128GB SSD` (too verbose — put `cpu`, `network`, `storage_slots`, `wifi`, `extras` inside `attributes` instead, where the storefront displays them cleanly as structured badges!).
+   - **Mandatory Compute & AI Benchmark Enrichment (`mini-pc`, `edge-ai`, `local-ai`):** Before finalizing Stage 5, invoke **`casesini-hardware-benchmark`** to collect verified benchmarks (Cinebench R23 / PassMark, AI TOPS, Memory Bandwidth, Local LLM Model Fit Matrix, Thermal/TDP/Noise, Reliability badges, and CPU Tier Guide for multi-CPU SKUs). Merge the standardized bilingual keys into `th.specs` and `en.specs` (plus `benchmarks[]` and `ai_profile` when supported by MCP), strictly tagged `lab_tested` / `manufacturer` / `chip_reference` — **never fabricate scores**.
 5. **Image & Video SEO Map:** every gallery image AND every unique option swatch image has a clean SEO filename + descriptive EN/TH alt text (`image_alts` map).
 
 ---
@@ -123,7 +132,9 @@ Build and **verify exact character counts** before creating the draft:
 ## Stage 6 — Upload Media & Create DRAFT on CASESINI MCP
 
 1. Upload every optimized WebP image via **`media_upload_base64`** (passing `filename_hint` = SEO filename without `.webp` so `/api/media/products/<seo-slug>-01-hero-<hash>.webp` stays readable!) — or `media_upload_from_url` for clean direct URLs.
-2. If a validated video exists, upload it with `filename_hint: "<seo-slug>-demo"`.
+   - **Browser-Admin Fallback (MANDATORY — NEVER ask the user to drag-and-drop manually):** When uploading locally localized/optimized WebP files via `media_upload_base64` is impractical (e.g., large base64 payloads without a shell `CASESINI_MCP_ADMIN_TOKEN`), automatically stage the `.webp` files as single-segment filenames into `<Artifact Directory Path>/browser_sandbox/uploads/`, invoke a `browser` subagent (`setInputFiles` / `fileChooser.setFiles`) to upload and save them onto the product via `https://casesini.com/th/admin`, and verify all hosted `/api/media/products/...` URLs via `catalog_search_products`.
+2. **MANDATORY Video Upload:** If a validated video (`<seo-slug>-demo.mp4` / `.webm`, `≤ 25 MB`) exists, ALWAYS upload it with `filename_hint: "<seo-slug>-demo"` and attach `video_url` (never ask the user to upload it manually).
+   - **Browser-Admin Video Upload Fallback:** When uploading a local `.mp4`/`.webm` via `media_upload_base64` is impractical (large binary with no shell `CASESINI_MCP_ADMIN_TOKEN`), automatically stage `<seo-slug>-demo.mp4` as a single-segment filename into `<Artifact Directory Path>/browser_sandbox/uploads/`, invoke a `browser` subagent (`setInputFiles` on `input[type="file"][accept*="video/mp4"]`) in `https://casesini.com/th/admin`, save, and verify `video_url` via `catalog_search_products`.
 3. Call **`catalog_create_draft_product`** with `status: "draft"`, full `source` traceability, symmetric `th`/`en` blocks, `variants[]` (including `source_image_url` + mirrored `hosted_image_url`), `images[]`, optional `video_url`, optional `video_subtitles: { th, en }`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
    - If `is_duplicate: true`, report the existing product and ask whether to update instead of overwriting.
 

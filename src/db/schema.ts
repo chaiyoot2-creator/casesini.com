@@ -108,6 +108,71 @@ export interface ArticleSourceRef {
   published_at?: string;
 }
 
+export type BenchmarkSourceType =
+  | "lab_tested"
+  | "manufacturer"
+  | "chip_reference";
+
+export type BenchmarkCategory =
+  | "cpu"
+  | "ai"
+  | "gpu"
+  | "storage"
+  | "thermal"
+  | "power"
+  | "reliability";
+
+export type ModelFitRating =
+  | "optimal"
+  | "good"
+  | "tight"
+  | "not_recommended";
+
+export interface ProductBenchmarkItem {
+  category: BenchmarkCategory;
+  metric: string;
+  value: string;
+  tool?: string;
+  note?: string;
+  source_type: BenchmarkSourceType;
+}
+
+export interface ProductModelFitItem {
+  model_tier: string;
+  rating: ModelFitRating;
+  est_speed?: string;
+  note?: string;
+}
+
+export interface ProductCpuTierItem {
+  cpu: string;
+  tdp: string;
+  r23_multi?: string;
+  best_for: string;
+  score_pct: number;
+}
+
+export interface ProductAiProfile {
+  profile_type: "mini-pc" | "local-pc" | "edge-ai" | "local-ai";
+  npu_tops?: string;
+  igpu_tops?: string;
+  total_tops?: string;
+  memory_bandwidth_gbs?: string;
+  max_ram_gb?: number;
+  ram_upgradeable?: boolean;
+  max_shared_vram?: string;
+  tdp_profile?: string;
+  noise_db?: string;
+  operating_temp?: string;
+  storage_speed?: string;
+  upgrade_access?: string;
+  offline_ready?: boolean;
+  supported_runtimes?: string[];
+  reliability_badges?: string[];
+  model_fit?: ProductModelFitItem[];
+  cpu_tiers?: ProductCpuTierItem[];
+}
+
 export interface ProductLocalizedContent {
   title: string;
   meta_title: string;
@@ -118,6 +183,8 @@ export interface ProductLocalizedContent {
   target_audience: string;
   keywords: string[];
   image_alts?: Record<string, string>;
+  benchmarks?: ProductBenchmarkItem[];
+  ai_profile?: ProductAiProfile;
 }
 
 export interface TierPrice {

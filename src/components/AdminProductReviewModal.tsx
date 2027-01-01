@@ -143,6 +143,8 @@ export function AdminProductReviewModal({
           target_audience: p.th_content?.target_audience ?? "",
           keywords: p.th_content?.keywords ?? [],
           image_alts: { ...(p.th_content?.image_alts ?? {}) },
+          ...(p.th_content?.benchmarks ? { benchmarks: p.th_content.benchmarks } : {}),
+          ...(p.th_content?.ai_profile ? { ai_profile: p.th_content.ai_profile } : {}),
         });
         setEnContent({
           title: p.en_content?.title ?? "",
@@ -154,6 +156,8 @@ export function AdminProductReviewModal({
           target_audience: p.en_content?.target_audience ?? "",
           keywords: p.en_content?.keywords ?? [],
           image_alts: { ...(p.en_content?.image_alts ?? {}) },
+          ...(p.en_content?.benchmarks ? { benchmarks: p.en_content.benchmarks } : {}),
+          ...(p.en_content?.ai_profile ? { ai_profile: p.en_content.ai_profile } : {}),
         });
         setVariantEdits(
           (p.variants ?? []).map((v) => ({

@@ -14,6 +14,59 @@ import { triggerIndexNowForProduct } from "@/lib/seo/indexnow";
 
 export const dynamic = "force-dynamic";
 
+const benchmarkItemPatchSchema = z.object({
+  category: z.enum([
+    "cpu",
+    "ai",
+    "gpu",
+    "storage",
+    "thermal",
+    "power",
+    "reliability",
+  ]),
+  metric: z.string().min(1).max(200),
+  value: z.string().min(1).max(500),
+  tool: z.string().max(120).optional(),
+  note: z.string().max(300).optional(),
+  source_type: z.enum(["lab_tested", "manufacturer", "chip_reference"]),
+});
+
+const modelFitItemPatchSchema = z.object({
+  model_tier: z.string().min(1).max(80),
+  rating: z.enum(["optimal", "good", "tight", "not_recommended"]),
+  est_speed: z.string().max(100).optional(),
+  note: z.string().max(240).optional(),
+});
+
+const cpuTierItemPatchSchema = z.object({
+  cpu: z.string().min(1).max(120),
+  tdp: z.string().min(1).max(60),
+  r23_multi: z.string().max(80).optional(),
+  best_for: z.string().min(1).max(200),
+  score_pct: z.number().min(0).max(100),
+});
+
+const aiProfilePatchSchema = z.object({
+  profile_type: z.enum(["mini-pc", "local-pc", "edge-ai", "local-ai"]),
+  npu_tops: z.string().max(80).optional(),
+  igpu_tops: z.string().max(80).optional(),
+  total_tops: z.string().max(80).optional(),
+  memory_bandwidth_gbs: z.string().max(120).optional(),
+  max_ram_gb: z.number().int().positive().optional(),
+  ram_upgradeable: z.boolean().optional(),
+  max_shared_vram: z.string().max(80).optional(),
+  tdp_profile: z.string().max(160).optional(),
+  noise_db: z.string().max(80).optional(),
+  operating_temp: z.string().max(100).optional(),
+  storage_speed: z.string().max(240).optional(),
+  upgrade_access: z.string().max(160).optional(),
+  offline_ready: z.boolean().optional(),
+  supported_runtimes: z.array(z.string().max(100)).optional(),
+  reliability_badges: z.array(z.string().max(120)).optional(),
+  model_fit: z.array(modelFitItemPatchSchema).optional(),
+  cpu_tiers: z.array(cpuTierItemPatchSchema).optional(),
+});
+
 const localizedContentPatchSchema = z.object({
   title: z.string().min(1).max(300),
   meta_title: z.string().min(1).max(160),
@@ -24,6 +77,8 @@ const localizedContentPatchSchema = z.object({
   target_audience: z.string().max(1000).default(""),
   keywords: z.array(z.string()).default([]),
   image_alts: z.record(z.string(), z.string().max(300)).optional(),
+  benchmarks: z.array(benchmarkItemPatchSchema).optional(),
+  ai_profile: aiProfilePatchSchema.optional(),
 });
 
 const variantPatchSchema = z.object({
@@ -184,8 +239,28 @@ export async function PATCH(
   }
 
   const nextCategory = parsed.data.category ?? product.category;
-  const nextThContent = parsed.data.th_content ?? product.th_content;
-  const nextEnContent = parsed.data.en_content ?? product.en_content;
+  const nextThContent: schema.ProductLocalizedContent = parsed.data.th_content
+    ? {
+        ...parsed.data.th_content,
+        image_alts:
+          parsed.data.th_content.image_alts ?? product.th_content?.image_alts,
+        benchmarks:
+          parsed.data.th_content.benchmarks ?? product.th_content?.benchmarks,
+        ai_profile:
+          parsed.data.th_content.ai_profile ?? product.th_content?.ai_profile,
+      }
+    : product.th_content;
+  const nextEnContent: schema.ProductLocalizedContent = parsed.data.en_content
+    ? {
+        ...parsed.data.en_content,
+        image_alts:
+          parsed.data.en_content.image_alts ?? product.en_content?.image_alts,
+        benchmarks:
+          parsed.data.en_content.benchmarks ?? product.en_content?.benchmarks,
+        ai_profile:
+          parsed.data.en_content.ai_profile ?? product.en_content?.ai_profile,
+      }
+    : product.en_content;
 
   // Apply variant updates first so publish validation checks final prices
   if (parsed.data.variants && parsed.data.variants.length > 0) {
@@ -303,9 +378,9 @@ export async function PATCH(
   if (parsed.data.eta_max_days !== undefined)
     updateFields.eta_max_days = parsed.data.eta_max_days;
   if (parsed.data.th_content !== undefined)
-    updateFields.th_content = parsed.data.th_content;
+    updateFields.th_content = nextThContent;
   if (parsed.data.en_content !== undefined)
-    updateFields.en_content = parsed.data.en_content;
+    updateFields.en_content = nextEnContent;
   if (parsed.data.images !== undefined) updateFields.images = parsed.data.images;
   if (parsed.data.video_url !== undefined)
     updateFields.video_url = parsed.data.video_url;
