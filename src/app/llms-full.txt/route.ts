@@ -31,6 +31,9 @@ export async function GET() {
     lines.push(`### ${p.en_content.title}`);
     lines.push(`- Thai Title: ${p.th_content.title}`);
     lines.push(`- Category: ${p.category}`);
+    if (p.category === "lab-outlet") {
+      lines.push(`- Condition: Refurbished (QC Verified)`);
+    }
     lines.push(`- URL (TH): ${siteUrl}/th/products/${p.slug}`);
     lines.push(`- URL (EN): ${siteUrl}/en/products/${p.slug}`);
     lines.push(`- Pre-Order ETA: ${p.eta_min_days}–${p.eta_max_days} days`);

@@ -165,6 +165,10 @@ export function buildProductSchema(
   };
 
   const images = product.images.map((img) => toAbsoluteUrl(siteUrl, img));
+  const itemConditionUrl =
+    product.category === "lab-outlet"
+      ? "https://schema.org/RefurbishedCondition"
+      : "https://schema.org/NewCondition";
 
   const { benchmarks, aiProfile } = resolveProductBenchmarks(
     content,
@@ -255,7 +259,7 @@ export function buildProductSchema(
                 v.stock_status === "out_of_stock"
                   ? "https://schema.org/OutOfStock"
                   : "https://schema.org/PreOrder",
-              itemCondition: "https://schema.org/NewCondition",
+              itemCondition: itemConditionUrl,
               shippingDetails,
             })),
           }
@@ -268,7 +272,7 @@ export function buildProductSchema(
               firstVariant?.stock_status === "out_of_stock"
                 ? "https://schema.org/OutOfStock"
                 : "https://schema.org/PreOrder",
-            itemCondition: "https://schema.org/NewCondition",
+            itemCondition: itemConditionUrl,
             shippingDetails,
           },
   };

@@ -129,6 +129,30 @@ function HardwareSchematic({
               UNIFIED 128GB // 256-BIT // 70B LLM
             </text>
           </g>
+        ) : category === "lab-outlet" ? (
+          <g>
+            {/* Refurbished Aluminum Mini Desktop + QC Shield */}
+            <rect x="64" y="76" width="128" height="68" rx="14" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1.6" />
+            <line x1="78" y1="126" x2="112" y2="126" stroke="var(--ink-muted)" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="172" cy="126" r="3" fill="var(--accent-emerald)" />
+            {/* QC Verified Shield Badge */}
+            <path
+              d="M226 56 L256 68 V100 C256 122 242 138 226 146 C210 138 196 122 196 100 V68 Z"
+              fill="var(--bg-elevated)"
+              stroke="var(--accent-emerald)"
+              strokeWidth="1.6"
+            />
+            <path
+              d="M214 100 L223 109 L240 90"
+              stroke="var(--accent-emerald)"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <text x="160" y="34" textAnchor="middle" fill="var(--ink-subtle)" fontSize="9" fontFamily="monospace">
+              LAB OUTLET // REFURBISHED // QC VERIFIED
+            </text>
+          </g>
         ) : category === "ai-companions" ? (
           <g>
             {/* Compact Desktop AI Companion Robot */}

@@ -139,7 +139,8 @@ export function CatalogClient({ products }: CatalogClientProps) {
     category === "all" ||
     category === "mini-pc" ||
     category === "edge-ai" ||
-    category === "local-ai";
+    category === "local-ai" ||
+    category === "lab-outlet";
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

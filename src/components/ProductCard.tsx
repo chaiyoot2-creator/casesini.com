@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, CreditCard, Plus, Check } from "lucide-react";
+import { Clock, CreditCard, Plus, Check, ShieldCheck } from "lucide-react";
 import { Link } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
@@ -101,6 +101,12 @@ export function ProductCard({ product }: ProductCardProps) {
               max: product.eta_max_days,
             })}
           </span>
+          {product.category === "lab-outlet" ? (
+            <span className="badge-verified bg-[var(--bg-badge-overlay)] backdrop-blur-xs">
+              <ShieldCheck className="h-3 w-3" />
+              {tCommon("refurbishedBadge")}
+            </span>
+          ) : null}
         </div>
         <div className="pointer-events-none absolute top-3 right-3 flex items-center gap-1.5">
           <span className="badge-spec bg-[var(--bg-badge-overlay)] inline-flex backdrop-blur-xs">

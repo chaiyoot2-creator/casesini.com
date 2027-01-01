@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, Check, BookOpen } from "lucide-react";
+import { ArrowRight, Check, BookOpen, ShieldCheck } from "lucide-react";
 import { getPublishedProductsByCategory } from "../../_lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORY_VISUAL_IMAGES } from "@/lib/category-visuals";
@@ -128,6 +128,12 @@ export default async function CategoryLandingPage({
           <div className="p-6 sm:p-8 space-y-4 lg:col-span-7 flex flex-col justify-center">
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge-preorder">{tCommon("preorderBadge")}</span>
+              {category === "lab-outlet" ? (
+                <span className="badge-verified">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {tCommon("refurbishedBadge")}
+                </span>
+              ) : null}
               <span className="badge-spec">
                 {tSeo("categoryCount", { count: categoryProducts.length })}
               </span>

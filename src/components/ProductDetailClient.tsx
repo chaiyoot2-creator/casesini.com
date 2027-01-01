@@ -562,6 +562,12 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               <span className="badge-spec">
                 {CATEGORY_CODES[product.category]}
               </span>
+              {product.category === "lab-outlet" ? (
+                <span className="badge-verified">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {tCommon("refurbishedBadge")}
+                </span>
+              ) : null}
               <span
                 className={
                   activeVariant.stock_status === "out_of_stock"

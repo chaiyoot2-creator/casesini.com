@@ -34,6 +34,12 @@ const CATEGORY_TAGS: Record<
     thLabel: "Local AI และ LLM",
     hashtags: "#CASESINI #LocalAI #LLM #AIส่วนตัว #ข่าวไอที",
   },
+  "lab-outlet": {
+    th: "ข่าว Lab Outlet & มือสองคัดเกรด",
+    en: "Lab Outlet & Refurbished Hardware News",
+    thLabel: "มินิพีซีและ Mac mini มือสองคัดเกรด",
+    hashtags: "#CASESINI #LabOutlet #MacMiniมือสอง #MiniPCมือสอง #Homelab",
+  },
   "ai-companions": {
     th: "ข่าวหุ่นยนต์ AI ตั้งโต๊ะ & Companion",
     en: "AI Companion Robots News",
@@ -421,6 +427,8 @@ export function buildCoverImagePrompt(article: {
       "compact edge AI developer board with matte black heatsink on an anti-static studio desk",
     "local-ai":
       "compact desktop AI workstation cube with minimalist brushed metal chassis on a studio desk",
+    "lab-outlet":
+      "certified refurbished silver aluminum compact mini desktop beside a matte-black enterprise micro PC on a dark slate hardware lab bench",
     "ai-companions":
       "sleek compact desktop AI companion robot with glowing cyan OLED eyes on a minimalist dark-wood workspace",
     "ai-robotics":

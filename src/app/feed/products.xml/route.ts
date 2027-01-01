@@ -57,6 +57,8 @@ export async function GET() {
         p.th_content.meta_description || p.th_content.intro || title;
       const availability =
         v.stock_status === "out_of_stock" ? "out_of_stock" : "preorder";
+      const condition =
+        p.category === "lab-outlet" ? "refurbished" : "new";
 
       const hasSale =
         v.compare_at_thb != null && v.compare_at_thb > v.price_thb;
@@ -73,7 +75,7 @@ export async function GET() {
           ...(imageUrl
             ? [`      <g:image_link>${escapeXml(imageUrl)}</g:image_link>`]
             : []),
-          `      <g:condition>new</g:condition>`,
+          `      <g:condition>${condition}</g:condition>`,
           `      <g:availability>${availability}</g:availability>`,
           ...(availability === "preorder"
             ? [

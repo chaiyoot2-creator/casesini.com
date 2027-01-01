@@ -230,6 +230,75 @@ export const CATEGORY_SEO_MAP: Record<ProductCategory, CategorySeoCopy> = {
       "oculink-egpu-vs-unified-memory-llm",
     ],
   },
+  "lab-outlet": {
+    slug: "lab-outlet",
+    th: {
+      name: "Lab Outlet (มือสอง QC)",
+      h1: "Lab Outlet มินิพีซี & Mac mini มือสองคัดเกรด ตรวจ QC พรีออเดอร์ไทย",
+      metaTitle: "Lab Outlet มินิพีซี & Mac mini มือสองคัดเกรด QC",
+      metaDescription:
+        "พรีออเดอร์ Lab Outlet มินิพีซีองค์กร ThinkCentre, OptiPlex และ Apple Mac mini M1/M2/M4 มือสองคัดเกรด ตรวจ QC ก่อนส่งถึงไทย 7–15 วัน",
+      intro:
+        "คัดพิเศษเฉพาะเครื่ององค์กรและเดสก์ท็อปมือสองสภาพดี (Refurbished / Certified Pre-Owned) เช่น Apple Mac mini (M1/M2/M4), Lenovo ThinkCentre Tiny และ Dell OptiPlex Micro ที่คุ้มค่าสำหรับงานออฟฟิศ พัฒนาซอฟต์แวร์ และทำ Homelab ทุกเครื่องผ่านการตรวจเปิดติด พอร์ต และสภาพตัวถังที่คลังต้นทางก่อนส่งถึงไทย",
+      checklist: [
+        "เลือก Apple Mac mini ชิป M1 / M2 / M4 (RAM 16GB ขึ้นไป) หากต้องการเครื่องเงียบ กินไฟต่ำ สำหรับงานพัฒนา macOS, ตัดต่อ หรือรัน Local AI ขนาดเล็ก",
+        "เลือก Lenovo ThinkCentre M720q/M920q หรือ Dell OptiPlex Micro หากต้องการเครื่ององค์กรอัปเกรด RAM/NVMe ง่ายสำหรับ Proxmox และ Homelab",
+        "ตรวจรายละเอียดสภาพเกรดเครื่อง อุปกรณ์ในกล่อง (อะแดปเตอร์/สายไฟ) และตัวเลือก RAM/SSD ให้ตรงการใช้งานก่อนสั่งซื้อ",
+      ],
+      faqs: [
+        {
+          question: "สินค้าหมวด Lab Outlet (มือสอง QC) แตกต่างจากสินค้ามือหนึ่งอย่างไร?",
+          answer:
+            "สินค้าในหมวด Lab Outlet เป็นเครื่องมือสองคัดเกรดหรือ Refurbished จากร้านค้าที่เชื่อถือได้ มีราคาประหยัดกว่าเครื่องใหม่อย่างชัดเจน โดยยังคงผ่านการตรวจ QC สภาพภายนอก การเปิดใช้งาน และสเปกจริงก่อนส่งถึงไทย",
+        },
+        {
+          question: "Mac mini หรือ Mini PC มือสองในหมวด Lab Outlet ใช้เวลาพรีออเดอร์กี่วัน?",
+          answer:
+            "ใช้เวลาโดยประมาณ 7–15 วันหลังยืนยันการชำระเงิน พร้อมอัปเดตสถานะครบ 6 ขั้นตอนผ่าน Email และ LINE OA เช่นเดียวกับหมวดอื่นของ CASESINI",
+        },
+        {
+          question: "ราคาที่แสดงรวมค่าขนส่งนำเข้าไทยแล้วหรือยัง และผ่อนชำระได้ไหม?",
+          answer:
+            "ราคาสุทธิที่แสดงบนหน้าเว็บรวมค่าขนส่งนำเข้าไทยแล้ว รองรับ PromptPay QR, บัตรเครดิต, ผ่อนชำระ PaySolutions สูงสุด 36 เดือน (เมื่อยอดถึงเกณฑ์) และ PayPal",
+        },
+      ],
+    },
+    en: {
+      name: "Lab Outlet (Refurbished)",
+      h1: "Lab Outlet — QC-Verified Refurbished Mini PCs & Mac mini Thailand",
+      metaTitle: "Lab Outlet Refurbished Mini PC & Mac mini TH",
+      metaDescription:
+        "Pre-order QC-verified refurbished Apple Mac mini (M1/M2/M4), Lenovo ThinkCentre Tiny & Dell OptiPlex Micro Mini PCs in Thailand. 7–15 days.",
+      intro:
+        "Curated, QC-verified refurbished and pre-owned hardware—including Apple Mac mini (M1/M2/M4), Lenovo ThinkCentre Tiny, and Dell OptiPlex Micro—vetted for homelab builders, developers, and value-focused desk setups with origin inspection before delivery to Thailand.",
+      checklist: [
+        "Pick an Apple Silicon Mac mini (M1/M2/M4, ideally 16GB+ unified memory) for silent macOS development, media work, or compact local inference.",
+        "Pick enterprise Lenovo ThinkCentre Tiny or Dell OptiPlex Micro units for easy RAM/NVMe upgrades, Proxmox nodes, and budget 24/7 homelabs.",
+        "Verify the listed cosmetic grade, included power adapter, and RAM/SSD SKU before placing your pre-order.",
+      ],
+      faqs: [
+        {
+          question: "How is Lab Outlet different from standard CASESINI categories?",
+          answer:
+            "Lab Outlet specifically houses QC-verified refurbished and pre-owned hardware (such as Mac mini and enterprise micro desktops) at high-value pricing, clearly labeled with Refurbished condition badges and checked before dispatch to Thailand.",
+        },
+        {
+          question: "How long does pre-order delivery take for Lab Outlet units?",
+          answer:
+            "Typical delivery to Thailand is 7–15 days after payment confirmation, including origin hub inspection and 6-stage automated Email & LINE OA tracking.",
+        },
+        {
+          question: "Are international logistics included and are installments supported?",
+          answer:
+            "Yes. Displayed THB/USD prices factor in international logistics to Thailand, and eligible orders support PromptPay, cards, PaySolutions installments up to 36 months, and PayPal.",
+        },
+      ],
+    },
+    relatedGuideSlugs: [
+      "local-ai-mini-pc-buying-guide",
+      "edge-ai-jetson-vs-mini-pc",
+    ],
+  },
   "ai-companions": {
     slug: "ai-companions",
     th: {

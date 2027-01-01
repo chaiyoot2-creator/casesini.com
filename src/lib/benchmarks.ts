@@ -15,6 +15,7 @@ export const COMPUTE_CATEGORIES: ReadonlySet<ProductCategory> = new Set([
   "mini-pc",
   "edge-ai",
   "local-ai",
+  "lab-outlet",
 ]);
 
 export type HardwareQuickFilterId =
@@ -538,6 +539,18 @@ const PRIORITY_SPEC_KEYS: Partial<Record<ProductCategory, readonly string[]>> = 
     "Memory",
     "Thermal & Power",
     "Cooling & Noise",
+  ],
+  "lab-outlet": [
+    "Condition",
+    "สภาพสินค้า",
+    "CPU",
+    "Chip",
+    "Memory",
+    "หน่วยความจำ",
+    "Storage",
+    "Network",
+    "Networking",
+    "Display Outputs",
   ],
 };
 

@@ -115,6 +115,8 @@ describe("CASESINI SEO, GEO & AI Discovery System", () => {
     expect(urls).toContain("https://casesini.skillhall.art/en");
     expect(urls).toContain("https://casesini.skillhall.art/th/category/mini-pc");
     expect(urls).toContain("https://casesini.skillhall.art/en/category/edge-ai");
+    expect(urls).toContain("https://casesini.skillhall.art/th/category/lab-outlet");
+    expect(urls).toContain("https://casesini.skillhall.art/en/category/lab-outlet");
     expect(urls).toContain("https://casesini.skillhall.art/th/category/ai-companions");
     expect(urls).toContain("https://casesini.skillhall.art/en/category/ai-robotics");
     expect(urls).toContain(
@@ -200,6 +202,14 @@ describe("CASESINI SEO, GEO & AI Discovery System", () => {
     for (const forbidden of FORBIDDEN_INTERNAL_STRINGS) {
       expect(serialized.toLowerCase()).not.toContain(forbidden);
     }
+
+    const refurbProd = buildProductSchema("https://casesini.skillhall.art", "th", {
+      ...products[0],
+      category: "lab-outlet",
+    });
+    expect(serializeJsonLd(refurbProd)).toContain(
+      "https://schema.org/RefurbishedCondition"
+    );
   });
 
   it("IndexNow handles unconfigured key cleanly and builds complete product URL sets", async () => {
@@ -231,7 +241,7 @@ describe("CASESINI SEO, GEO & AI Discovery System", () => {
     expect(enMessages.meta.siteDescription.length).toBeGreaterThanOrEqual(70);
     expect(enMessages.meta.siteDescription.length).toBeLessThanOrEqual(160);
 
-    for (const catKey of ["mini-pc", "ai-companions", "ai-robotics"] as const) {
+    for (const catKey of ["mini-pc", "lab-outlet", "ai-companions", "ai-robotics"] as const) {
       const catSeo = CATEGORY_SEO_MAP[catKey];
       expect(`${catSeo.th.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);
       expect(`${catSeo.en.metaTitle} | CASESINI`.length).toBeLessThanOrEqual(60);

@@ -14,6 +14,7 @@ export const PRODUCT_CATEGORIES = [
   "mini-pc",
   "edge-ai",
   "local-ai",
+  "lab-outlet",
   "ai-companions",
   "ai-robotics",
   "gadgets",

@@ -41,6 +41,7 @@ const CATEGORY_ICONS: Record<ProductCategory, React.ComponentType<{ className?: 
   "mini-pc": Cpu,
   "edge-ai": Gauge,
   "local-ai": Layers,
+  "lab-outlet": ShieldCheck,
   "ai-companions": Sparkles,
   "ai-robotics": Bot,
   gadgets: Terminal,

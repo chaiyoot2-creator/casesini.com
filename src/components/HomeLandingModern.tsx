@@ -55,6 +55,7 @@ const CATEGORY_ICONS: Record<
   "mini-pc": Cpu,
   "edge-ai": Gauge,
   "local-ai": Layers,
+  "lab-outlet": ShieldCheck,
   "ai-companions": Sparkles,
   "ai-robotics": Bot,
   gadgets: Terminal,
