@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
+import { AdminCatalogSection } from "./AdminCatalogSection";
 const AdminPanelSkeleton = () => (
   <div className="skeleton-shimmer h-64 rounded-2xl" />
 );
@@ -249,6 +250,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
   const [loadingData, setLoadingData] = useState(false);
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [products, setProducts] = useState<AdminProductItem[]>([]);
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const [fx, setFx] = useState<FxRuleData | null>(null);
   const [respectOverrides, setRespectOverrides] = useState(true);
   const [fxDiffs, setFxDiffs] = useState<FxDiffRow[] | null>(null);
@@ -544,6 +546,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
     }
     showToast(`Updated status → ${status}`, "success");
     await loadAll();
+    setCatalogRefreshKey((k) => k + 1);
   };
 
   const handleToggleAutoSync = async (id: string, nextValue: boolean) => {
@@ -561,6 +564,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
       "success"
     );
     await loadAll();
+    setCatalogRefreshKey((k) => k + 1);
   };
 
   const handleSaveFx = async (e: React.FormEvent) => {
@@ -945,174 +949,19 @@ export function AdminClient({ plerdy }: AdminClientProps) {
 
           <AdminPlerdyPanel plerdy={plerdy} locale={locale} />
 
-          <section className="surface-card overflow-hidden rounded-2xl">
-            <div className="hairline-bottom px-5 py-4">
-              <h2 className="font-display text-base font-semibold text-[var(--ink-primary)]">
-                {t("productsTitle")}
-              </h2>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="hairline-bottom bg-[var(--bg-subtle)] text-xs uppercase text-[var(--ink-subtle)]">
-                  <tr>
-                    <th className="px-4 py-3">{t("colProduct")}</th>
-                    <th className="px-4 py-3">{t("colCategory")}</th>
-                    <th className="px-4 py-3">{t("colStatus")}</th>
-                    <th className="px-4 py-3">{t("colPriceSync")}</th>
-                    <th className="px-4 py-3">{t("colPriceRange")}</th>
-                    <th className="px-4 py-3">{t("colMargin")}</th>
-                    <th className="px-4 py-3 text-right">{t("colActions")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
-                  {products.map((p) => {
-                    const title =
-                      p.title_th ??
-                      p.th_content?.title ??
-                      p.title_en ??
-                      p.en_content?.title ??
-                      p.slug;
-                    const vList = p.variants ?? [];
-                    const minThb =
-                      p.min_price_thb ??
-                      (vList.length
-                        ? Math.min(...vList.map((v) => Number(v.price_thb)))
-                        : 0);
-                    const avgMargin =
-                      p.avg_margin_pct ??
-                      (vList.length
-                        ? vList.reduce(
-                            (s, v) => s + Number(v.est_margin_pct),
-                            0
-                          ) / vList.length
-                        : 0);
-
-                    return (
-                      <tr key={p.id} className="hover:bg-[var(--bg-elevated)]/60">
-                        <td className="px-4 py-3">
-                          <div className="max-w-xs truncate font-medium text-[var(--ink-primary)]">
-                            {title}
-                          </div>
-                          <div className="mono-num text-[11px] text-[var(--ink-subtle)]">
-                            {p.source_platform} • {p.slug}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="badge-spec">{p.category}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={
-                              p.status === "published"
-                                ? "badge-verified"
-                                : p.status === "draft"
-                                  ? "badge-preorder"
-                                  : "badge-spec"
-                            }
-                          >
-                            {p.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          {(() => {
-                            const syncEnabled = p.auto_price_sync ?? true;
-                            return (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleToggleAutoSync(p.id, !syncEnabled)
-                                }
-                                title={
-                                  syncEnabled
-                                    ? t("autoSyncOn")
-                                    : t("autoSyncOff")
-                                }
-                                aria-pressed={syncEnabled}
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                  syncEnabled
-                                    ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald-text)] hover:opacity-90"
-                                    : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                                }`}
-                              >
-                                {syncEnabled ? (
-                                  <RefreshCw className="h-3 w-3" />
-                                ) : (
-                                  <Lock className="h-3 w-3" />
-                                )}
-                                <span>
-                                  {syncEnabled
-                                    ? t("autoSyncOn")
-                                    : t("autoSyncOff")}
-                                </span>
-                              </button>
-                            );
-                          })()}
-                        </td>
-                        <td className="mono-num px-4 py-3 text-xs text-[var(--ink-primary)]">
-                          {formatMoney(minThb, "THB", locale)}
-                        </td>
-                        <td
-                          className={`mono-num px-4 py-3 text-xs font-semibold ${
-                            avgMargin >= 25
-                              ? "text-[var(--accent-emerald-text)]"
-                              : avgMargin >= 15
-                                ? "text-[var(--accent-amber-text)]"
-                                : "text-[var(--accent-rose-text)]"
-                          }`}
-                        >
-                          {avgMargin.toFixed(1)}%
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setReviewingProductId(p.id)}
-                              className="btn-secondary btn-sm"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              <span>{t("actionReviewEdit")}</span>
-                            </button>
-                            {p.status !== "published" ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleProductStatus(p.id, "published")
-                                }
-                                className="btn-primary btn-sm"
-                              >
-                                {t("actionPublish")}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleProductStatus(p.id, "draft")
-                                }
-                                className="btn-secondary btn-sm"
-                              >
-                                {t("actionUnpublish")}
-                              </button>
-                            )}
-                            {p.status !== "archived" ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleProductStatus(p.id, "archived")
-                                }
-                                className="btn-ghost btn-sm"
-                              >
-                                {t("actionArchive")}
-                              </button>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <AdminCatalogSection
+            locale={locale}
+            refreshKey={catalogRefreshKey}
+            onReviewProduct={(id) => setReviewingProductId(id)}
+            onProductStatus={handleProductStatus}
+            onToggleAutoSync={handleToggleAutoSync}
+            onBulkApplied={async (message) => {
+              showToast(message, "success");
+              await loadAll();
+              setCatalogRefreshKey((k) => k + 1);
+            }}
+            onToast={showToast}
+          />
         </div>
       ) : null}
 
@@ -1899,6 +1748,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
           onSaved={async (msg) => {
             showToast(msg, "success");
             await loadAll();
+            setCatalogRefreshKey((k) => k + 1);
           }}
         />
       ) : null}

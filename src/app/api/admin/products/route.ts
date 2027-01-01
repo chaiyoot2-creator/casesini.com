@@ -1,11 +1,24 @@
 import { NextResponse } from "next/server";
-import { asc, desc, inArray } from "drizzle-orm";
+import { asc, inArray, sql } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import * as schema from "@/db/schema";
 import { verifyAdminRequest } from "@/lib/auth";
 import { toNumeric } from "@/lib/pricing";
+import {
+  buildAdminProductOrderBy,
+  buildAdminProductWhere,
+  parseAutoPriceSyncParam,
+  type AdminProductSort,
+} from "@/lib/admin/product-query";
 
 export const dynamic = "force-dynamic";
+
+const VALID_SORTS = new Set<AdminProductSort>([
+  "updated_desc",
+  "updated_asc",
+  "title_asc",
+  "sync_oldest",
+]);
 
 export async function GET(request: Request) {
   if (!verifyAdminRequest(request)) {
@@ -13,41 +26,72 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const status = searchParams.get("status")?.trim();
-  const category = searchParams.get("category")?.trim();
-  const query = searchParams.get("query")?.trim().toLowerCase();
-  const limitParam = Number.parseInt(searchParams.get("limit") ?? "100", 10);
-  const limit = Number.isFinite(limitParam)
-    ? Math.min(Math.max(limitParam, 1), 200)
-    : 100;
+  const status = searchParams.get("status")?.trim() || null;
+  const category = searchParams.get("category")?.trim() || null;
+  const platform = searchParams.get("platform")?.trim() || null;
+  const query = searchParams.get("query")?.trim() || null;
+  const autoPriceSync = parseAutoPriceSyncParam(
+    searchParams.get("auto_price_sync")
+  );
+  const rawSort = (searchParams.get("sort")?.trim() ??
+    "updated_desc") as AdminProductSort;
+  const sort: AdminProductSort = VALID_SORTS.has(rawSort)
+    ? rawSort
+    : "updated_desc";
+
+  const hasPageParam =
+    searchParams.has("page") || searchParams.has("page_size");
+  const pageParam = Number.parseInt(searchParams.get("page") ?? "1", 10);
+  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+
+  const rawPageSize = searchParams.get("page_size") ?? searchParams.get("limit");
+  const defaultSize = hasPageParam ? 25 : 100;
+  const parsedSize = rawPageSize ? Number.parseInt(rawPageSize, 10) : defaultSize;
+  const pageSize = Number.isFinite(parsedSize)
+    ? Math.min(Math.max(parsedSize, 1), 200)
+    : defaultSize;
+
+  const whereClause = buildAdminProductWhere({
+    status,
+    category,
+    auto_price_sync: autoPriceSync,
+    platform,
+    query,
+  });
 
   const db = await ensureDbReady();
-  const allProducts = await db
+
+  const [[countRow], [summaryRow]] = await Promise.all([
+    db
+      .select({ total: sql<number>`COUNT(*)::int` })
+      .from(schema.products)
+      .where(whereClause),
+    db
+      .select({
+        total: sql<number>`COUNT(*)::int`,
+        published: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.status} = 'published')::int`,
+        draft: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.status} = 'draft')::int`,
+        archived: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.status} = 'archived')::int`,
+        sync_enabled: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.auto_price_sync} = true)::int`,
+        sync_locked: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.auto_price_sync} = false)::int`,
+      })
+      .from(schema.products),
+  ]);
+
+  const total = Number(countRow?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const offset = (safePage - 1) * pageSize;
+
+  const rows = await db
     .select()
     .from(schema.products)
-    .orderBy(desc(schema.products.updated_at));
+    .where(whereClause)
+    .orderBy(...buildAdminProductOrderBy(sort))
+    .limit(pageSize)
+    .offset(offset);
 
-  const filtered = allProducts
-    .filter((p) => {
-      if (status && p.status !== status) return false;
-      if (category && p.category !== category) return false;
-      if (query) {
-        const hay = [
-          p.slug,
-          p.th_content.title,
-          p.en_content.title,
-          p.source_url ?? "",
-          p.source_item_id ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(query)) return false;
-      }
-      return true;
-    })
-    .slice(0, limit);
-
-  const productIds = filtered.map((p) => p.id);
+  const productIds = rows.map((p) => p.id);
   const variants =
     productIds.length > 0
       ? await db
@@ -65,9 +109,8 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    products: filtered.map((p) => ({
-      ...p,
-      variants: (variantsByProduct.get(p.id) ?? []).map((v) => ({
+    products: rows.map((p) => {
+      const pVariants = (variantsByProduct.get(p.id) ?? []).map((v) => ({
         ...v,
         source_price: toNumeric(v.source_price, 0),
         price_thb: toNumeric(v.price_thb, 0),
@@ -75,7 +118,45 @@ export async function GET(request: Request) {
         est_margin_pct: toNumeric(v.est_margin_pct, 0),
         override_thb: v.override_thb != null ? toNumeric(v.override_thb) : null,
         override_usd: v.override_usd != null ? toNumeric(v.override_usd) : null,
-      })),
-    })),
+      }));
+      const minThb =
+        pVariants.length > 0
+          ? Math.min(...pVariants.map((v) => v.price_thb))
+          : 0;
+      const maxThb =
+        pVariants.length > 0
+          ? Math.max(...pVariants.map((v) => v.price_thb))
+          : 0;
+      const avgMargin =
+        pVariants.length > 0
+          ? pVariants.reduce((sum, v) => sum + v.est_margin_pct, 0) /
+            pVariants.length
+          : 0;
+
+      return {
+        ...p,
+        variant_count: pVariants.length,
+        min_price_thb: minThb,
+        max_price_thb: maxThb,
+        avg_margin_pct: Number(avgMargin.toFixed(2)),
+        variants: pVariants,
+      };
+    }),
+    pagination: {
+      page: safePage,
+      page_size: pageSize,
+      total,
+      total_pages: totalPages,
+      has_prev: safePage > 1,
+      has_next: safePage < totalPages,
+    },
+    summary: {
+      total: Number(summaryRow?.total ?? 0),
+      published: Number(summaryRow?.published ?? 0),
+      draft: Number(summaryRow?.draft ?? 0),
+      archived: Number(summaryRow?.archived ?? 0),
+      sync_enabled: Number(summaryRow?.sync_enabled ?? 0),
+      sync_locked: Number(summaryRow?.sync_locked ?? 0),
+    },
   });
 }

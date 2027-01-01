@@ -347,4 +347,10 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
     synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );`,
+
+  // Phase 1 Catalog Scale Indexes (PostgreSQL 16 + PGlite compatible)
+  `CREATE INDEX IF NOT EXISTS idx_products_status_updated ON products(status, updated_at DESC, id DESC);`,
+  `CREATE INDEX IF NOT EXISTS idx_products_category_status ON products(category, status, updated_at DESC);`,
+  `CREATE INDEX IF NOT EXISTS idx_products_sync_queue ON products(last_price_synced_at ASC) WHERE auto_price_sync = true AND source_url IS NOT NULL;`,
+  `CREATE INDEX IF NOT EXISTS idx_product_variants_product_sort ON product_variants(product_id, sort_order);`,
 ];
