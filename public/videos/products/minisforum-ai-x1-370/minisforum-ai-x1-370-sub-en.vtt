@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Minisforum AI X1-370 Installation Guide: RAM, M.2 NVMe SSD & OCuLink Adapter
+
+00:00:04.000 --> 00:00:12.000
+Step 1: Remove the four screws securing the bottom cover
+
+00:00:12.000 --> 00:00:18.000
+Step 2: Gently pry open the bottom panel from the marked arrow slot
+
+00:00:18.000 --> 00:00:22.000
+Step 3: Disconnect the speaker cable and bottom fan cable before removing the cover
+
+00:00:22.000 --> 00:00:32.000
+Step 4: Install DDR5 SO-DIMM memory modules (2 slots, up to 128GB) until they click in
+
+00:00:32.000 --> 00:00:44.000
+Step 5: Insert the M.2 2280 PCIe 4.0 NVMe SSD and secure it with the mounting screw
+
+00:00:44.000 --> 00:01:08.000
+Step 6: Install the included M.2-to-OCuLink adapter card, align the rear port cutout, and fasten the screw
+
+00:01:08.000 --> 00:01:26.000
+Step 7: Reconnect the speaker header and bottom cooling fan connector
+
+00:01:26.000 --> 00:01:45.000
+Step 8: Keep cables clear of the fan, peel the SSD thermal pad film, close the cover, and refasten all four screws

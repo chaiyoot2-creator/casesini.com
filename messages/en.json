@@ -13,9 +13,9 @@
   "nav": {
     "categories": "Categories",
     "allProducts": "All Products",
-    "miniPc": "Mini PC",
+    "miniPc": "Mini PC (Office & Homelab)",
     "edgeAi": "Edge AI",
-    "localAi": "Local AI",
+    "localAi": "AI Mini PC & Local AI",
     "aiCompanions": "AI Companions",
     "aiRobotics": "AI Robotics",
     "gadgets": "Gadgets",
@@ -82,9 +82,9 @@
   },
   "categories": {
     "all": "All",
-    "mini-pc": "Mini PC",
+    "mini-pc": "Mini PC (Office & Homelab)",
     "edge-ai": "Edge AI",
-    "local-ai": "Local AI",
+    "local-ai": "AI Mini PC & Local AI",
     "ai-companions": "AI Companions",
     "ai-robotics": "AI Robotics",
     "gadgets": "Gadgets",
@@ -92,9 +92,9 @@
     "accessories": "Accessories"
   },
   "categoryDescriptions": {
-    "mini-pc": "AI Mini PCs & OCuLink rigs",
+    "mini-pc": "Office, multi-display & low-watt homelab Mini PCs",
     "edge-ai": "Vision & robotics dev kits",
-    "local-ai": "Desktop 70B LLM workstations",
+    "local-ai": "AI Mini PCs (50+ TOPS NPU), OCuLink eGPU & Local LLM boxes",
     "ai-companions": "Interactive desktop AI robots & smart pets",
     "ai-robotics": "6-DOF arms, ROS2 kits & quadrupeds",
     "gadgets": "HiFi speakers, telemetry & macro decks",

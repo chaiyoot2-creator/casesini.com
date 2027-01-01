@@ -13,9 +13,9 @@
   "nav": {
     "categories": "หมวดหมู่สินค้า",
     "allProducts": "สินค้าทั้งหมด",
-    "miniPc": "Mini PC",
+    "miniPc": "Mini PC (Office & Homelab)",
     "edgeAi": "Edge AI",
-    "localAi": "Local AI",
+    "localAi": "AI Mini PC & Local AI",
     "aiCompanions": "AI Companions",
     "aiRobotics": "AI Robotics",
     "gadgets": "Gadgets",
@@ -82,9 +82,9 @@
   },
   "categories": {
     "all": "ทั้งหมด",
-    "mini-pc": "Mini PC",
+    "mini-pc": "Mini PC (Office & Homelab)",
     "edge-ai": "Edge AI",
-    "local-ai": "Local AI",
+    "local-ai": "AI Mini PC & Local AI",
     "ai-companions": "AI Companions",
     "ai-robotics": "AI Robotics",
     "gadgets": "Gadgets",
@@ -92,9 +92,9 @@
     "accessories": "Accessories"
   },
   "categoryDescriptions": {
-    "mini-pc": "มินิพีซีชิป AI & พอร์ต OCuLink",
+    "mini-pc": "มินิพีซีออฟฟิศ ต่อหลายจอ & Homelab ประหยัดไฟ",
     "edge-ai": "บอร์ดและชุดพัฒนา Vision / Robotics",
-    "local-ai": "เครื่องรัน LLM 70B บนโต๊ะทำงาน",
+    "local-ai": "มินิพีซีชิป AI (NPU 50+ TOPS), OCuLink eGPU & รัน Local LLM",
     "ai-companions": "หุ่นยนต์เพื่อนคุย AI ตั้งโต๊ะ & สัตว์เลี้ยงอัจฉริยะ",
     "ai-robotics": "แขนกล 6-DOF, หุ่นยนต์ ROS2 & Quadruped",
     "gadgets": "ลำโพง HiFi, จอ Telemetry และ Macro Deck",
