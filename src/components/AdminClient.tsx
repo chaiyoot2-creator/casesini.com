@@ -86,6 +86,8 @@ interface AdminProductItem {
   category: string;
   status: ProductStatus;
   source_platform: string;
+  auto_price_sync?: boolean;
+  last_price_synced_at?: string | null;
   title_th?: string;
   title_en?: string;
   th_content?: { title: string };
@@ -544,6 +546,23 @@ export function AdminClient({ plerdy }: AdminClientProps) {
     await loadAll();
   };
 
+  const handleToggleAutoSync = async (id: string, nextValue: boolean) => {
+    const res = await fetch(`/api/admin/products/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ auto_price_sync: nextValue }),
+    });
+    if (!res.ok) {
+      showToast(t("autoSyncToggleError"), "error");
+      return;
+    }
+    showToast(
+      nextValue ? t("autoSyncToggleOkOn") : t("autoSyncToggleOkOff"),
+      "success"
+    );
+    await loadAll();
+  };
+
   const handleSaveFx = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fx) return;
@@ -939,6 +958,7 @@ export function AdminClient({ plerdy }: AdminClientProps) {
                     <th className="px-4 py-3">{t("colProduct")}</th>
                     <th className="px-4 py-3">{t("colCategory")}</th>
                     <th className="px-4 py-3">{t("colStatus")}</th>
+                    <th className="px-4 py-3">{t("colPriceSync")}</th>
                     <th className="px-4 py-3">{t("colPriceRange")}</th>
                     <th className="px-4 py-3">{t("colMargin")}</th>
                     <th className="px-4 py-3 text-right">{t("colActions")}</th>
@@ -992,6 +1012,41 @@ export function AdminClient({ plerdy }: AdminClientProps) {
                           >
                             {p.status}
                           </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {(() => {
+                            const syncEnabled = p.auto_price_sync ?? true;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleToggleAutoSync(p.id, !syncEnabled)
+                                }
+                                title={
+                                  syncEnabled
+                                    ? t("autoSyncOn")
+                                    : t("autoSyncOff")
+                                }
+                                aria-pressed={syncEnabled}
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                  syncEnabled
+                                    ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald-text)] hover:opacity-90"
+                                    : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                                }`}
+                              >
+                                {syncEnabled ? (
+                                  <RefreshCw className="h-3 w-3" />
+                                ) : (
+                                  <Lock className="h-3 w-3" />
+                                )}
+                                <span>
+                                  {syncEnabled
+                                    ? t("autoSyncOn")
+                                    : t("autoSyncOff")}
+                                </span>
+                              </button>
+                            );
+                          })()}
                         </td>
                         <td className="mono-num px-4 py-3 text-xs text-[var(--ink-primary)]">
                           {formatMoney(minThb, "THB", locale)}

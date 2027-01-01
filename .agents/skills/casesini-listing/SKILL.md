@@ -42,6 +42,7 @@ Verify the handoff package includes:
    - Structured `attributes` for automatic 2-step storefront selector: `edition` (or `model`), `config` (or `storage`/`size`), plus concise verified per-option keys (`cpu`, `memory_type`, `network`, `storage_slots`, `wifi`, `color`, `extras`)
    - Complete option coverage: include real out-of-stock combos as `stock_status: "out_of_stock"` rather than silently omitting them
    - `source_price` (current effective price), `source_regular_price`, `source_promo_price` (if on promo/sale!), `source_currency` (`CNY|USD`)
+   - **AliExpress Regular Price Rule (MANDATORY):** For AliExpress listings (`aliexpress.com`), **ALWAYS** use the standard **Regular Price** (non-Welcome-Deal price) for both `source_price` and `source_regular_price`, and set `source_promo_price: null`. **NEVER** import one-time "Welcome Deal" / "First-Order" guest discounts as `source_price` or `source_promo_price`, because repeat customer orders cannot be purchased at the one-time Welcome Deal price.
    - `moq`, `tier_prices[]` (wholesale breaks from Alibaba/1688/Taobao)
    - `weight_g`: always capture **Net Weight**, **Gross/Package Weight**, and **Package Dimensions (`W × L × H cm`)** (research via web/comparable hardware if omitted on source page; set `weight_estimated: true` when estimated). Always display `น้ำหนักตัวเครื่อง` / `ProductWeight`, `น้ำหนักรวมกล่อง` / `PackageWeight`, and `ขนาดกล่อง` / `PackageDimensions` in `th.specs` / `en.specs`.
      - If Gross/Package Weight **`≤ 5 kg`**: use standard `shipping_thb_per_kg` computed from `weight_g`.
@@ -70,6 +71,7 @@ Automatically updates **retail promo prices (`price_thb` / `compare_at_thb`)** A
 2. For each target product, open its saved `source_url` via **`taobao-anti-bot-fetch`** (API-first Tier 0/1 → Tier 2 validated DOM).
    - **Anti-Bot / QR Scan Rule:** Never solve CAPTCHAs. If login/QR scan appears, pause cleanly in the open browser tab and ask the user to scan manually, then resume in the same tab.
    - Extract current `source_regular_price`, `source_promo_price` (if discounted), wholesale `tier_prices[]`, and `stock_status` per `supplier_sku_id`.
+   - **AliExpress Regular Price Rule (MANDATORY during sync):** When syncing an `aliexpress.com` product, **ALWAYS** anchor pricing on **Regular Price** (`source_price = source_regular_price`, `source_promo_price = null`) and ignore one-time guest "Welcome Deal" / "First-Order" discounts so margin is never eroded on repeat orders. Products locked with `auto_price_sync: false` are automatically skipped by `pricing_list_sync_targets` (unless explicitly targeted by `slug`).
 3. Preview changes first by calling **`pricing_sync_from_source`** with **`dry_run: true`**:
    ```json
    {

@@ -107,6 +107,7 @@ const patchProductSchema = z.object({
     .optional(),
   eta_min_days: z.number().int().min(1).max(90).optional(),
   eta_max_days: z.number().int().min(1).max(120).optional(),
+  auto_price_sync: z.boolean().optional(),
   th_content: localizedContentPatchSchema.optional(),
   en_content: localizedContentPatchSchema.optional(),
   images: z.array(z.string().min(1).max(1000)).max(30).optional(),
@@ -377,6 +378,8 @@ export async function PATCH(
     updateFields.eta_min_days = parsed.data.eta_min_days;
   if (parsed.data.eta_max_days !== undefined)
     updateFields.eta_max_days = parsed.data.eta_max_days;
+  if (parsed.data.auto_price_sync !== undefined)
+    updateFields.auto_price_sync = parsed.data.auto_price_sync;
   if (parsed.data.th_content !== undefined)
     updateFields.th_content = nextThContent;
   if (parsed.data.en_content !== undefined)

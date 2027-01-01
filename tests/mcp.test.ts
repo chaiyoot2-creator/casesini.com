@@ -14,6 +14,7 @@ import {
   POST as publicPost,
 } from "@/app/api/mcp/public/route";
 import { GET as mediaGet } from "@/app/api/media/[...path]/route";
+import { PATCH as adminProductPatch } from "@/app/api/admin/products/[id]/route";
 
 const ADMIN_TOKEN = "test-admin-secret";
 // Valid 1x1 transparent PNG
@@ -642,6 +643,63 @@ describe("CASESINI MCP Servers (Admin + Public) & Media Mirroring", () => {
       expect(rawPub).not.toContain("source_url");
       expect(rawPub).not.toContain("source_promo_price");
       expect(rawPub).not.toContain("source_regular_price");
+    });
+
+    it("toggles auto_price_sync via catalog_update_product and Admin PATCH API", async () => {
+      // Disable via MCP catalog_update_product
+      const offRes = await callTool("admin", "catalog_update_product", {
+        product_id: createdProductId,
+        auto_price_sync: false,
+      });
+      expect(offRes.isError).toBe(false);
+      expect(
+        (offRes.data.product as { auto_price_sync: boolean }).auto_price_sync
+      ).toBe(false);
+
+      // Default pricing_list_sync_targets (no slug) excludes locked products
+      const queueAfterOff = await callTool(
+        "admin",
+        "pricing_list_sync_targets",
+        {}
+      );
+      expect(queueAfterOff.isError).toBe(false);
+      const idsAfterOff = (
+        queueAfterOff.data.targets as Array<{ product_id: string }>
+      ).map((t) => t.product_id);
+      expect(idsAfterOff).not.toContain(createdProductId);
+
+      // Re-enable via Admin REST PATCH /api/admin/products/[id]
+      const patchReq = new Request(
+        `https://casesini.skillhall.art/api/admin/products/${createdProductId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${ADMIN_TOKEN}`,
+          },
+          body: JSON.stringify({ auto_price_sync: true }),
+        }
+      );
+      const patchRes = await adminProductPatch(patchReq, {
+        params: Promise.resolve({ id: createdProductId }),
+      });
+      expect(patchRes.status).toBe(200);
+      const patchBody = (await patchRes.json()) as {
+        product: { auto_price_sync: boolean };
+      };
+      expect(patchBody.product.auto_price_sync).toBe(true);
+
+      // Default pricing_list_sync_targets includes the product again
+      const queueAfterOn = await callTool(
+        "admin",
+        "pricing_list_sync_targets",
+        {}
+      );
+      expect(queueAfterOn.isError).toBe(false);
+      const idsAfterOn = (
+        queueAfterOn.data.targets as Array<{ product_id: string }>
+      ).map((t) => t.product_id);
+      expect(idsAfterOn).toContain(createdProductId);
     });
   });
 

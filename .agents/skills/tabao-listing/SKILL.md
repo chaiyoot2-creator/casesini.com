@@ -54,6 +54,7 @@ This orchestrator executes **7 strict stages** and **ALWAYS STOPS at Stage 7 for
        - `extras`: verified included items from option text (e.g., `WiFi 5 + Power Adapter`, `WiFi 6 + Power Adapter`)
    - **Per-Option Swatch Thumbnails (`source_image_url` → `hosted_image_url`):** Extract the swatch thumbnail image for every distinct Color / Model in `颜色分类` (when present) so each model card displays its real chassis/color photo and switches the main preview on click.
    - Extract original `title`, `supplier_sku_id`, exact raw Chinese `source_variant_name` (private Admin-only for fast supplier ordering), `source_price`, `source_regular_price`, `source_promo_price`, `source_currency` (`CNY|USD`), `moq`, `tier_prices[]`, `price_range`, `specs{}`, all gallery `image_urls[]`, and detail-description `detail_image_urls[]`.
+   - **AliExpress Regular Price Rule (MANDATORY):** When extracting from `aliexpress.com`, **ALWAYS** record the standard **Regular Price** as `source_price` and `source_regular_price` with `source_promo_price: null` — **NEVER** use one-time "Welcome Deal" / "First-Order" guest promo prices as the effective sourcing price.
 2. **From Product Images (Vision OCR — Mandatory):**
    - Download main gallery images + key Chinese specification infographic images to a scratch folder (`<scratch>/<item_id>/raw/`).
    - Call **`read_file`** on those images to read specs hidden inside Chinese graphics (CPU/GPU/NPU TOPS, RAM/SSD slots, ports, dimensions `mm`, wattage `W`, weight `g`, material, box contents).

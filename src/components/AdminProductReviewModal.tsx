@@ -53,6 +53,8 @@ interface ReviewProduct {
   status: ProductStatus;
   source_platform: string;
   source_url: string;
+  auto_price_sync?: boolean;
+  last_price_synced_at?: string | null;
   eta_min_days: number;
   eta_max_days: number;
   th_content: ProductLocalizedContent;
@@ -98,6 +100,7 @@ export function AdminProductReviewModal({
 
   // Editable fields
   const [category, setCategory] = useState<ProductCategory>("mini-pc");
+  const [autoPriceSync, setAutoPriceSync] = useState(true);
   const [etaMin, setEtaMin] = useState(7);
   const [etaMax, setEtaMax] = useState(15);
   const [thContent, setThContent] = useState<ProductLocalizedContent | null>(
@@ -128,6 +131,7 @@ export function AdminProductReviewModal({
         if (!active) return;
         setProduct(p);
         setCategory(p.category);
+        setAutoPriceSync(p.auto_price_sync ?? true);
         setEtaMin(p.eta_min_days);
         setEtaMax(p.eta_max_days);
         setImagesState(p.images ?? []);
@@ -379,6 +383,7 @@ export function AdminProductReviewModal({
           body: JSON.stringify({
             ...(nextAction ? { action: nextAction } : {}),
             category,
+            auto_price_sync: autoPriceSync,
             eta_min_days: Number(etaMin) || 7,
             eta_max_days: Number(etaMax) || 15,
             th_content: thContent,
@@ -824,6 +829,27 @@ export function AdminProductReviewModal({
                           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                         </a>
                       ) : null}
+
+                      <div className="pt-2 mt-2 border-t border-[var(--accent-rose-border)]/40 space-y-1.5">
+                        <label
+                          htmlFor="rev-auto-price-sync"
+                          className="flex items-start gap-2.5 cursor-pointer text-xs text-[var(--ink-primary)]"
+                        >
+                          <input
+                            id="rev-auto-price-sync"
+                            type="checkbox"
+                            checked={autoPriceSync}
+                            onChange={(e) => setAutoPriceSync(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-emerald)]"
+                          />
+                          <span className="font-medium leading-snug">
+                            {t("reviewAutoSyncLabel")}
+                          </span>
+                        </label>
+                        <p className="pl-6.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                          {t("reviewAutoSyncHint")}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Quick Preview Summary */}

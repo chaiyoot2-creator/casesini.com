@@ -62,6 +62,10 @@ function serializeAdminProduct(
     slug: p.slug,
     category: p.category,
     status: p.status,
+    auto_price_sync: p.auto_price_sync,
+    last_price_synced_at: p.last_price_synced_at
+      ? p.last_price_synced_at.toISOString()
+      : null,
     source: {
       platform: p.source_platform,
       url: p.source_url,
@@ -428,6 +432,12 @@ export function registerCatalogTools(server: McpServer): void {
         slug: z.string().optional().describe("Lookup by current slug if product_id omitted"),
         new_slug: z.string().optional().describe("Optional new URL slug"),
         category: productCategorySchema.optional(),
+        auto_price_sync: z
+          .boolean()
+          .optional()
+          .describe(
+            "Toggle whether /casesini listing sync includes this product in automatic price sync targets"
+          ),
         source: sourceInputSchema.partial().optional(),
         th: partialLocalizedContentSchema.optional(),
         en: partialLocalizedContentSchema.optional(),
@@ -492,6 +502,10 @@ export function registerCatalogTools(server: McpServer): void {
           .set({
             slug: nextSlug,
             category: nextCategory,
+            auto_price_sync:
+              args.auto_price_sync !== undefined
+                ? args.auto_price_sync
+                : existing.auto_price_sync,
             source_platform: args.source?.platform ?? existing.source_platform,
             source_url: args.source?.url?.trim() ?? existing.source_url,
             source_item_id:
