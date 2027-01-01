@@ -12,6 +12,7 @@ import {
   Sparkles,
   Thermometer,
   WifiOff,
+  Zap,
 } from "lucide-react";
 import type {
   BenchmarkSourceType,
@@ -21,10 +22,13 @@ import {
   COMPUTE_CATEGORIES,
   resolveProductBenchmarks,
 } from "@/lib/benchmarks";
-import type { PublicProduct } from "./types";
+import { evaluateVariantSnapshot } from "@/lib/cpu-reference";
+import type { PublicProduct, PublicVariant } from "./types";
 
 interface ProductBenchmarkSectionProps {
   product: PublicProduct;
+  activeVariant?: PublicVariant;
+  onSelectVariant?: (variantId: string) => void;
 }
 
 function getSourceBadgeClass(source: BenchmarkSourceType): string {
@@ -55,6 +59,8 @@ function getFitBadgeClass(rating: ModelFitRating): string {
 
 export function ProductBenchmarkSection({
   product,
+  activeVariant,
+  onSelectVariant,
 }: ProductBenchmarkSectionProps) {
   const t = useTranslations("pdp");
   const locale = useLocale() as "th" | "en";
@@ -69,8 +75,19 @@ export function ProductBenchmarkSection({
     product.category,
     locale
   );
+  const snapshot = evaluateVariantSnapshot(
+    product,
+    activeVariant,
+    locale,
+    aiProfile
+  );
 
-  if (benchmarks.length === 0 && !aiProfile) {
+  if (
+    benchmarks.length === 0 &&
+    !aiProfile &&
+    !snapshot.cpuRef &&
+    snapshot.variantCpuTiers.length === 0
+  ) {
     return null;
   }
 
@@ -109,32 +126,57 @@ export function ProductBenchmarkSection({
     pill?: { text: string; tone: "emerald" | "amber" | "cyan" };
   }> = [];
 
-  if (aiProfile?.total_tops || aiProfile?.npu_tops) {
+  if (
+    aiProfile?.total_tops ||
+    aiProfile?.npu_tops ||
+    snapshot.cpuRef?.npuTops
+  ) {
     const subParts: string[] = [];
-    if (aiProfile.npu_tops) subParts.push(`NPU ${aiProfile.npu_tops}`);
-    if (aiProfile.igpu_tops) subParts.push(`iGPU ${aiProfile.igpu_tops}`);
+    if (aiProfile?.npu_tops) subParts.push(`NPU ${aiProfile.npu_tops}`);
+    if (aiProfile?.igpu_tops) subParts.push(`iGPU ${aiProfile.igpu_tops}`);
     telemetryTiles.push({
       key: "ai",
       icon: <Sparkles className="h-4 w-4 text-[var(--accent-cyan-text)]" />,
       label: t("telemetryAi"),
-      value: aiProfile.total_tops || aiProfile.npu_tops || "",
-      sub: subParts.length > 0 ? subParts.join(" + ") : undefined,
+      value:
+        snapshot.cpuRef?.npuTops ||
+        aiProfile?.total_tops ||
+        aiProfile?.npu_tops ||
+        "",
+      sub:
+        aiProfile?.total_tops &&
+        snapshot.cpuRef?.npuTops &&
+        snapshot.cpuRef.npuTops !== aiProfile.total_tops
+          ? `${aiProfile.total_tops} total${subParts.length ? ` · ${subParts.join(" + ")}` : ""}`
+          : subParts.length > 0
+            ? subParts.join(" + ")
+            : undefined,
     });
   }
 
   if (
     aiProfile?.memory_bandwidth_gbs ||
     aiProfile?.max_ram_gb ||
-    aiProfile?.ram_upgradeable !== undefined
+    aiProfile?.ram_upgradeable !== undefined ||
+    snapshot.memoryStorage.ramGb !== null
   ) {
+    const selRam = snapshot.memoryStorage.ramGb;
     const mainVal =
-      aiProfile.memory_bandwidth_gbs ||
-      (aiProfile.max_ram_gb ? `${aiProfile.max_ram_gb} GB` : "—");
+      selRam && selRam > 0
+        ? `${selRam} GB${aiProfile?.memory_bandwidth_gbs ? ` · ${aiProfile.memory_bandwidth_gbs}` : ""}`
+        : aiProfile?.memory_bandwidth_gbs ||
+          (aiProfile?.max_ram_gb ? `${aiProfile.max_ram_gb} GB` : "—");
     const subParts: string[] = [];
-    if (aiProfile.memory_bandwidth_gbs && aiProfile.max_ram_gb) {
-      subParts.push(`Up to ${aiProfile.max_ram_gb} GB`);
+    if (snapshot.memoryStorage.isBarebone) {
+      subParts.push(
+        aiProfile?.max_ram_gb
+          ? `Barebone (Max ${aiProfile.max_ram_gb} GB)`
+          : "Barebone (BYO RAM)"
+      );
+    } else if (aiProfile?.max_ram_gb) {
+      subParts.push(`Max ${aiProfile.max_ram_gb} GB`);
     }
-    if (aiProfile.max_shared_vram) {
+    if (aiProfile?.max_shared_vram) {
       subParts.push(`VRAM ${aiProfile.max_shared_vram}`);
     }
     telemetryTiles.push({
@@ -144,65 +186,91 @@ export function ProductBenchmarkSection({
       value: mainVal,
       sub: subParts.length > 0 ? subParts.join(" · ") : undefined,
       pill:
-        aiProfile.ram_upgradeable === true
+        aiProfile?.ram_upgradeable === true
           ? { text: t("ramUpgradeable"), tone: "emerald" }
-          : aiProfile.ram_upgradeable === false
+          : aiProfile?.ram_upgradeable === false
             ? { text: t("ramSoldered"), tone: "amber" }
             : undefined,
     });
   }
 
   if (
+    snapshot.cpuRef?.tdp ||
     aiProfile?.tdp_profile ||
     aiProfile?.noise_db ||
     aiProfile?.operating_temp
   ) {
     const mainVal =
-      aiProfile.operating_temp ||
-      aiProfile.noise_db ||
-      aiProfile.tdp_profile ||
-      "—";
+      snapshot.cpuRef?.tdp
+        ? `${snapshot.cpuRef.tdp} TDP`
+        : aiProfile?.operating_temp ||
+          aiProfile?.noise_db ||
+          aiProfile?.tdp_profile ||
+          "—";
     const subParts: string[] = [];
-    if (aiProfile.tdp_profile && mainVal !== aiProfile.tdp_profile) {
+    if (aiProfile?.noise_db) subParts.push(aiProfile.noise_db);
+    if (aiProfile?.operating_temp) subParts.push(aiProfile.operating_temp);
+    if (
+      aiProfile?.tdp_profile &&
+      !mainVal.includes(aiProfile.tdp_profile) &&
+      subParts.length < 2
+    ) {
       subParts.push(aiProfile.tdp_profile);
-    }
-    if (aiProfile.noise_db && mainVal !== aiProfile.noise_db) {
-      subParts.push(aiProfile.noise_db);
-    }
-    if (aiProfile.operating_temp && mainVal !== aiProfile.operating_temp) {
-      subParts.push(aiProfile.operating_temp);
     }
     telemetryTiles.push({
       key: "thermal",
-      icon: <Thermometer className="h-4 w-4 text-[var(--accent-emerald-text)]" />,
+      icon: (
+        <Thermometer className="h-4 w-4 text-[var(--accent-emerald-text)]" />
+      ),
       label: t("telemetryThermal"),
       value: mainVal,
       sub: subParts.length > 0 ? subParts.join(" · ") : undefined,
     });
   }
 
-  if (aiProfile?.storage_speed || aiProfile?.upgrade_access) {
+  if (
+    snapshot.memoryStorage.ssdLabel ||
+    snapshot.memoryStorage.hasNoSsd ||
+    aiProfile?.storage_speed ||
+    aiProfile?.upgrade_access
+  ) {
     telemetryTiles.push({
       key: "storage",
       icon: <HardDrive className="h-4 w-4 text-[var(--accent-cyan-text)]" />,
       label: t("telemetryStorage"),
-      value: aiProfile.upgrade_access || (aiProfile.storage_speed?.split("·")[0]?.trim() ?? "—"),
+      value:
+        snapshot.memoryStorage.ssdLabel ||
+        (snapshot.memoryStorage.hasNoSsd
+          ? t("bareboneSsdNotice")
+          : aiProfile?.upgrade_access ||
+            (aiProfile?.storage_speed?.split("·")[0]?.trim() ?? "—")),
       sub:
-        aiProfile.upgrade_access && aiProfile.storage_speed
-          ? aiProfile.storage_speed
-          : aiProfile.storage_speed?.includes("·")
-            ? aiProfile.storage_speed.split("·").slice(1).join(" · ").trim()
-            : undefined,
+        snapshot.ssdCapacityNote ||
+        aiProfile?.storage_speed ||
+        undefined,
     });
   }
 
   const usedSources = new Set<BenchmarkSourceType>(
     benchmarks.map((b) => b.source_type)
   );
+  if (snapshot.cpuRef) usedSources.add("chip_reference");
   if (usedSources.size === 0) {
     usedSources.add("manufacturer");
     usedSources.add("chip_reference");
   }
+
+  const effectiveModelFit = snapshot.dynamicModelFit ?? aiProfile?.model_fit ?? [];
+  const hasVariantCpuTiers = snapshot.variantCpuTiers.length >= 2;
+  const cpuTierList = hasVariantCpuTiers
+    ? snapshot.variantCpuTiers
+    : (aiProfile?.cpu_tiers ?? []).map((tier, idx) => ({
+        ...tier,
+        id: `${tier.cpu}-${idx}`,
+        isSelected: false,
+        targetVariantId: "",
+        isOutOfStock: false,
+      }));
 
   return (
     <section className="surface-card overflow-hidden rounded-2xl">
@@ -242,6 +310,64 @@ export function ProductBenchmarkSection({
       </div>
 
       <div className="space-y-6 p-5 sm:p-6">
+        {/* Live Active Variant Banner */}
+        {activeVariant && (snapshot.cpuRef || snapshot.memoryStorage.ramGb !== null) ? (
+          <div className="rounded-xl border border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Zap className="h-4 w-4 text-[var(--accent-amber-text)] shrink-0" />
+                <span className="text-xs font-bold text-[var(--accent-amber-text)]">
+                  {t("activeConfigHeading")}
+                </span>
+                <span className="mono-num text-xs font-semibold text-[var(--ink-primary)]">
+                  {locale === "th" ? activeVariant.name_th : activeVariant.name_en}
+                </span>
+              </div>
+              <span className="mono-num text-[11px] text-[var(--ink-subtle)]">
+                {activeVariant.sku}
+              </span>
+            </div>
+
+            {snapshot.cpuRef ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="badge-spec bg-[var(--bg-surface)] text-[var(--ink-primary)]">
+                  {snapshot.cpuRef.label} ({snapshot.cpuRef.cores})
+                </span>
+                <span className="badge-spec bg-[var(--bg-surface)]">
+                  {snapshot.cpuRef.tdp} TDP
+                </span>
+                {snapshot.cpuRef.r23Multi ? (
+                  <span className="badge-mcp text-[11px]">
+                    R23 {snapshot.cpuRef.r23Single ? `${snapshot.cpuRef.r23Single} SC / ` : ""}
+                    {snapshot.cpuRef.r23Multi} MC
+                  </span>
+                ) : null}
+                <span className="badge-spec bg-[var(--bg-surface)]">
+                  PassMark {snapshot.cpuRef.passMark}
+                </span>
+                {snapshot.cpuRef.npuTops ? (
+                  <span className="badge-verified text-[11px]">
+                    NPU {snapshot.cpuRef.npuTops}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {snapshot.cpuRef ? (
+              <p className="thai-copy text-xs text-[var(--ink-primary)]">
+                {locale === "th"
+                  ? snapshot.cpuRef.bestForTh
+                  : snapshot.cpuRef.bestForEn}
+                {snapshot.ssdCapacityNote ? ` · ${snapshot.ssdCapacityNote}` : ""}
+              </p>
+            ) : snapshot.ssdCapacityNote ? (
+              <p className="thai-copy text-xs text-[var(--ink-primary)]">
+                {snapshot.ssdCapacityNote}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {/* 4-Tile Hardware Telemetry Strip */}
         {telemetryTiles.length > 0 ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -304,7 +430,7 @@ export function ProductBenchmarkSection({
                 <div className="mono-num text-sm font-bold leading-relaxed text-[var(--ink-primary)]">
                   {item.value}
                 </div>
-                {(item.tool || item.note) ? (
+                {item.tool || item.note ? (
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--ink-subtle)]">
                     {item.tool ? (
                       <span className="font-mono uppercase tracking-wide">
@@ -322,19 +448,29 @@ export function ProductBenchmarkSection({
           </div>
         ) : null}
 
-        {/* Local AI Model Fit Matrix */}
-        {aiProfile?.model_fit && aiProfile.model_fit.length > 0 ? (
+        {/* Dynamic Local AI Model Fit Matrix */}
+        {effectiveModelFit.length > 0 ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {t("modelFitTitle")}
-                </h3>
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {t("modelFitTitle")}
+                  </h3>
+                  {snapshot.memoryStorage.ramGb &&
+                  snapshot.memoryStorage.ramGb > 0 ? (
+                    <span className="badge-mcp text-[10px] py-0.5 px-2">
+                      {t("calculatedForRam", {
+                        ram: snapshot.memoryStorage.ramGb,
+                      })}
+                    </span>
+                  ) : null}
+                </div>
                 <p className="thai-copy text-[11px] text-[var(--ink-muted)]">
-                  {t("modelFitSubtitle")}
+                  {snapshot.bareboneRamNote || t("modelFitSubtitle")}
                 </p>
               </div>
-              {aiProfile.offline_ready ? (
+              {aiProfile?.offline_ready ? (
                 <span className="badge-verified text-[11px]">
                   <WifiOff className="h-3 w-3" />
                   <span>{t("offlineReadyBadge")}</span>
@@ -343,7 +479,7 @@ export function ProductBenchmarkSection({
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {aiProfile.model_fit.map((fit) => (
+              {effectiveModelFit.map((fit) => (
                 <div
                   key={fit.model_tier}
                   className="surface-elevated flex items-start justify-between gap-3 rounded-xl px-4 py-3"
@@ -374,7 +510,7 @@ export function ProductBenchmarkSection({
               ))}
             </div>
 
-            {aiProfile.supported_runtimes &&
+            {aiProfile?.supported_runtimes &&
             aiProfile.supported_runtimes.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <span className="text-[11px] font-medium text-[var(--ink-subtle)] mr-1">
@@ -402,55 +538,99 @@ export function ProductBenchmarkSection({
           </div>
         ) : null}
 
-        {/* Multi-CPU Tier Comparison Bars */}
-        {aiProfile?.cpu_tiers && aiProfile.cpu_tiers.length >= 2 ? (
+        {/* Interactive Multi-CPU Tier Comparison Bars */}
+        {cpuTierList.length >= 2 ? (
           <div className="space-y-3">
-            <div>
-              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)]">
-                <Cpu className="h-4 w-4 text-[var(--accent-amber-text)]" />
-                <span>{t("cpuTierTitle")}</span>
-              </h3>
-              <p className="thai-copy text-[11px] text-[var(--ink-muted)]">
-                {t("cpuTierSubtitle")}
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)]">
+                  <Cpu className="h-4 w-4 text-[var(--accent-amber-text)]" />
+                  <span>{t("cpuTierTitle")}</span>
+                </h3>
+                <p className="thai-copy text-[11px] text-[var(--ink-muted)]">
+                  {t("cpuTierSubtitle")}
+                </p>
+              </div>
+              {hasVariantCpuTiers && onSelectVariant ? (
+                <span className="text-[11px] text-[var(--ink-subtle)]">
+                  {t("clickCpuToSwitch")}
+                </span>
+              ) : null}
             </div>
-            <div className="space-y-2.5">
-              {aiProfile.cpu_tiers.map((tier) => (
-                <div
-                  key={tier.cpu}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-2"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-[var(--ink-primary)]">
-                        {tier.cpu}
-                      </span>
-                      <span className="badge-spec text-[10px] py-0.5 px-1.5">
-                        {tier.tdp}
-                      </span>
+            <div className="space-y-2">
+              {cpuTierList.map((tier) => {
+                const interactive =
+                  hasVariantCpuTiers &&
+                  Boolean(onSelectVariant) &&
+                  Boolean(tier.targetVariantId) &&
+                  !tier.isOutOfStock;
+                const inner = (
+                  <>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-[var(--ink-primary)]">
+                          {tier.cpu}
+                        </span>
+                        <span className="badge-spec text-[10px] py-0.5 px-1.5">
+                          {tier.tdp}
+                        </span>
+                        {tier.isSelected ? (
+                          <span className="badge-preorder text-[10px] py-0.5 px-2">
+                            {t("selectedCpuBadge")}
+                          </span>
+                        ) : null}
+                      </div>
+                      {tier.r23_multi ? (
+                        <span className="mono-num text-xs font-semibold text-[var(--accent-cyan-text)]">
+                          {tier.r23_multi}
+                        </span>
+                      ) : null}
                     </div>
-                    {tier.r23_multi ? (
-                      <span className="mono-num text-xs font-semibold text-[var(--accent-cyan-text)]">
-                        {tier.r23_multi}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
-                    aria-hidden="true"
-                  >
                     <div
-                      className="h-full rounded-full bg-[var(--accent-cyan)]"
-                      style={{
-                        width: `${Math.max(12, Math.min(100, tier.score_pct))}%`,
-                      }}
-                    />
+                      className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className={`h-full rounded-full ${
+                          tier.isSelected
+                            ? "bg-[var(--accent-amber)]"
+                            : "bg-[var(--accent-cyan)]"
+                        }`}
+                        style={{
+                          width: `${Math.max(10, Math.min(100, tier.score_pct))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="thai-copy text-xs text-[var(--ink-muted)]">
+                      {tier.best_for}
+                    </p>
+                  </>
+                );
+
+                const rowClass = `block w-full text-left rounded-xl border p-3.5 space-y-2 transition-colors ${
+                  tier.isSelected
+                    ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]"
+                    : interactive
+                      ? "border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-subtle)]"
+                } ${tier.isOutOfStock ? "opacity-55" : ""}`;
+
+                return interactive ? (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    aria-pressed={tier.isSelected}
+                    onClick={() => onSelectVariant?.(tier.targetVariantId)}
+                    className={rowClass}
+                  >
+                    {inner}
+                  </button>
+                ) : (
+                  <div key={tier.id} className={rowClass}>
+                    {inner}
                   </div>
-                  <p className="thai-copy text-xs text-[var(--ink-muted)]">
-                    {tier.best_for}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : null}

@@ -279,7 +279,15 @@
     "runtimesLabel": "รองรับซอฟต์แวร์",
     "cpuTierTitle": "เทียบความแรงตัวเลือก CPU ในรุ่นนี้",
     "cpuTierSubtitle": "อ้างอิงคะแนน Cinebench R23 Multi-Core และค่า TDP เพื่อช่วยเลือกตัวเลือกที่คุ้มที่สุด",
-    "reliabilityTitle": "ความทนทาน & มาตรฐานใช้งาน 24/7"
+    "reliabilityTitle": "ความทนทาน & มาตรฐานใช้งาน 24/7",
+    "selectCpuPackageLabel": "2. เลือก CPU / แพ็กเกจ",
+    "activeConfigHeading": "ผลประเมินตามตัวเลือกที่กำลังดู",
+    "selectedCpuBadge": "กำลังเลือกอยู่",
+    "clickCpuToSwitch": "กดแถว CPU เพื่อสลับไปยังตัวเลือกนั้น",
+    "calculatedForRam": "คำนวณจาก RAM {ram} GB ที่เลือก",
+    "bareboneRamNotice": "ตัวเลือกนี้ยังไม่รวม RAM — ผลด้านล่างแสดงศักยภาพเมื่อใส่ RAM เพิ่ม",
+    "bareboneSsdNotice": "ยังไม่รวม SSD",
+    "perfQuickPreviewLabel": "สรุปความแรงตัวเลือกนี้"
   },
   "cart": {
     "title": "ตะกร้าพรีออเดอร์",

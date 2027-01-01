@@ -150,3 +150,13 @@ When updating or creating a product via a CASESINI MCP server that supports `ben
 5. **Merge into `th.specs` + `en.specs` (and `benchmarks[]` + `ai_profile`)** while keeping all existing specs, `image_alts`, `video_url`, and variants intact.
 6. **Verify privacy guardrails:** zero supplier URLs, costs, margins, or transport details inside any benchmark text.
 7. **Present the Benchmark Summary Table** inside the Stage 7 Human Review Gate before publishing.
+
+---
+
+## 6. Variant-Aware Dynamic Benchmarks (Multi-CPU / RAM / SSD Listings)
+
+For listings with multiple CPUs, RAM sizes, or SSD capacities (e.g. `limyee-m10`, `jiuhua-ipc107`, `minisforum-ms-03`), CASESINI's storefront (`src/lib/cpu-reference.ts` + `ProductBenchmarkSection.tsx`) **automatically updates** benchmark panels whenever the shopper clicks a variant:
+
+- Populate clean `variant.attributes.cpu` (exact silicon token like `Intel N100`, `Core i5-12450H`, `Core Ultra 7 356H`) and `variant.attributes.config` (`Barebone`, `16GB + 512GB`, `64GB + 2TB`, `32GB RAM · No SSD`).
+- The PDP automatically displays the selected CPU's Cinebench R23 / PassMark / TDP reference, recomputes the `Local LLM Model Fit` matrix from the selected RAM capacity (or shows BYO RAM guidance on Barebone), adds SSD capacity guidance, highlights & enables 1-click jumping in the CPU Tier comparison bar, and renders a 1-line quick-preview strip beside the price.
+- Add any brand-new CPU silicon not yet present in `src/lib/cpu-reference.ts` (`CPU_REFERENCE_DB`) with verified `[Chip Ref]` scores so multi-CPU products always render accurately.

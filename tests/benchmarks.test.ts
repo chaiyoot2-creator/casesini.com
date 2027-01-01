@@ -12,6 +12,12 @@ import {
   matchesHardwareFilter,
   resolveProductBenchmarks,
 } from "@/lib/benchmarks";
+import {
+  buildDynamicModelFit,
+  evaluateVariantSnapshot,
+  lookupCpuReference,
+  parseVariantMemoryStorage,
+} from "@/lib/cpu-reference";
 import { buildProductSchema, serializeJsonLd } from "@/lib/seo/schema";
 import { GET as getLlmsFullTxt } from "@/app/llms-full.txt/route";
 import { POST as adminPost } from "@/app/api/mcp/route";
@@ -469,5 +475,134 @@ describe("Compute & AI Hardware Benchmarks (Phases 1–3)", () => {
     const thKeys = collectLeafKeys(thMessages);
     const enKeys = collectLeafKeys(enMessages);
     expect(thKeys).toEqual(enKeys);
+  });
+
+  it("looks up CPU references accurately without prefix collisions", () => {
+    expect(lookupCpuReference("Intel N100 (4C)")?.id).toBe("n100");
+    expect(lookupCpuReference("Intel N150")?.id).toBe("n150");
+    expect(lookupCpuReference("Core i7-10700T (8C/16T)")?.id).toBe("i7-10700t");
+    expect(lookupCpuReference("Core i7-7700 (4C/8T)")?.id).toBe("i7-7700");
+    expect(lookupCpuReference("Core Ultra 7 356H (16C, 50 TOPS)")?.npuTops).toBe("50 TOPS");
+    expect(lookupCpuReference("Ryzen AI 9 HX 470 (12C/24T, 5.2GHz)")?.npuTops).toBe("55 TOPS");
+    expect(lookupCpuReference("Intel N2840")?.passMarkNum).toBe(580);
+    expect(lookupCpuReference("Unknown Z9999")).toBeNull();
+  });
+
+  it("parses Barebone, RAM-only, 0GB+SSD, and RAM+SSD variant configurations", () => {
+    expect(
+      parseVariantMemoryStorage({
+        attributes: { config: "Barebone (No RAM/SSD)" },
+        name_en: "M10 · Barebone",
+        name_th: "M10 · Barebone",
+      })
+    ).toMatchObject({ isBarebone: true, ramGb: 0, hasNoSsd: true });
+
+    expect(
+      parseVariantMemoryStorage({
+        attributes: { config: "0GB + 1TB SSD" },
+        name_en: "Ultra 5 · 0GB + 1TB SSD",
+        name_th: "Ultra 5 · 0GB + 1TB SSD",
+      })
+    ).toMatchObject({ isBarebone: true, ramGb: 0, hasNoSsd: false, ssdGb: 1024 });
+
+    expect(
+      parseVariantMemoryStorage({
+        attributes: { config: "32GB RAM · No SSD" },
+        name_en: "WORK 470 · 32GB (No SSD)",
+        name_th: "WORK 470 · 32GB (ไม่รวม SSD)",
+      })
+    ).toMatchObject({ isBarebone: false, ramGb: 32, hasNoSsd: true });
+
+    expect(
+      parseVariantMemoryStorage({
+        attributes: { config: "64GB + 2TB" },
+        name_en: "Ultra 7 · 64GB + 2TB",
+        name_th: "Ultra 7 · 64GB + 2TB",
+      })
+    ).toMatchObject({ isBarebone: false, ramGb: 64, ssdGb: 2048, ssdLabel: "2TB SSD" });
+  });
+
+  it("recomputes dynamic LLM model fit and multi-CPU tier highlights per selected variant", () => {
+    const fit16 = buildDynamicModelFit({ ramGb: 16, locale: "en" });
+    expect(fit16.bareboneRamNote).toBeNull();
+    expect(fit16.items.find((i) => i.model_tier.startsWith("7B"))?.rating).toBe("good");
+    expect(fit16.items.find((i) => i.model_tier.startsWith("32B"))?.rating).toBe("not_recommended");
+
+    const fit64 = buildDynamicModelFit({ ramGb: 64, isMs03Speed: true, locale: "en" });
+    expect(fit64.items.find((i) => i.model_tier.startsWith("32B"))?.est_speed).toBe("up to 23.86 tok/s");
+
+    const fitBB = buildDynamicModelFit({ ramGb: 0, maxRamGb: 128, locale: "th" });
+    expect(fitBB.bareboneRamNote).toContain("128GB");
+
+    const multiProd: PublicProduct = {
+      id: "prod_multi",
+      slug: "jiuhua-ipc107-test",
+      category: "edge-ai",
+      eta_min_days: 7,
+      eta_max_days: 15,
+      th_content: {
+        title: "JiuHua",
+        meta_title: "JiuHua",
+        meta_description: "JiuHua",
+        intro: "JiuHua",
+        bullets: [],
+        specs: {},
+        target_audience: "",
+        keywords: [],
+      },
+      en_content: {
+        title: "JiuHua",
+        meta_title: "JiuHua",
+        meta_description: "JiuHua",
+        intro: "JiuHua",
+        bullets: [],
+        specs: {},
+        target_audience: "",
+        keywords: [],
+      },
+      images: [],
+      created_at: new Date().toISOString(),
+      variants: [
+        {
+          id: "v_n2840",
+          sku: "JH-N2840",
+          name_th: "IPC100 · N2840",
+          name_en: "IPC100 · N2840",
+          attributes: { edition: "IPC100/118 Entry", cpu: "Intel N2840", config: "N2840 Barebone" },
+          moq: 1,
+          tier_prices: null,
+          weight_g: 1200,
+          weight_estimated: true,
+          stock_status: "preorder",
+          hosted_image_url: null,
+          price_thb: 2690,
+          price_usd: 76,
+          sort_order: 1,
+        },
+        {
+          id: "v_n100",
+          sku: "JH-N100",
+          name_th: "IPC118 · N100",
+          name_en: "IPC118 · N100",
+          attributes: { edition: "IPC100/118 Entry", cpu: "Intel N100 (4C)", config: "N100 Barebone" },
+          moq: 1,
+          tier_prices: null,
+          weight_g: 1200,
+          weight_estimated: true,
+          stock_status: "preorder",
+          hosted_image_url: null,
+          price_thb: 9890,
+          price_usd: 280,
+          sort_order: 2,
+        },
+      ],
+    };
+
+    const snapN100 = evaluateVariantSnapshot(multiProd, multiProd.variants[1], "th");
+    expect(snapN100.cpuRef?.id).toBe("n100");
+    expect(snapN100.variantCpuTiers).toHaveLength(2);
+    expect(snapN100.variantCpuTiers.find((r) => r.id === "n100")?.isSelected).toBe(true);
+    expect(snapN100.variantCpuTiers.find((r) => r.id === "n100")?.score_pct).toBe(100);
+    expect(snapN100.compactSummaryLine).toContain("R23 ~2,400–2,900");
   });
 });

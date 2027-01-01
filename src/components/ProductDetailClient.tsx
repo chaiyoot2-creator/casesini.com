@@ -24,6 +24,7 @@ import { Link, useRouter } from "./navigation";
 import { useStore } from "./StoreProviders";
 import { ProductVisual } from "./ProductVisual";
 import { ProductBenchmarkSection } from "./ProductBenchmarkSection";
+import { evaluateVariantSnapshot } from "@/lib/cpu-reference";
 import {
   CATEGORY_CODES,
   formatDualPrice,
@@ -225,6 +226,10 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     variants.find((v) => v.id === selectedId) ?? initialVariant;
 
   const multiAxis = useMemo(() => buildMultiAxisModel(variants), [variants]);
+  const variantSnapshot = useMemo(
+    () => evaluateVariantSnapshot(product, activeVariant, locale),
+    [product, activeVariant, locale]
+  );
 
   const gallery = useMemo(() => {
     const imgs: string[] = [...product.images];
@@ -493,7 +498,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               </ul>
             </section>
 
-            <ProductBenchmarkSection product={product} />
+            <ProductBenchmarkSection
+              product={product}
+              activeVariant={activeVariant}
+              onSelectVariant={handleSelectVariant}
+            />
 
             {specEntries.length > 0 ? (
               <section className="surface-card overflow-hidden rounded-2xl">
@@ -764,85 +773,102 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                   </div>
                 </div>
 
-                {/* Step 2: RAM / SSD Configuration Grid */}
-                <div className="space-y-2">
-                  <label className="field-label flex items-center gap-1.5">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
-                    <span>
-                      {multiAxis.secondaryKey === "config" ||
-                      multiAxis.secondaryKey === "storage" ||
-                      multiAxis.secondaryKey === "ram_ssd"
-                        ? t("selectConfigLabel")
-                        : t("selectAxisSecondary")}
-                    </span>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {multiAxis.secondaryValues.map((sVal) => {
-                      const activePrimary =
-                        activeVariant.attributes?.[multiAxis.primaryKey]?.trim() || "";
-                      const activeSecondary =
-                        activeVariant.attributes?.[multiAxis.secondaryKey]?.trim() || "";
-                      const matched = variants.find(
+                {/* Step 2: RAM / SSD or CPU / Package Grid (only shows options belonging to active model) */}
+                {(() => {
+                  const activePrimary =
+                    activeVariant.attributes?.[multiAxis.primaryKey]?.trim() || "";
+                  const activeSecondary =
+                    activeVariant.attributes?.[multiAxis.secondaryKey]?.trim() || "";
+                  const visibleEntries = multiAxis.secondaryValues
+                    .map((sVal) => ({
+                      sVal,
+                      matched: variants.find(
                         (v) =>
                           v.attributes?.[multiAxis.primaryKey]?.trim() === activePrimary &&
                           v.attributes?.[multiAxis.secondaryKey]?.trim() === sVal
-                      );
-                      const isSelected = activeSecondary === sVal && Boolean(matched);
-                      const disabled =
-                        !matched || matched.stock_status === "out_of_stock";
-                      const pill = formatShortConfigPill(sVal, locale);
-                      const pillPrice = matched
-                        ? formatDualPrice(
+                      ),
+                    }))
+                    .filter(
+                      (entry): entry is { sVal: string; matched: PublicVariant } =>
+                        Boolean(entry.matched)
+                    );
+                  const distinctCpusInStep2 = new Set(
+                    visibleEntries
+                      .map((e) => e.matched.attributes?.cpu?.trim() || "")
+                      .filter(Boolean)
+                  ).size;
+
+                  return (
+                    <div className="space-y-2">
+                      <label className="field-label flex items-center gap-1.5">
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent-cyan-text)]" />
+                        <span>
+                          {distinctCpusInStep2 > 1
+                            ? t("selectCpuPackageLabel")
+                            : multiAxis.secondaryKey === "config" ||
+                                multiAxis.secondaryKey === "storage" ||
+                                multiAxis.secondaryKey === "ram_ssd"
+                              ? t("selectConfigLabel")
+                              : t("selectAxisSecondary")}
+                        </span>
+                      </label>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {visibleEntries.map(({ sVal, matched }) => {
+                          const isSelected = activeSecondary === sVal;
+                          const disabled = matched.stock_status === "out_of_stock";
+                          const pill = formatShortConfigPill(sVal, locale);
+                          const pillPrice = formatDualPrice(
                             matched.price_thb,
                             matched.price_usd,
                             currency,
                             locale
-                          ).primary
-                        : null;
+                          ).primary;
 
-                      return (
-                        <button
-                          key={sVal}
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => matched && handleSelectVariant(matched.id)}
-                          aria-pressed={isSelected}
-                          className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-all ${
-                            disabled
-                              ? "cursor-not-allowed border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)] opacity-45"
-                              : isSelected
-                                ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-xs"
-                                : "border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]"
-                          }`}
-                        >
-                          <span
-                            className={`text-xs font-bold leading-tight text-[var(--ink-primary)] ${
-                              disabled ? "line-through" : ""
-                            }`}
-                          >
-                            {pill.main}
-                          </span>
-                          {pill.sub ? (
-                            <span className="text-[10px] leading-tight text-[var(--ink-subtle)]">
-                              {pill.sub}
-                            </span>
-                          ) : null}
-                          <span
-                            className={`mono-num mt-0.5 text-[11px] font-semibold ${
-                              disabled
-                                ? "text-[var(--ink-subtle)]"
-                                : isSelected
-                                  ? "text-[var(--accent-amber-text)]"
-                                  : "text-[var(--ink-muted)]"
-                            }`}
-                          >
-                            {disabled ? t("notAvailableForModel") : pillPrice}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                          return (
+                            <button
+                              key={sVal}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => handleSelectVariant(matched.id)}
+                              aria-pressed={isSelected}
+                              className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-all ${
+                                disabled
+                                  ? "cursor-not-allowed border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)] opacity-45"
+                                  : isSelected
+                                    ? "border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-xs"
+                                    : "border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]"
+                              }`}
+                            >
+                              <span
+                                className={`text-xs font-bold leading-tight text-[var(--ink-primary)] ${
+                                  disabled ? "line-through" : ""
+                                }`}
+                              >
+                                {pill.main}
+                              </span>
+                              {pill.sub ? (
+                                <span className="text-[10px] leading-tight text-[var(--ink-subtle)]">
+                                  {pill.sub}
+                                </span>
+                              ) : null}
+                              <span
+                                className={`mono-num mt-0.5 text-[11px] font-semibold ${
+                                  disabled
+                                    ? "text-[var(--ink-subtle)]"
+                                    : isSelected
+                                      ? "text-[var(--accent-amber-text)]"
+                                      : "text-[var(--ink-muted)]"
+                                }`}
+                              >
+                                {disabled ? t("notAvailableForModel") : pillPrice}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Selected Option Full Spec Summary */}
                 {(() => {
@@ -883,6 +909,16 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                           </div>
                         ))}
                       </dl>
+                      {variantSnapshot.compactSummaryLine ? (
+                        <div className="hairline-top pt-2 flex flex-wrap items-center gap-1.5">
+                          <span className="badge-mcp text-[10px] py-0.5 px-2">
+                            {t("perfQuickPreviewLabel")}
+                          </span>
+                          <span className="mono-num text-[11px] font-semibold text-[var(--ink-primary)]">
+                            {variantSnapshot.compactSummaryLine}
+                          </span>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })()}
@@ -1093,7 +1129,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           </ul>
         </section>
 
-        <ProductBenchmarkSection product={product} />
+        <ProductBenchmarkSection
+          product={product}
+          activeVariant={activeVariant}
+          onSelectVariant={handleSelectVariant}
+        />
 
         {specEntries.length > 0 ? (
           <section className="surface-card overflow-hidden rounded-2xl">

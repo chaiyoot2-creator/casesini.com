@@ -279,7 +279,15 @@
     "runtimesLabel": "Supported Stack",
     "cpuTierTitle": "CPU Option Tier Comparison",
     "cpuTierSubtitle": "Reference Cinebench R23 Multi-Core and TDP profiles to pick the right configuration.",
-    "reliabilityTitle": "Reliability & 24/7 Readiness"
+    "reliabilityTitle": "Reliability & 24/7 Readiness",
+    "selectCpuPackageLabel": "2. Select CPU / Package",
+    "activeConfigHeading": "Live Profile for Selected Option",
+    "selectedCpuBadge": "Selected",
+    "clickCpuToSwitch": "Click any CPU row to switch option",
+    "calculatedForRam": "Sized for selected {ram} GB RAM",
+    "bareboneRamNotice": "No RAM included — matrix reflects upgrade potential",
+    "bareboneSsdNotice": "No SSD included",
+    "perfQuickPreviewLabel": "Selected Option Performance"
   },
   "cart": {
     "title": "Pre-Order Cart",
