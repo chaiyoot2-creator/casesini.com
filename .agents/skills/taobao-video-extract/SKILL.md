@@ -30,11 +30,11 @@ If `poster_url` exists:
 
 ## Step 3 — Download & Validate Video (Max 25 MB)
 
-- **Case A — Direct `.mp4` or `.webm` URL (preferred):**
-  1. Download via the authenticated browser context (or MCP `media_upload_from_url` if publicly reachable without IP block).
+- **Case A — Direct `.mp4` or `.webm` URL (preferred — MANDATORY to attach whenever available):**
+  1. Download via `curl -L -H "Referer: https://detail.1688.com/"` (or `https://item.taobao.com/` / `https://www.alibaba.com/` matching the source platform — required for `cloud.video.taobao.com`!) or authenticated browser context / MCP `media_upload_from_url`.
   2. Verify valid magic bytes (`ftyp` for MP4 or `1A 45 DF A3` for WebM) and file size **`≤ 25 MB`**.
-  3. If `> 25 MB`, report the file size and recommend trimming or re-encoding to 720p H.264 MP4 before upload (e.g. `ffmpeg -i input.mp4 -vf "scale='min(1280,iw)':-2" -c:v libx264 -crf 28 -preset medium -an output.mp4` if `ffmpeg` is installed on the machine; never assume it is installed).
-- **Case B — HLS `.m3u8` or Protected/No Direct Download:**
+  3. If `> 25 MB`, report the file size and re-encode to 720p H.264 MP4 (`≤ 20 MB`) if `ffmpeg` is installed (`ffmpeg -i input.mp4 -vf "scale='min(1280,iw)':-2" -c:v libx264 -crf 28 -preset medium -movflags +faststart output.mp4`; never assume `ffmpeg` is installed).
+- **Case B — HLS `.m3u8` or Protected/HTTP 490 Stream:**
   - Report honestly in the review summary: `"Video detected (HLS/protected stream) — manual upload or optional MP4 file requested"` and include the detected poster/cover URL. Do **not** fabricate or attach a broken video link.
 
 ## Step 4 — Generate Bilingual Subtitles (Thai `th` + English `en` WebVTT `.vtt`) — MANDATORY
@@ -64,9 +64,10 @@ Whenever a validated `.mp4`/`.webm` video is ready to attach to a listing, gener
      ```
    - **Strict Privacy Rule:** Never include supplier store names, Taobao/Tmall promo banners, or internal prices in subtitle text.
 
-## Step 5 — Upload to CASESINI MCP & Attach
+## Step 5 — Upload to CASESINI & Attach (MANDATORY — Never Ask User to Upload Manually)
 
 1. Upload/stage the validated video with SEO filename `<seo-slug>-demo.mp4` and its paired `.vtt` subtitle tracks (`<seo-slug>-sub-th.vtt`, `<seo-slug>-sub-en.vtt`).
+   - **Browser-Admin Fallback (MANDATORY):** When uploading a local `.mp4`/`.webm` via `media_upload_base64` is impractical (large binary without a shell `CASESINI_MCP_ADMIN_TOKEN`), automatically stage `<seo-slug>-demo.mp4` as a single-segment filename into `<Artifact Directory Path>/browser_sandbox/uploads/`, invoke a `browser` subagent (`setInputFiles` on `input[type="file"][accept*="video/mp4"]`) in `https://casesini.com/th/admin`, save the product, and verify `video_url` via `catalog_search_products`.
 2. Pass both `video_url` and `video_subtitles: { th, en }` into **`catalog_create_draft_product`** (or **`catalog_update_product`**).
 3. The CASESINI PDP automatically renders native `<track kind="subtitles">` elements (defaulting to the visitor's active locale `th` or `en`) plus a 1-click **คำบรรยาย / Subtitles: `ไทย` | `EN` | `ปิด`** toggle right below the video player.
 
