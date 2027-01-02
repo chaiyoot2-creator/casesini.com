@@ -19,6 +19,7 @@ This orchestrator executes **7 strict stages** and **ALWAYS STOPS at Stage 7 for
 - **Image localization + resize + SEO naming:** `taobao-image-localize` (plus [`scripts/optimize-media.mjs`](../taobao-image-localize/scripts/optimize-media.mjs))
 - **Video + cover localization:** `taobao-video-extract`
 - **Hardware benchmark & AI readiness (`mini-pc`, `edge-ai`, `local-ai`):** `casesini-hardware-benchmark`
+- **Thailand market price comparison (Web + E-Commerce + Social, New & Used):** `casesini-th-price-compare` (`/th-price`)
 - **CASESINI MCP Endpoint:** `https://casesini.skillhall.art/api/mcp` (local dev: `http://localhost:3000/api/mcp`, alias `https://casesini.com/api/mcp`) with `Authorization: Bearer <CASESINI_MCP_ADMIN_TOKEN>`
 
 ---
@@ -158,6 +159,6 @@ Present one crisp **Product Review Package** in Thai containing:
 | --- | --- | --- | --- | --- | --- | --- |
 
 7. **Explicit Review Prompt:**
-   > *"กรุณารีวิวข้อมูลด้านบนครับ — พิมพ์ **`อนุมัติเผยแพร่`** เพื่อ Publish ขึ้นหน้าร้านจริง หรือแจ้งจุดที่ต้องการแก้ไข (ราคา, คำแปล, รูปภาพ, วิดีโอ, หรือคีย์เวิร์ด) ได้เลยครับ"*
+   > *"กรุณารีวิวข้อมูลด้านบนครับ — พิมพ์ **`อนุมัติเผยแพร่`** เพื่อ Publish ขึ้นหน้าร้านจริง หรือพิมพ์ **`/th-price <slug>`** เพื่อเช็กเทียบราคาในไทย (เว็บ + อีคอมเมิร์ซ + โซเชียล ทั้งมือหนึ่งและมือสอง) ขึ้นแสดงในหลังบ้านก่อนตัดสินใจราคา หรือแจ้งจุดที่ต้องการแก้ไข (ราคา, คำแปล, รูปภาพ, วิดีโอ, หรือคีย์เวิร์ด) ได้เลยครับ"*
 
 Only after explicit user approval, call `catalog_publish_product({ product_id, action: "publish" })` and return the live clickable `/th/products/<slug>` and `/en/products/<slug>` URLs.

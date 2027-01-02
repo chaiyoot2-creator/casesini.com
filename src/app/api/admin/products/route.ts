@@ -18,6 +18,7 @@ const VALID_SORTS = new Set<AdminProductSort>([
   "updated_asc",
   "title_asc",
   "sync_oldest",
+  "th_more_expensive_first",
 ]);
 
 export async function GET(request: Request) {
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
   const status = searchParams.get("status")?.trim() || null;
   const category = searchParams.get("category")?.trim() || null;
   const platform = searchParams.get("platform")?.trim() || null;
+  const thMarketStatus = searchParams.get("th_market_status")?.trim() || null;
   const query = searchParams.get("query")?.trim() || null;
   const autoPriceSync = parseAutoPriceSyncParam(
     searchParams.get("auto_price_sync")
@@ -56,6 +58,7 @@ export async function GET(request: Request) {
     category,
     auto_price_sync: autoPriceSync,
     platform,
+    th_market_status: thMarketStatus,
     query,
   });
 
@@ -74,6 +77,11 @@ export async function GET(request: Request) {
         archived: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.status} = 'archived')::int`,
         sync_enabled: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.auto_price_sync} = true)::int`,
         sync_locked: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.auto_price_sync} = false)::int`,
+        th_more_expensive: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.th_market_status} = 'more_expensive')::int`,
+        th_cheaper: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.th_market_status} = 'cheaper')::int`,
+        th_competitive: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.th_market_status} = 'competitive')::int`,
+        th_no_comparable: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.th_market_status} = 'no_comparable')::int`,
+        th_unchecked: sql<number>`COUNT(*) FILTER (WHERE ${schema.products.th_market_status} = 'unchecked')::int`,
       })
       .from(schema.products),
   ]);
@@ -157,6 +165,11 @@ export async function GET(request: Request) {
       archived: Number(summaryRow?.archived ?? 0),
       sync_enabled: Number(summaryRow?.sync_enabled ?? 0),
       sync_locked: Number(summaryRow?.sync_locked ?? 0),
+      th_more_expensive: Number(summaryRow?.th_more_expensive ?? 0),
+      th_cheaper: Number(summaryRow?.th_cheaper ?? 0),
+      th_competitive: Number(summaryRow?.th_competitive ?? 0),
+      th_no_comparable: Number(summaryRow?.th_no_comparable ?? 0),
+      th_unchecked: Number(summaryRow?.th_unchecked ?? 0),
     },
   });
 }

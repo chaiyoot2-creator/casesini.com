@@ -49,6 +49,7 @@ function serializeAdminVariant(v: schema.ProductVariantRow) {
     price_thb: toNumeric(v.price_thb),
     price_usd: toNumeric(v.price_usd),
     est_margin_pct: toNumeric(v.est_margin_pct),
+    th_market_compare: v.th_market_compare ?? null,
     sort_order: v.sort_order,
   };
 }
@@ -66,6 +67,11 @@ function serializeAdminProduct(
     last_price_synced_at: p.last_price_synced_at
       ? p.last_price_synced_at.toISOString()
       : null,
+    th_market_status: p.th_market_status,
+    th_market_checked_at: p.th_market_checked_at
+      ? p.th_market_checked_at.toISOString()
+      : null,
+    th_market_summary: p.th_market_summary ?? null,
     source: {
       platform: p.source_platform,
       url: p.source_url,

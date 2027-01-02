@@ -40,9 +40,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ### 3. Project Map & Custom Skills
 - **Storefront & SEO/GEO:** `src/app/[locale]/` (home, `products`, `category/[category]`, `guides`, `checkout`, `track`, `admin`), `src/app/robots.ts`, `src/app/sitemap.ts`, `src/app/llms.txt/route.ts`, `src/app/llms-full.txt/route.ts`, `src/app/feed/products.xml/route.ts`, `src/lib/seo/`.
-- **MCP Servers:** `src/mcp/` (`21` Admin tools at `POST /api/mcp` with Bearer auth; `3` Public read-only tools at `POST /api/mcp/public`).
+- **MCP Servers:** `src/mcp/` (`23` Admin tools at `POST /api/mcp` with Bearer auth; `3` Public read-only tools at `POST /api/mcp/public`).
 - **Payments & Notifications:** `src/lib/payments/` (PaySolutions S2S verified + PayPal Orders v2), `src/lib/notifications/` (Resend Email + LINE OA Messaging API + owner-only paid-order buy-link alert).
-- **Custom Skills (`.agents/skills/`):** `taobao-search`, `tabao-listing`, `taobao-image-localize`, `taobao-video-extract`, `casesini-listing`, `casesini-news`, `casesini-seo`, `casesini-social`.
+- **Custom Skills (`.agents/skills/`):** `taobao-search`, `tabao-listing`, `taobao-image-localize`, `taobao-video-extract`, `casesini-listing`, `casesini-th-price-compare`, `casesini-news`, `casesini-seo`, `casesini-social`.
 
 ### 4. Mandatory Verification Before Deploy
 Always run and pass all checks before pushing or rebuilding production:

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   Link2,
   Loader2,
   Lock,
+  Plus,
   Save,
   Star,
   Tag,
@@ -22,11 +24,20 @@ import {
 } from "lucide-react";
 import { PRODUCT_CATEGORIES } from "./types";
 import { formatMoney } from "@/lib/pricing";
+import {
+  buildVariantThMarketCompare,
+  suggestCompetitivePriceThb,
+} from "@/lib/th-market";
 import type {
   ProductCategory,
   ProductLocalizedContent,
   ProductStatus,
+  ProductThMarketSummary,
   StockStatus,
+  ThMarketCompareData,
+  ThMarketCondition,
+  ThMarketSourceType,
+  ThMarketVerdict,
 } from "@/db/schema";
 
 interface ReviewVariant {
@@ -44,6 +55,7 @@ interface ReviewVariant {
   override_thb: number | null;
   override_usd: number | null;
   stock_status: StockStatus;
+  th_market_compare?: ThMarketCompareData | null;
 }
 
 interface ReviewProduct {
@@ -55,6 +67,9 @@ interface ReviewProduct {
   source_url: string;
   auto_price_sync?: boolean;
   last_price_synced_at?: string | null;
+  th_market_status?: ThMarketVerdict;
+  th_market_checked_at?: string | null;
+  th_market_summary?: ProductThMarketSummary | null;
   eta_min_days: number;
   eta_max_days: number;
   th_content: ProductLocalizedContent;
@@ -64,6 +79,21 @@ interface ReviewProduct {
   variants: ReviewVariant[];
 }
 
+interface CompListingDraft {
+  source_name: string;
+  source_type: ThMarketSourceType;
+  price_thb: string;
+  url: string;
+  seller_note: string;
+}
+
+interface ThMarketPatchDraft {
+  condition: ThMarketCondition;
+  no_comparable: boolean;
+  listings: CompListingDraft[];
+  note: string;
+}
+
 interface VariantEditState {
   id: string;
   name_th: string;
@@ -71,6 +101,9 @@ interface VariantEditState {
   stock_status: StockStatus;
   override_thb: string;
   override_usd: string;
+  th_market_dirty?: boolean;
+  th_market_cleared?: boolean;
+  th_market_patch?: ThMarketPatchDraft | null;
 }
 
 interface Props {
@@ -115,6 +148,8 @@ export function AdminProductReviewModal({
   const [seoFilenameHint, setSeoFilenameHint] = useState("");
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [editingCompIdx, setEditingCompIdx] = useState<number | null>(null);
+  const [compDraft, setCompDraft] = useState<ThMarketPatchDraft | null>(null);
 
   useEffect(() => {
     if (!productId) return;
@@ -351,7 +386,189 @@ export function AdminProductReviewModal({
     setSelectedImageIdx(0);
   };
 
-  const handleSave = async (nextAction?: "publish" | "unpublish") => {
+  const openCompEditor = (idx: number) => {
+    const v = product?.variants[idx];
+    const edit = variantEdits[idx];
+    if (!v || !edit) return;
+    if (edit.th_market_patch) {
+      setCompDraft({
+        ...edit.th_market_patch,
+        listings: edit.th_market_patch.listings.map((l) => ({ ...l })),
+      });
+    } else if (v.th_market_compare && !edit.th_market_cleared) {
+      const c = v.th_market_compare;
+      setCompDraft({
+        condition: c.condition,
+        no_comparable: c.status === "no_comparable",
+        listings:
+          c.listings.length > 0
+            ? c.listings.map((l) => ({
+                source_name: l.source_name,
+                source_type: l.source_type,
+                price_thb: String(l.price_thb),
+                url: l.url ?? "",
+                seller_note: l.seller_note ?? "",
+              }))
+            : [
+                {
+                  source_name: "",
+                  source_type: "retail_web",
+                  price_thb: "",
+                  url: "",
+                  seller_note: "",
+                },
+              ],
+        note: c.note ?? "",
+      });
+    } else {
+      setCompDraft({
+        condition: product.category === "lab-outlet" ? "used" : "new",
+        no_comparable: false,
+        listings: [
+          {
+            source_name: "",
+            source_type: "retail_web",
+            price_thb: "",
+            url: "",
+            seller_note: "",
+          },
+        ],
+        note: "",
+      });
+    }
+    setEditingCompIdx(idx);
+  };
+
+  const applyCompDraft = () => {
+    if (editingCompIdx == null || !compDraft) return;
+    const validListings = compDraft.listings.filter(
+      (l) => l.source_name.trim() && Number(l.price_thb) > 0
+    );
+    const normalized: ThMarketPatchDraft = {
+      condition: compDraft.condition,
+      no_comparable: compDraft.no_comparable || validListings.length === 0,
+      listings: compDraft.no_comparable ? [] : validListings,
+      note: compDraft.note.trim(),
+    };
+    setVariantEdits((prev) =>
+      prev.map((row, i) =>
+        i === editingCompIdx
+          ? {
+              ...row,
+              th_market_dirty: true,
+              th_market_cleared: false,
+              th_market_patch: normalized,
+            }
+          : row
+      )
+    );
+    setEditingCompIdx(null);
+    setCompDraft(null);
+  };
+
+  const markVariantNoComp = (idx: number) => {
+    const defaultCond: ThMarketCondition =
+      product?.category === "lab-outlet" ? "used" : "new";
+    setVariantEdits((prev) =>
+      prev.map((row, i) =>
+        i === idx
+          ? {
+              ...row,
+              th_market_dirty: true,
+              th_market_cleared: false,
+              th_market_patch: {
+                condition:
+                  row.th_market_patch?.condition ??
+                  product?.variants[idx]?.th_market_compare?.condition ??
+                  defaultCond,
+                no_comparable: true,
+                listings: [],
+                note: row.th_market_patch?.note ?? "",
+              },
+            }
+          : row
+      )
+    );
+  };
+
+  const clearVariantComp = (idx: number) => {
+    setVariantEdits((prev) =>
+      prev.map((row, i) =>
+        i === idx
+          ? {
+              ...row,
+              th_market_dirty: true,
+              th_market_cleared: true,
+              th_market_patch: null,
+            }
+          : row
+      )
+    );
+    if (editingCompIdx === idx) {
+      setEditingCompIdx(null);
+      setCompDraft(null);
+    }
+  };
+
+  const getEffectiveVariantCompare = (
+    v: ReviewVariant,
+    edit: VariantEditState
+  ): ThMarketCompareData | null => {
+    const ovNum = edit.override_thb.trim() ? Number(edit.override_thb) : null;
+    const ourPrice =
+      ovNum != null && Number.isFinite(ovNum) && ovNum > 0
+        ? ovNum
+        : v.price_thb;
+    if (edit.th_market_cleared) return null;
+    if (edit.th_market_patch) {
+      return buildVariantThMarketCompare({
+        our_price_thb: ourPrice,
+        condition: edit.th_market_patch.condition,
+        no_comparable: edit.th_market_patch.no_comparable,
+        listings: edit.th_market_patch.listings
+          .filter((l) => l.source_name.trim() && Number(l.price_thb) > 0)
+          .map((l) => ({
+            source_name: l.source_name.trim(),
+            source_type: l.source_type,
+            price_thb: Number(l.price_thb),
+            url: l.url.trim() || null,
+            condition: edit.th_market_patch!.condition,
+            seller_note: l.seller_note.trim() || null,
+          })),
+        note: edit.th_market_patch.note || null,
+      });
+    }
+    if (!v.th_market_compare) return null;
+    return buildVariantThMarketCompare({
+      our_price_thb: ourPrice,
+      condition: v.th_market_compare.condition,
+      no_comparable: v.th_market_compare.status === "no_comparable",
+      listings: v.th_market_compare.listings,
+      searched_channels: v.th_market_compare.searched_channels,
+      note: v.th_market_compare.note ?? null,
+      checked_at: v.th_market_compare.checked_at,
+    });
+  };
+
+  const handleHideAllOverpriced = () => {
+    if (!product) return;
+    setVariantEdits((prev) =>
+      prev.map((row, i) => {
+        const v = product.variants[i];
+        if (!v) return row;
+        const cmp = getEffectiveVariantCompare(v, row);
+        if (cmp?.status === "more_expensive") {
+          return { ...row, stock_status: "out_of_stock" };
+        }
+        return row;
+      })
+    );
+    setActiveTab("variants");
+  };
+
+  const handleSave = async (
+    nextAction?: "publish" | "unpublish" | "archive"
+  ) => {
     if (!product || !thContent || !enContent) return;
     setSaving(true);
     setError(null);
@@ -359,7 +576,7 @@ export function AdminProductReviewModal({
       const variantsPayload = variantEdits.map((ve) => {
         const thbNum = ve.override_thb.trim() ? Number(ve.override_thb) : null;
         const usdNum = ve.override_usd.trim() ? Number(ve.override_usd) : null;
-        return {
+        const base: Record<string, unknown> = {
           id: ve.id,
           name_th: ve.name_th.trim(),
           name_en: ve.name_en.trim(),
@@ -373,6 +590,28 @@ export function AdminProductReviewModal({
               ? usdNum
               : null,
         };
+        if (ve.th_market_dirty) {
+          if (ve.th_market_cleared || !ve.th_market_patch) {
+            base.th_market_compare = null;
+          } else {
+            base.th_market_compare = {
+              condition: ve.th_market_patch.condition,
+              no_comparable: ve.th_market_patch.no_comparable,
+              listings: ve.th_market_patch.listings
+                .filter((l) => l.source_name.trim() && Number(l.price_thb) > 0)
+                .map((l) => ({
+                  source_name: l.source_name.trim(),
+                  source_type: l.source_type,
+                  price_thb: Number(l.price_thb),
+                  url: l.url.trim() || null,
+                  condition: ve.th_market_patch!.condition,
+                  seller_note: l.seller_note.trim() || null,
+                })),
+              note: ve.th_market_patch.note || null,
+            };
+          }
+        }
+        return base;
       });
 
       const res = await fetch(
@@ -403,15 +642,30 @@ export function AdminProductReviewModal({
         throw new Error((d?.error || "Save failed") + details);
       }
 
-      setProduct(d.product);
+      const savedProduct = d.product as ReviewProduct;
+      setProduct(savedProduct);
+      setVariantEdits(
+        (savedProduct.variants ?? []).map((v) => ({
+          id: v.id,
+          name_th: v.name_th,
+          name_en: v.name_en,
+          stock_status: v.stock_status,
+          override_thb: v.override_thb != null ? String(v.override_thb) : "",
+          override_usd: v.override_usd != null ? String(v.override_usd) : "",
+        }))
+      );
+      setEditingCompIdx(null);
+      setCompDraft(null);
       const msg =
         nextAction === "publish"
           ? t("reviewPublishedOk")
           : nextAction === "unpublish"
             ? t("reviewUnpublishedOk")
-            : t("reviewSavedOk");
+            : nextAction === "archive"
+              ? t("reviewArchivedOk")
+              : t("reviewSavedOk");
       await onSaved(msg);
-      if (nextAction === "publish") {
+      if (nextAction === "publish" || nextAction === "archive") {
         onClose();
       }
     } catch (err) {
@@ -489,6 +743,83 @@ export function AdminProductReviewModal({
             </button>
           </div>
         </div>
+
+        {/* TH Market Decision Banner */}
+        {product && product.th_market_status && product.th_market_status !== "unchecked" ? (
+          <div className="hairline-bottom px-5 py-3">
+            {product.th_market_status === "more_expensive" ? (
+              <div className="callout-rose flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <div className="font-semibold">
+                      {t("thMarketBannerMoreExpensiveTitle", {
+                        count:
+                          product.th_market_summary?.more_expensive_count ?? 1,
+                      })}
+                    </div>
+                    <div className="opacity-90">
+                      {t("thMarketBannerMoreExpensiveDesc", {
+                        delta:
+                          product.th_market_summary?.worst_delta_pct != null
+                            ? `+${product.th_market_summary.worst_delta_pct.toFixed(1)}%${
+                                product.th_market_summary.worst_delta_thb !=
+                                null
+                                  ? ` (+฿${product.th_market_summary.worst_delta_thb.toLocaleString("en-US")})`
+                                  : ""
+                              }`
+                            : "—",
+                      })}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("variants")}
+                    className="btn-secondary btn-sm text-[11px]"
+                  >
+                    {t("thMarketJumpToVariants")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleHideAllOverpriced}
+                    className="btn-secondary btn-sm text-[11px]"
+                  >
+                    {t("thMarketHideAllOverpriced")}
+                  </button>
+                </div>
+              </div>
+            ) : product.th_market_status === "no_comparable" ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-cyan-text)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <div>
+                  <span className="font-semibold">
+                    {t("thMarketBannerNoCompTitle")}
+                  </span>{" "}
+                  <span className="opacity-90">
+                    — {t("thMarketBannerNoCompDesc")}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-emerald-text)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <div>
+                  <span className="font-semibold">
+                    {t("thMarketBannerCheaperTitle")}
+                  </span>{" "}
+                  <span className="opacity-90">
+                    — {t("thMarketBannerCheaperDesc")}
+                    {product.th_market_summary?.th_min_thb != null
+                      ? ` (${t("thMarketVsMin")} ฿${product.th_market_summary.th_min_thb.toLocaleString("en-US")})`
+                      : ""}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
 
         {/* Sub-tabs */}
         <div className="hairline-bottom flex gap-2 overflow-x-auto bg-[var(--bg-subtle)] px-5 py-2.5">
@@ -1104,9 +1435,29 @@ export function AdminProductReviewModal({
               {/* TAB 3: Variants & Pricing Overrides */}
               {activeTab === "variants" ? (
                 <div className="space-y-3">
-                  <p className="thai-copy text-xs text-[var(--ink-muted)]">
-                    {t("reviewVariantsHint")}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="thai-copy text-xs text-[var(--ink-muted)]">
+                      {t("reviewVariantsHint")}
+                    </p>
+                    {product.variants.some((v, i) => {
+                      const e = variantEdits[i];
+                      return (
+                        e &&
+                        e.stock_status !== "out_of_stock" &&
+                        getEffectiveVariantCompare(v, e)?.status ===
+                          "more_expensive"
+                      );
+                    }) ? (
+                      <button
+                        type="button"
+                        onClick={handleHideAllOverpriced}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--accent-rose-text)] hover:opacity-90"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        <span>{t("thMarketHideAllOverpriced")}</span>
+                      </button>
+                    ) : null}
+                  </div>
                   <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)]">
                     <table className="w-full text-left text-xs">
                       <thead className="hairline-bottom bg-[var(--bg-subtle)] uppercase text-[var(--ink-subtle)]">
@@ -1114,6 +1465,7 @@ export function AdminProductReviewModal({
                           <th className="px-3 py-2.5">SKU / Variant</th>
                           <th className="px-3 py-2.5">Source Cost</th>
                           <th className="px-3 py-2.5">Retail THB / USD</th>
+                          <th className="px-3 py-2.5">{t("colThMarket")}</th>
                           <th className="px-3 py-2.5">Margin</th>
                           <th className="px-3 py-2.5">Override THB</th>
                           <th className="px-3 py-2.5">Status</th>
@@ -1123,99 +1475,515 @@ export function AdminProductReviewModal({
                         {product.variants.map((v, idx) => {
                           const edit = variantEdits[idx];
                           if (!edit) return null;
+                          const effCmp = getEffectiveVariantCompare(v, edit);
+                          const isEditingThis = editingCompIdx === idx;
                           return (
-                            <tr key={v.id}>
-                              <td className="px-3 py-2.5 min-w-[220px]">
-                                <div className="mono-num text-[11px] font-semibold text-[var(--accent-cyan-text)]">
-                                  {v.sku}
-                                </div>
-                                <input
-                                  value={edit.name_th}
-                                  onChange={(e) =>
-                                    setVariantEdits((prev) =>
-                                      prev.map((row, i) =>
-                                        i === idx
-                                          ? { ...row, name_th: e.target.value }
-                                          : row
+                            <React.Fragment key={v.id}>
+                              <tr>
+                                <td className="px-3 py-2.5 min-w-[200px]">
+                                  <div className="mono-num text-[11px] font-semibold text-[var(--accent-cyan-text)]">
+                                    {v.sku}
+                                  </div>
+                                  <input
+                                    value={edit.name_th}
+                                    onChange={(e) =>
+                                      setVariantEdits((prev) =>
+                                        prev.map((row, i) =>
+                                          i === idx
+                                            ? { ...row, name_th: e.target.value }
+                                            : row
+                                        )
                                       )
-                                    )
-                                  }
-                                  className="field-input mt-1 py-1 text-xs"
-                                  aria-label={`TH name ${v.sku}`}
-                                />
-                              </td>
-                              <td className="mono-num px-3 py-2.5 whitespace-nowrap text-[var(--ink-muted)]">
-                                {v.source_currency === "USD" ? "$" : "¥"}
-                                {v.source_price.toLocaleString("en-US")}
-                              </td>
-                              <td className="mono-num px-3 py-2.5 whitespace-nowrap">
-                                <div className="font-semibold text-[var(--ink-primary)]">
-                                  {formatMoney(v.price_thb, "THB", locale)}
-                                </div>
-                                <div className="text-[11px] text-[var(--ink-subtle)]">
-                                  {formatMoney(v.price_usd, "USD", locale)}
-                                </div>
-                              </td>
-                              <td
-                                className={`mono-num px-3 py-2.5 font-semibold whitespace-nowrap ${
-                                  v.est_margin_pct >= 25
-                                    ? "text-[var(--accent-emerald-text)]"
-                                    : v.est_margin_pct >= 15
-                                      ? "text-[var(--accent-amber-text)]"
-                                      : "text-[var(--accent-rose-text)]"
-                                }`}
-                              >
-                                {v.est_margin_pct.toFixed(1)}%
-                              </td>
-                              <td className="px-3 py-2.5 w-32">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  placeholder="Auto"
-                                  value={edit.override_thb}
-                                  onChange={(e) =>
-                                    setVariantEdits((prev) =>
-                                      prev.map((row, i) =>
-                                        i === idx
-                                          ? {
-                                              ...row,
-                                              override_thb: e.target.value,
-                                            }
-                                          : row
-                                      )
-                                    )
-                                  }
-                                  className="field-input mono-num py-1 text-xs"
-                                  aria-label={`Override THB ${v.sku}`}
-                                />
-                              </td>
-                              <td className="px-3 py-2.5 w-32">
-                                <select
-                                  value={edit.stock_status}
-                                  onChange={(e) =>
-                                    setVariantEdits((prev) =>
-                                      prev.map((row, i) =>
-                                        i === idx
-                                          ? {
-                                              ...row,
-                                              stock_status: e.target
-                                                .value as StockStatus,
-                                            }
-                                          : row
-                                      )
-                                    )
-                                  }
-                                  className="field-input py-1 text-xs"
-                                  aria-label={`Stock status ${v.sku}`}
+                                    }
+                                    className="field-input mt-1 py-1 text-xs"
+                                    aria-label={`TH name ${v.sku}`}
+                                  />
+                                </td>
+                                <td className="mono-num px-3 py-2.5 whitespace-nowrap text-[var(--ink-muted)]">
+                                  {v.source_currency === "USD" ? "$" : "¥"}
+                                  {v.source_price.toLocaleString("en-US")}
+                                </td>
+                                <td className="mono-num px-3 py-2.5 whitespace-nowrap">
+                                  <div className="font-semibold text-[var(--ink-primary)]">
+                                    {formatMoney(v.price_thb, "THB", locale)}
+                                  </div>
+                                  <div className="text-[11px] text-[var(--ink-subtle)]">
+                                    {formatMoney(v.price_usd, "USD", locale)}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2.5 min-w-[220px]">
+                                  {!effCmp ? (
+                                    <div className="space-y-1.5">
+                                      <span className="badge-spec text-[10px] text-[var(--ink-subtle)]">
+                                        {t("thMarketUnchecked")}
+                                      </span>
+                                      <div className="flex flex-wrap gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => openCompEditor(idx)}
+                                          className="rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-cyan-border)]"
+                                        >
+                                          {t("thMarketAddComp")}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => markVariantNoComp(idx)}
+                                          className="rounded border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-cyan-text)] hover:opacity-90"
+                                        >
+                                          {t("thMarketMarkNoComp")}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="space-y-1.5">
+                                      <div className="flex flex-wrap items-center gap-1">
+                                        <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-muted)]">
+                                          {effCmp.condition === "used"
+                                            ? t("thMarketConditionUsed")
+                                            : t("thMarketConditionNew")}
+                                        </span>
+                                        {effCmp.status === "more_expensive" ? (
+                                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-rose-border)] bg-[var(--accent-rose-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-rose-text)] mono-num">
+                                            {t("thMarketMoreExpensive")}{" "}
+                                            {effCmp.delta_pct != null
+                                              ? `+${effCmp.delta_pct.toFixed(1)}%`
+                                              : ""}
+                                          </span>
+                                        ) : effCmp.status === "cheaper" ? (
+                                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-emerald-text)] mono-num">
+                                            {t("thMarketCheaper")}{" "}
+                                            {effCmp.delta_pct != null
+                                              ? `${effCmp.delta_pct.toFixed(1)}%`
+                                              : ""}
+                                          </span>
+                                        ) : effCmp.status === "competitive" ? (
+                                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-cyan-text)] mono-num">
+                                            {t("thMarketCompetitive")}
+                                          </span>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-cyan-text)]">
+                                            {t("thMarketNoComparable")}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {effCmp.th_min_thb != null ? (
+                                        <div className="mono-num text-[10px] text-[var(--ink-muted)]">
+                                          {t("thMarketRangeLabel")}: ฿
+                                          {effCmp.th_min_thb.toLocaleString(
+                                            "en-US"
+                                          )}
+                                          {effCmp.th_max_thb != null &&
+                                          effCmp.th_max_thb !==
+                                            effCmp.th_min_thb
+                                            ? `–฿${effCmp.th_max_thb.toLocaleString("en-US")}`
+                                            : ""}
+                                          {effCmp.delta_thb != null
+                                            ? ` (${effCmp.delta_thb > 0 ? "+" : ""}฿${effCmp.delta_thb.toLocaleString("en-US")})`
+                                            : ""}
+                                        </div>
+                                      ) : null}
+
+                                      {effCmp.listings.length > 0 ? (
+                                        <div className="space-y-0.5">
+                                          {effCmp.listings
+                                            .slice(0, 3)
+                                            .map((l, li) => (
+                                              <div
+                                                key={`${v.id}-l-${li}`}
+                                                className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--ink-subtle)]"
+                                              >
+                                                <span className="uppercase font-semibold">
+                                                  {l.source_type === "social"
+                                                    ? "Social"
+                                                    : l.source_type ===
+                                                        "ecommerce"
+                                                      ? "E-com"
+                                                      : "Web"}
+                                                </span>
+                                                {l.url ? (
+                                                  <a
+                                                    href={l.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-0.5 text-[var(--accent-cyan-text)] hover:underline"
+                                                  >
+                                                    <span>{l.source_name}</span>
+                                                    <ExternalLink className="h-2.5 w-2.5" />
+                                                  </a>
+                                                ) : (
+                                                  <span>{l.source_name}</span>
+                                                )}
+                                                <span className="mono-num font-semibold text-[var(--ink-primary)]">
+                                                  ฿
+                                                  {l.price_thb.toLocaleString(
+                                                    "en-US"
+                                                  )}
+                                                </span>
+                                              </div>
+                                            ))}
+                                        </div>
+                                      ) : null}
+
+                                      <div className="flex flex-wrap gap-1 pt-0.5">
+                                        {effCmp.status === "more_expensive" &&
+                                        effCmp.th_min_thb != null ? (
+                                          <>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const suggested =
+                                                  suggestCompetitivePriceThb(
+                                                    effCmp.th_min_thb!
+                                                  );
+                                                setVariantEdits((prev) =>
+                                                  prev.map((row, i) =>
+                                                    i === idx
+                                                      ? {
+                                                          ...row,
+                                                          override_thb:
+                                                            String(suggested),
+                                                        }
+                                                      : row
+                                                  )
+                                                );
+                                              }}
+                                              className="rounded border border-[var(--accent-amber-border)] bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-amber-text)] hover:opacity-90"
+                                            >
+                                              {t("thMarketMatchThPrice")}
+                                            </button>
+                                            {edit.stock_status !==
+                                            "out_of_stock" ? (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setVariantEdits((prev) =>
+                                                    prev.map((row, i) =>
+                                                      i === idx
+                                                        ? {
+                                                            ...row,
+                                                            stock_status:
+                                                              "out_of_stock",
+                                                          }
+                                                        : row
+                                                    )
+                                                  )
+                                                }
+                                                className="rounded border border-[var(--accent-rose-border)] bg-[var(--accent-rose-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-rose-text)] hover:opacity-90"
+                                              >
+                                                {t("thMarketHideSku")}
+                                              </button>
+                                            ) : null}
+                                          </>
+                                        ) : null}
+                                        <button
+                                          type="button"
+                                          onClick={() => openCompEditor(idx)}
+                                          className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                                        >
+                                          {t("thMarketEditComp")}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => clearVariantComp(idx)}
+                                          className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] text-[var(--ink-subtle)] hover:text-[var(--accent-rose-text)]"
+                                        >
+                                          {t("thMarketClearComp")}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </td>
+                                <td
+                                  className={`mono-num px-3 py-2.5 font-semibold whitespace-nowrap ${
+                                    v.est_margin_pct >= 25
+                                      ? "text-[var(--accent-emerald-text)]"
+                                      : v.est_margin_pct >= 15
+                                        ? "text-[var(--accent-amber-text)]"
+                                        : "text-[var(--accent-rose-text)]"
+                                  }`}
                                 >
-                                  <option value="available">available</option>
-                                  <option value="preorder">preorder</option>
-                                  <option value="out_of_stock">
-                                    out_of_stock
-                                  </option>
-                                </select>
-                              </td>
-                            </tr>
+                                  {v.est_margin_pct.toFixed(1)}%
+                                </td>
+                                <td className="px-3 py-2.5 w-28">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    placeholder="Auto"
+                                    value={edit.override_thb}
+                                    onChange={(e) =>
+                                      setVariantEdits((prev) =>
+                                        prev.map((row, i) =>
+                                          i === idx
+                                            ? {
+                                                ...row,
+                                                override_thb: e.target.value,
+                                              }
+                                            : row
+                                        )
+                                      )
+                                    }
+                                    className="field-input mono-num py-1 text-xs"
+                                    aria-label={`Override THB ${v.sku}`}
+                                  />
+                                </td>
+                                <td className="px-3 py-2.5 w-32">
+                                  <select
+                                    value={edit.stock_status}
+                                    onChange={(e) =>
+                                      setVariantEdits((prev) =>
+                                        prev.map((row, i) =>
+                                          i === idx
+                                            ? {
+                                                ...row,
+                                                stock_status: e.target
+                                                  .value as StockStatus,
+                                              }
+                                            : row
+                                        )
+                                      )
+                                    }
+                                    className="field-input py-1 text-xs"
+                                    aria-label={`Stock status ${v.sku}`}
+                                  >
+                                    <option value="available">available</option>
+                                    <option value="preorder">preorder</option>
+                                    <option value="out_of_stock">
+                                      out_of_stock
+                                    </option>
+                                  </select>
+                                </td>
+                              </tr>
+                              {isEditingThis && compDraft ? (
+                                <tr className="bg-[var(--bg-subtle)]/80">
+                                  <td colSpan={7} className="px-4 py-3 space-y-2.5">
+                                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                                      <select
+                                        value={compDraft.condition}
+                                        onChange={(e) =>
+                                          setCompDraft({
+                                            ...compDraft,
+                                            condition: e.target
+                                              .value as ThMarketCondition,
+                                          })
+                                        }
+                                        className="field-input w-auto py-1 text-xs"
+                                      >
+                                        <option value="new">
+                                          {t("thMarketConditionNew")}
+                                        </option>
+                                        <option value="used">
+                                          {t("thMarketConditionUsed")}
+                                        </option>
+                                      </select>
+                                      <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--accent-cyan-text)]">
+                                        <input
+                                          type="checkbox"
+                                          checked={compDraft.no_comparable}
+                                          onChange={(e) =>
+                                            setCompDraft({
+                                              ...compDraft,
+                                              no_comparable: e.target.checked,
+                                            })
+                                          }
+                                          className="h-4 w-4 accent-[var(--accent-cyan)]"
+                                        />
+                                        <span>{t("thMarketMarkNoComp")}</span>
+                                      </label>
+                                    </div>
+
+                                    {!compDraft.no_comparable ? (
+                                      <div className="space-y-2">
+                                        {compDraft.listings.map((row, ri) => (
+                                          <div
+                                            key={ri}
+                                            className="grid grid-cols-1 gap-2 sm:grid-cols-12"
+                                          >
+                                            <input
+                                              placeholder={t(
+                                                "thMarketSourceName"
+                                              )}
+                                              value={row.source_name}
+                                              onChange={(e) =>
+                                                setCompDraft({
+                                                  ...compDraft,
+                                                  listings:
+                                                    compDraft.listings.map(
+                                                      (x, xi) =>
+                                                        xi === ri
+                                                          ? {
+                                                              ...x,
+                                                              source_name:
+                                                                e.target.value,
+                                                            }
+                                                          : x
+                                                    ),
+                                                })
+                                              }
+                                              className="field-input py-1 text-xs sm:col-span-3"
+                                            />
+                                            <select
+                                              aria-label={t(
+                                                "thMarketSourceType"
+                                              )}
+                                              value={row.source_type}
+                                              onChange={(e) =>
+                                                setCompDraft({
+                                                  ...compDraft,
+                                                  listings:
+                                                    compDraft.listings.map(
+                                                      (x, xi) =>
+                                                        xi === ri
+                                                          ? {
+                                                              ...x,
+                                                              source_type: e
+                                                                .target
+                                                                .value as ThMarketSourceType,
+                                                            }
+                                                          : x
+                                                    ),
+                                                })
+                                              }
+                                              className="field-input py-1 text-xs sm:col-span-2"
+                                            >
+                                              <option value="retail_web">
+                                                retail_web
+                                              </option>
+                                              <option value="ecommerce">
+                                                ecommerce
+                                              </option>
+                                              <option value="social">
+                                                social
+                                              </option>
+                                              <option value="other">
+                                                other
+                                              </option>
+                                            </select>
+                                            <input
+                                              type="number"
+                                              min={1}
+                                              placeholder={t(
+                                                "thMarketPriceThb"
+                                              )}
+                                              value={row.price_thb}
+                                              onChange={(e) =>
+                                                setCompDraft({
+                                                  ...compDraft,
+                                                  listings:
+                                                    compDraft.listings.map(
+                                                      (x, xi) =>
+                                                        xi === ri
+                                                          ? {
+                                                              ...x,
+                                                              price_thb:
+                                                                e.target.value,
+                                                            }
+                                                          : x
+                                                    ),
+                                                })
+                                              }
+                                              className="field-input mono-num py-1 text-xs sm:col-span-2"
+                                            />
+                                            <input
+                                              placeholder={t("thMarketUrl")}
+                                              value={row.url}
+                                              onChange={(e) =>
+                                                setCompDraft({
+                                                  ...compDraft,
+                                                  listings:
+                                                    compDraft.listings.map(
+                                                      (x, xi) =>
+                                                        xi === ri
+                                                          ? {
+                                                              ...x,
+                                                              url: e.target
+                                                                .value,
+                                                            }
+                                                          : x
+                                                    ),
+                                                })
+                                              }
+                                              className="field-input py-1 text-xs sm:col-span-4"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setCompDraft({
+                                                  ...compDraft,
+                                                  listings:
+                                                    compDraft.listings.filter(
+                                                      (_, xi) => xi !== ri
+                                                    ),
+                                                })
+                                              }
+                                              className="btn-ghost btn-sm px-2 text-[var(--accent-rose-text)] sm:col-span-1"
+                                              aria-label="Remove listing"
+                                            >
+                                              <Trash2 className="h-3.5 w-3.5" />
+                                            </button>
+                                          </div>
+                                        ))}
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setCompDraft({
+                                              ...compDraft,
+                                              listings: [
+                                                ...compDraft.listings,
+                                                {
+                                                  source_name: "",
+                                                  source_type: "retail_web",
+                                                  price_thb: "",
+                                                  url: "",
+                                                  seller_note: "",
+                                                },
+                                              ],
+                                            })
+                                          }
+                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-cyan-text)] hover:underline"
+                                        >
+                                          <Plus className="h-3 w-3" />
+                                          <span>{t("thMarketAddRow")}</span>
+                                        </button>
+                                      </div>
+                                    ) : null}
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <input
+                                        placeholder={t("thMarketNote")}
+                                        value={compDraft.note}
+                                        onChange={(e) =>
+                                          setCompDraft({
+                                            ...compDraft,
+                                            note: e.target.value,
+                                          })
+                                        }
+                                        className="field-input max-w-md py-1 text-xs"
+                                      />
+                                      <div className="flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingCompIdx(null);
+                                            setCompDraft(null);
+                                          }}
+                                          className="btn-ghost btn-sm text-xs"
+                                        >
+                                          {t("thMarketCancelEdit")}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={applyCompDraft}
+                                          className="btn-primary btn-sm text-xs"
+                                        >
+                                          {t("thMarketApplyEdit")}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ) : null}
+                            </React.Fragment>
                           );
                         })}
                       </tbody>
@@ -1251,6 +2019,16 @@ export function AdminProductReviewModal({
                 )}
                 <span>{t("reviewSaveBtn")}</span>
               </button>
+              {product.status !== "archived" ? (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSave("archive")}
+                  className="btn-ghost btn-sm text-[var(--accent-rose-text)]"
+                >
+                  <span>{t("thMarketArchiveBtn")}</span>
+                </button>
+              ) : null}
               {product.status !== "published" ? (
                 <button
                   type="button"

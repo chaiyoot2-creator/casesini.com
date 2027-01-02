@@ -353,4 +353,11 @@ export const SCHEMA_DDL_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_products_category_status ON products(category, status, updated_at DESC);`,
   `CREATE INDEX IF NOT EXISTS idx_products_sync_queue ON products(last_price_synced_at ASC) WHERE auto_price_sync = true AND source_url IS NOT NULL;`,
   `CREATE INDEX IF NOT EXISTS idx_product_variants_product_sort ON product_variants(product_id, sort_order);`,
+
+  // Thailand Market Price Comparison (Admin-only, additive & idempotent)
+  `ALTER TABLE product_variants ADD COLUMN IF NOT EXISTS th_market_compare JSONB;`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS th_market_status TEXT NOT NULL DEFAULT 'unchecked';`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS th_market_checked_at TIMESTAMPTZ;`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS th_market_summary JSONB;`,
+  `CREATE INDEX IF NOT EXISTS idx_products_th_market_status ON products(th_market_status);`,
 ];

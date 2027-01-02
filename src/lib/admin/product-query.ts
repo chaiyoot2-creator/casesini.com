@@ -6,6 +6,7 @@ export interface AdminProductFilterInput {
   category?: string | null;
   auto_price_sync?: boolean | null;
   platform?: string | null;
+  th_market_status?: string | null;
   query?: string | null;
   exclude_ids?: string[];
 }
@@ -14,7 +15,8 @@ export type AdminProductSort =
   | "updated_desc"
   | "updated_asc"
   | "title_asc"
-  | "sync_oldest";
+  | "sync_oldest"
+  | "th_more_expensive_first";
 
 const VALID_STATUSES = new Set<schema.ProductStatus>([
   "draft",
@@ -40,6 +42,14 @@ const VALID_PLATFORMS = new Set<schema.SourcePlatform>([
   "tmall",
   "alibaba",
   "manual",
+]);
+
+const VALID_TH_MARKET_STATUSES = new Set<schema.ThMarketVerdict>([
+  "cheaper",
+  "competitive",
+  "more_expensive",
+  "no_comparable",
+  "unchecked",
 ]);
 
 export function parseAutoPriceSyncParam(raw: string | null): boolean | null {
@@ -75,6 +85,19 @@ export function buildAdminProductWhere(
   if (platform && VALID_PLATFORMS.has(platform as schema.SourcePlatform)) {
     conditions.push(
       eq(schema.products.source_platform, platform as schema.SourcePlatform)
+    );
+  }
+
+  const thMarketStatus = filter.th_market_status?.trim();
+  if (
+    thMarketStatus &&
+    VALID_TH_MARKET_STATUSES.has(thMarketStatus as schema.ThMarketVerdict)
+  ) {
+    conditions.push(
+      eq(
+        schema.products.th_market_status,
+        thMarketStatus as schema.ThMarketVerdict
+      )
     );
   }
 
@@ -119,6 +142,11 @@ export function buildAdminProductOrderBy(sort: AdminProductSort) {
     case "sync_oldest":
       return [
         sql`${schema.products.last_price_synced_at} ASC NULLS FIRST`,
+        desc(schema.products.updated_at),
+      ];
+    case "th_more_expensive_first":
+      return [
+        sql`CASE WHEN ${schema.products.th_market_status} = 'more_expensive' THEN 0 WHEN ${schema.products.th_market_status} = 'competitive' THEN 1 WHEN ${schema.products.th_market_status} = 'no_comparable' THEN 2 WHEN ${schema.products.th_market_status} = 'cheaper' THEN 3 ELSE 4 END ASC`,
         desc(schema.products.updated_at),
       ];
     case "updated_desc":

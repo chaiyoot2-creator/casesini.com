@@ -12,6 +12,10 @@ import {
 } from "@/lib/pricing";
 import { triggerIndexNowForProduct } from "@/lib/seo/indexnow";
 import { buildAdminProductWhere } from "@/lib/admin/product-query";
+import {
+  recomputeVariantThMarketCompare,
+  summarizeProductThMarket,
+} from "@/lib/th-market";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +37,16 @@ const bulkFilterSchema = z.object({
   auto_price_sync: z.boolean().optional().nullable(),
   platform: z
     .enum(["1688", "taobao", "tmall", "alibaba", "manual"])
+    .optional()
+    .nullable(),
+  th_market_status: z
+    .enum([
+      "cheaper",
+      "competitive",
+      "more_expensive",
+      "no_comparable",
+      "unchecked",
+    ])
     .optional()
     .nullable(),
   query: z.string().max(200).optional().nullable(),
@@ -182,6 +196,7 @@ export async function POST(request: Request) {
               category: selection.filter.category ?? null,
               auto_price_sync: selection.filter.auto_price_sync ?? null,
               platform: selection.filter.platform ?? null,
+              th_market_status: selection.filter.th_market_status ?? null,
               query: selection.filter.query ?? null,
               exclude_ids: selection.exclude_ids,
             })
@@ -425,14 +440,43 @@ export async function POST(request: Request) {
           .where(eq(schema.products.id, plan.product.id));
 
         for (const vu of plan.variantUpdates) {
+          const origVar = (variantsByProduct.get(plan.product.id) ?? []).find(
+            (v) => v.id === vu.variant_id
+          );
+          const nextCompare = recomputeVariantThMarketCompare(
+            origVar?.th_market_compare,
+            vu.price_thb
+          );
           await tx
             .update(schema.productVariants)
             .set({
               price_thb: String(vu.price_thb),
               price_usd: String(vu.price_usd),
               est_margin_pct: String(vu.est_margin_pct),
+              ...(nextCompare ? { th_market_compare: nextCompare } : {}),
             })
             .where(eq(schema.productVariants.id, vu.variant_id));
+        }
+
+        if (plan.variantUpdates.length > 0) {
+          const refreshedVars = await tx
+            .select({
+              stock_status: schema.productVariants.stock_status,
+              th_market_compare: schema.productVariants.th_market_compare,
+            })
+            .from(schema.productVariants)
+            .where(eq(schema.productVariants.product_id, plan.product.id));
+          if (refreshedVars.some((rv) => rv.th_market_compare)) {
+            const rollup = summarizeProductThMarket(refreshedVars);
+            await tx
+              .update(schema.products)
+              .set({
+                th_market_status: rollup.status,
+                th_market_checked_at: rollup.checked_at,
+                th_market_summary: rollup.summary,
+              })
+              .where(eq(schema.products.id, plan.product.id));
+          }
         }
       }
     });

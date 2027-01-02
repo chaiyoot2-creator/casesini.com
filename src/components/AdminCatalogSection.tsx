@@ -19,7 +19,12 @@ import {
 } from "lucide-react";
 import { formatMoney } from "@/lib/pricing";
 import { PRODUCT_CATEGORIES } from "./types";
-import type { ProductCategory, ProductStatus } from "@/db/schema";
+import type {
+  ProductCategory,
+  ProductStatus,
+  ProductThMarketSummary,
+  ThMarketVerdict,
+} from "@/db/schema";
 
 interface CatalogProductRow {
   id: string;
@@ -29,6 +34,9 @@ interface CatalogProductRow {
   source_platform: string;
   auto_price_sync: boolean;
   last_price_synced_at?: string | null;
+  th_market_status?: ThMarketVerdict;
+  th_market_checked_at?: string | null;
+  th_market_summary?: ProductThMarketSummary | null;
   eta_min_days: number;
   eta_max_days: number;
   th_content?: { title: string };
@@ -55,6 +63,11 @@ interface SummaryState {
   archived: number;
   sync_enabled: number;
   sync_locked: number;
+  th_more_expensive: number;
+  th_cheaper: number;
+  th_competitive: number;
+  th_no_comparable: number;
+  th_unchecked: number;
 }
 
 interface BulkPreviewRow {
@@ -124,6 +137,7 @@ export function AdminCatalogSection({
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [syncFilter, setSyncFilter] = useState<string>("");
   const [platformFilter, setPlatformFilter] = useState<string>("");
+  const [thMarketFilter, setThMarketFilter] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("updated_desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -145,6 +159,11 @@ export function AdminCatalogSection({
     archived: 0,
     sync_enabled: 0,
     sync_locked: 0,
+    th_more_expensive: 0,
+    th_cheaper: 0,
+    th_competitive: 0,
+    th_no_comparable: 0,
+    th_unchecked: 0,
   });
   const [loading, setLoading] = useState(true);
   const [localRefresh, setLocalRefresh] = useState(0);
@@ -199,6 +218,7 @@ export function AdminCatalogSection({
     if (categoryFilter) params.set("category", categoryFilter);
     if (syncFilter) params.set("auto_price_sync", syncFilter);
     if (platformFilter) params.set("platform", platformFilter);
+    if (thMarketFilter) params.set("th_market_status", thMarketFilter);
 
     const load = async () => {
       try {
@@ -229,6 +249,7 @@ export function AdminCatalogSection({
     categoryFilter,
     syncFilter,
     platformFilter,
+    thMarketFilter,
     refreshKey,
     localRefresh,
     onToast,
@@ -290,7 +311,8 @@ export function AdminCatalogSection({
       statusFilter ||
       categoryFilter ||
       syncFilter ||
-      platformFilter
+      platformFilter ||
+      thMarketFilter
   );
 
   const resetAllFilters = () => {
@@ -300,6 +322,7 @@ export function AdminCatalogSection({
     setCategoryFilter("");
     setSyncFilter("");
     setPlatformFilter("");
+    setThMarketFilter("");
     setSortBy("updated_desc");
     setPage(1);
     clearSelection();
@@ -329,6 +352,7 @@ export function AdminCatalogSection({
                 ? { auto_price_sync: false }
                 : {}),
             ...(platformFilter ? { platform: platformFilter } : {}),
+            ...(thMarketFilter ? { th_market_status: thMarketFilter } : {}),
             ...(debouncedQuery ? { query: debouncedQuery } : {}),
           },
           exclude_ids: Array.from(excludedIds),
@@ -492,6 +516,77 @@ export function AdminCatalogSection({
               {t("autoSyncOff")} ({summary.sync_locked})
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setThMarketFilter(
+                thMarketFilter === "more_expensive" ? "" : "more_expensive"
+              );
+              setPage(1);
+              clearSelection();
+            }}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+              thMarketFilter === "more_expensive"
+                ? "border-[var(--accent-rose-border)] bg-[var(--accent-rose-soft)] text-[var(--accent-rose-text)]"
+                : summary.th_more_expensive > 0
+                  ? "border-[var(--accent-rose-border)] bg-[var(--bg-subtle)] text-[var(--accent-rose-text)] hover:bg-[var(--accent-rose-soft)]"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            <AlertTriangle className="h-3 w-3" />
+            <span>
+              {t("thMarketMoreExpensive")} ({summary.th_more_expensive})
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setThMarketFilter(thMarketFilter === "cheaper" ? "" : "cheaper");
+              setPage(1);
+              clearSelection();
+            }}
+            className={`rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+              thMarketFilter === "cheaper"
+                ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald-text)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            {t("thMarketCheaper")} ({summary.th_cheaper})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setThMarketFilter(
+                thMarketFilter === "no_comparable" ? "" : "no_comparable"
+              );
+              setPage(1);
+              clearSelection();
+            }}
+            className={`rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+              thMarketFilter === "no_comparable"
+                ? "border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan-text)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            {t("thMarketNoComparableShort")} ({summary.th_no_comparable})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setThMarketFilter(
+                thMarketFilter === "unchecked" ? "" : "unchecked"
+              );
+              setPage(1);
+              clearSelection();
+            }}
+            className={`rounded-full border px-2.5 py-1 font-semibold transition-colors ${
+              thMarketFilter === "unchecked"
+                ? "border-[var(--border-strong)] bg-[var(--bg-active-pill)] text-[var(--ink-primary)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            {t("thMarketUncheckedShort")} ({summary.th_unchecked})
+          </button>
         </div>
       </div>
 
@@ -575,6 +670,9 @@ export function AdminCatalogSection({
               <option value="updated_asc">{t("sortUpdatedAsc")}</option>
               <option value="title_asc">{t("sortTitleAsc")}</option>
               <option value="sync_oldest">{t("sortSyncOldest")}</option>
+              <option value="th_more_expensive_first">
+                {t("sortThMoreExpensiveFirst")}
+              </option>
             </select>
             {hasAnyFilter ? (
               <button
@@ -974,6 +1072,7 @@ export function AdminCatalogSection({
               <th className="px-4 py-3">{t("colStatus")}</th>
               <th className="px-4 py-3">{t("colPriceSync")}</th>
               <th className="px-4 py-3">{t("colPriceRange")}</th>
+              <th className="px-4 py-3">{t("colThMarket")}</th>
               <th className="px-4 py-3">{t("colMargin")}</th>
               <th className="px-4 py-3 text-right">{t("colActions")}</th>
             </tr>
@@ -982,7 +1081,7 @@ export function AdminCatalogSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={9}
                   className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -994,7 +1093,7 @@ export function AdminCatalogSection({
             ) : rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={9}
                   className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]"
                 >
                   {t("catalogEmptyFiltered")}
@@ -1074,6 +1173,78 @@ export function AdminCatalogSection({
                     </td>
                     <td className="mono-num px-4 py-3 text-xs text-[var(--ink-primary)]">
                       {formatMoney(p.min_price_thb, "THB", locale)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {(() => {
+                        const mStatus = p.th_market_status ?? "unchecked";
+                        const ms = p.th_market_summary;
+                        if (mStatus === "more_expensive") {
+                          return (
+                            <div className="space-y-0.5">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-rose-border)] bg-[var(--accent-rose-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-rose-text)] mono-num">
+                                <AlertTriangle className="h-3 w-3" />
+                                {t("thMarketMoreExpensive")}
+                                {ms?.worst_delta_pct != null
+                                  ? ` +${ms.worst_delta_pct.toFixed(1)}%`
+                                  : ""}
+                              </span>
+                              <div className="mono-num text-[10px] text-[var(--ink-subtle)]">
+                                {ms
+                                  ? `${t("thMarketSkusFlagged", {
+                                      flagged: ms.more_expensive_count,
+                                      total: ms.checked_variants,
+                                    })}${ms.th_min_thb != null ? ` · ${t("thMarketVsMin")} ฿${ms.th_min_thb.toLocaleString("en-US")}` : ""}`
+                                  : ""}
+                              </div>
+                            </div>
+                          );
+                        }
+                        if (mStatus === "cheaper") {
+                          return (
+                            <div className="space-y-0.5">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-emerald-text)] mono-num">
+                                {t("thMarketCheaper")}
+                                {ms?.best_delta_pct != null
+                                  ? ` ${ms.best_delta_pct.toFixed(1)}%`
+                                  : ""}
+                              </span>
+                              {ms?.th_min_thb != null ? (
+                                <div className="mono-num text-[10px] text-[var(--ink-subtle)]">
+                                  {t("thMarketVsMin")} ฿
+                                  {ms.th_min_thb.toLocaleString("en-US")}
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        }
+                        if (mStatus === "competitive") {
+                          return (
+                            <div className="space-y-0.5">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-cyan-text)]">
+                                {t("thMarketCompetitive")}
+                              </span>
+                              {ms?.th_min_thb != null ? (
+                                <div className="mono-num text-[10px] text-[var(--ink-subtle)]">
+                                  {t("thMarketVsMin")} ฿
+                                  {ms.th_min_thb.toLocaleString("en-US")}
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        }
+                        if (mStatus === "no_comparable") {
+                          return (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-cyan-text)]">
+                              {t("thMarketNoComparable")}
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="badge-spec text-[11px] text-[var(--ink-subtle)]">
+                            {t("thMarketUnchecked")}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td
                       className={`mono-num px-4 py-3 text-xs font-semibold ${

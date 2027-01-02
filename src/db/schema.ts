@@ -244,9 +244,68 @@ export const fxRules = pgTable("fx_rules", {
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export interface ProductVideoSubtitles {
+export type ProductVideoSubtitles = {
   th?: string | null;
   en?: string | null;
+};
+
+export type ThMarketCondition = "new" | "used";
+export type ThMarketSourceType = "ecommerce" | "retail_web" | "social" | "other";
+export type ThMarketVerdict =
+  | "cheaper"
+  | "competitive"
+  | "more_expensive"
+  | "no_comparable"
+  | "unchecked";
+export type ThMarketRecommendation =
+  | "keep"
+  | "lower_price"
+  | "hide_variant"
+  | "hide_product"
+  | "unique_import";
+
+export interface ThMarketCompListing {
+  source_name: string;
+  source_type: ThMarketSourceType;
+  url?: string | null;
+  title?: string | null;
+  condition: ThMarketCondition;
+  price_thb: number;
+  seller_note?: string | null;
+  observed_at?: string | null;
+}
+
+export interface ThMarketCompareData {
+  condition: ThMarketCondition;
+  status: Exclude<ThMarketVerdict, "unchecked">;
+  th_min_thb: number | null;
+  th_median_thb: number | null;
+  th_max_thb: number | null;
+  delta_thb: number | null;
+  delta_pct: number | null;
+  listings: ThMarketCompListing[];
+  searched_channels: string[];
+  recommendation: ThMarketRecommendation | null;
+  note?: string | null;
+  checked_at: string;
+}
+
+export interface ProductThMarketSummary {
+  condition: ThMarketCondition;
+  checked_variants: number;
+  total_variants: number;
+  cheaper_count: number;
+  competitive_count: number;
+  more_expensive_count: number;
+  no_comparable_count: number;
+  unchecked_count: number;
+  worst_delta_thb: number | null;
+  worst_delta_pct: number | null;
+  best_delta_thb: number | null;
+  best_delta_pct: number | null;
+  th_min_thb: number | null;
+  th_max_thb: number | null;
+  checked_at: string;
 }
 
 export const products = pgTable("products", {
@@ -273,6 +332,12 @@ export const products = pgTable("products", {
   auto_price_sync: boolean("auto_price_sync").notNull().default(true),
   last_price_synced_at: timestamp("last_price_synced_at", { withTimezone: true }),
   last_sync_status: text("last_sync_status"),
+  th_market_status: text("th_market_status")
+    .$type<ThMarketVerdict>()
+    .notNull()
+    .default("unchecked"),
+  th_market_checked_at: timestamp("th_market_checked_at", { withTimezone: true }),
+  th_market_summary: jsonb("th_market_summary").$type<ProductThMarketSummary | null>(),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -307,6 +372,7 @@ export const productVariants = pgTable("product_variants", {
   price_thb: numeric("price_thb", { precision: 12, scale: 2 }).notNull(),
   price_usd: numeric("price_usd", { precision: 12, scale: 2 }).notNull(),
   est_margin_pct: numeric("est_margin_pct", { precision: 6, scale: 2 }).notNull(),
+  th_market_compare: jsonb("th_market_compare").$type<ThMarketCompareData | null>(),
   sort_order: integer("sort_order").notNull().default(0),
 });
 

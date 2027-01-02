@@ -11,6 +11,11 @@ import {
   type SourceCurrency,
 } from "@/lib/pricing";
 import { triggerIndexNowForProduct } from "@/lib/seo/indexnow";
+import {
+  buildVariantThMarketCompare,
+  recomputeVariantThMarketCompare,
+  summarizeProductThMarket,
+} from "@/lib/th-market";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +86,28 @@ const localizedContentPatchSchema = z.object({
   ai_profile: aiProfilePatchSchema.optional(),
 });
 
+const thMarketListingPatchSchema = z.object({
+  source_name: z.string().min(1).max(120),
+  source_type: z
+    .enum(["ecommerce", "retail_web", "social", "other"])
+    .default("retail_web"),
+  url: z.string().max(1000).optional().nullable(),
+  title: z.string().max(300).optional().nullable(),
+  condition: z.enum(["new", "used"]).optional(),
+  price_thb: z.number().positive(),
+  seller_note: z.string().max(300).optional().nullable(),
+  observed_at: z.string().optional().nullable(),
+});
+
+const thMarketComparePatchSchema = z.object({
+  condition: z.enum(["new", "used"]).default("new"),
+  no_comparable: z.boolean().optional().default(false),
+  listings: z.array(thMarketListingPatchSchema).max(20).optional().default([]),
+  searched_channels: z.array(z.string().min(1).max(100)).max(20).optional().default([]),
+  note: z.string().max(500).optional().nullable(),
+  checked_at: z.string().optional(),
+});
+
 const variantPatchSchema = z.object({
   id: z.string().min(1),
   name_th: z.string().min(1).max(300).optional(),
@@ -88,6 +115,7 @@ const variantPatchSchema = z.object({
   stock_status: z.enum(["available", "preorder", "out_of_stock"]).optional(),
   override_thb: z.number().positive().nullable().optional(),
   override_usd: z.number().positive().nullable().optional(),
+  th_market_compare: thMarketComparePatchSchema.nullable().optional(),
 });
 
 const patchProductSchema = z.object({
@@ -298,6 +326,7 @@ export async function PATCH(
       if (vPatch.stock_status !== undefined)
         vUpdate.stock_status = vPatch.stock_status;
 
+      let effectivePriceThb = toNumeric(existing.price_thb, 0);
       if (
         vPatch.override_thb !== undefined ||
         vPatch.override_usd !== undefined ||
@@ -323,6 +352,35 @@ export async function PATCH(
         vUpdate.price_thb = String(calc.price_thb);
         vUpdate.price_usd = String(calc.price_usd);
         vUpdate.est_margin_pct = String(calc.est_margin_pct);
+        effectivePriceThb = calc.price_thb;
+      }
+
+      if (vPatch.th_market_compare !== undefined) {
+        if (vPatch.th_market_compare === null) {
+          vUpdate.th_market_compare = null;
+        } else {
+          const cond = vPatch.th_market_compare.condition;
+          vUpdate.th_market_compare = buildVariantThMarketCompare({
+            our_price_thb: effectivePriceThb,
+            condition: cond,
+            no_comparable: vPatch.th_market_compare.no_comparable,
+            listings: vPatch.th_market_compare.listings.map((l) => ({
+              ...l,
+              condition: l.condition ?? cond,
+            })),
+            searched_channels: vPatch.th_market_compare.searched_channels,
+            note: vPatch.th_market_compare.note ?? null,
+            checked_at: vPatch.th_market_compare.checked_at,
+          });
+        }
+      } else if (
+        existing.th_market_compare &&
+        effectivePriceThb !== toNumeric(existing.price_thb, 0)
+      ) {
+        vUpdate.th_market_compare = recomputeVariantThMarketCompare(
+          existing.th_market_compare,
+          effectivePriceThb
+        );
       }
 
       if (Object.keys(vUpdate).length > 0) {
@@ -388,6 +446,16 @@ export async function PATCH(
   if (parsed.data.images !== undefined) updateFields.images = parsed.data.images;
   if (parsed.data.video_url !== undefined)
     updateFields.video_url = parsed.data.video_url;
+
+  if (
+    parsed.data.variants &&
+    parsed.data.variants.length > 0
+  ) {
+    const rollup = summarizeProductThMarket(finalVariants);
+    updateFields.th_market_status = rollup.status;
+    updateFields.th_market_checked_at = rollup.checked_at;
+    updateFields.th_market_summary = rollup.summary;
+  }
 
   const [updated] = await db
     .update(schema.products)

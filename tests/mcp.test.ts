@@ -196,13 +196,15 @@ describe("CASESINI MCP Servers (Admin + Public) & Media Mirroring", () => {
           "pricing_get_fx_rules",
           "pricing_update_fx_rules",
           "pricing_recalculate_batch",
+          "pricing_save_th_market_comparison",
+          "pricing_list_th_market_alerts",
           "orders_list_pending_procurement",
           "preorder_create_batch",
           "preorder_advance_stage",
           "orders_get_status",
         ])
       );
-      expect(adminTools).toHaveLength(21);
+      expect(adminTools).toHaveLength(23);
 
       const publicList = await sendMcpRequest("public", "tools/list", {}, null);
       expect(publicList.status).toBe(200);
