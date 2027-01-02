@@ -23,18 +23,17 @@ Compares **every product type** (`mini-pc`, `edge-ai`, `local-ai`, `lab-outlet`,
 ## 3 Operating Modes
 
 ### Mode A — Compare a Specific CASESINI Product (`/th-price <slug|product_id>`)
-1. Call `catalog_search_products({ query: "<slug or id>" })` (include `draft` and `published`).
-2. Detect condition per product/SKU:
-   - `lab-outlet` or title/spec mentions `มือสอง` / `Used` / `95%` / `90%` / `99%` → `condition: "used"`
-   - Otherwise → `condition: "new"`
-3. Search Thailand market prices for **every active variant/SKU** using the Multi-Channel Search Protocol below.
-4. Save results to CASESINI backend via **`pricing_save_th_market_comparison`**.
+1. Call `catalog_search_products` by slug; if given a product ID, match it exactly from the Admin catalog results. Fetch the current THB price and SKU identity for every variant.
+2. Determine condition from explicit product/variant evidence (`new` or `used`); `lab-outlet` and grade percentages are clues, not a substitute for evidence. Within `used`, match the relevant grade and distinguish refurbished, open-box, and ordinary used units. Mark missing condition/specification as unresolved rather than defaulting to `new`.
+3. Search Thailand market prices for **every variant/SKU** using the Multi-Channel Search Protocol below.
+4. Save only verified matches or properly documented no-match findings via **`pricing_save_th_market_comparison`**. Read back the results and do not overwrite a checked row with weaker or unverified data.
 5. Output the **Thailand Price Comparison & Decision Report** in Thai.
 
-### Mode B — Batch Compare Drafts or Unchecked Products (`/th-price drafts` | `/th-price unchecked`)
-1. Call `pricing_list_th_market_alerts({ th_market_status: "unchecked", product_status: "draft" | "published" | "all", limit: 50 })`.
-2. For each product, execute Mode A steps 2–4 cleanly and save results via `pricing_save_th_market_comparison`.
-3. Present one consolidated Thai summary ranking **worst overpriced products first**, followed by `no_comparable` (Unique Imports) and `cheaper` / `competitive`.
+### Mode B — Batch Compare or Refresh (`/th-price all` | `/th-price drafts` | `/th-price unchecked`)
+1. For `all`, enumerate with `catalog_search_products({ limit: 100 })` and verify the product and SKU counts. Include every status, including previously checked products; for `drafts`, filter `status: "draft"`. If a result reaches the cap, split by category/status; if any slice still reaches the cap, use authorized Admin pagination or explicitly report truncated coverage. For `unchecked`, inspect per-SKU comparisons, since a product with some checked SKUs can have a checked product-level status.
+2. Keep a checklist by product ID and SKU. Group searches only when the exact comparison key is identical (brand/model/generation, condition, size/config/bundle and other price-relevant options). Cover all SKUs; record out-of-stock or archived entries separately in the report, without bringing them back for sale. Query the market again when refreshing; reverify any old links before reusing them.
+3. Save eligible rows in per-product batches via `pricing_save_th_market_comparison`. Verify `updated_count`, `unmatched_skus`, the saved evidence, and the product status by reading back through Admin MCP. Never mark an unchecked row as complete or let a product-level badge stand in for full SKU coverage.
+4. Present verified matches, searched-but-no-exact-match, unresolved, and outdated prior findings separately. Do not make retail price, stock, archive, or publication changes unless the user approves those changes specifically.
 
 ### Mode C — Pre-Sourcing Ad-Hoc Check (Before Creating a Draft)
 1. When the user pastes a product name/specs or asks whether an item is worth importing, search Thailand Web + E-Commerce + Social channels for the matching condition (`new` or `used`).
@@ -66,15 +65,15 @@ Always search **BOTH** Tier 1 and Tier 2 before declaring `no_comparable`!
 
 ## Apples-to-Apples Matching & Anti-Bait Rules (CRITICAL)
 
-1. **Condition parity:** NEVER compare a `new` product against a `used` listing, or a `used` `lab-outlet` product against a brand-new Apple Thailand retail price unless clearly noted in `seller_note` (and keep `condition` accurate).
+1. **Condition parity:** Never use a different condition in a comparison or price verdict. New/refurbished/open-box/used listings may be noted separately for context, but not submitted as same-condition listings. Verify condition from the SKU and the listing; do not assume unknown condition. Separate retail and bundle/wholesale offers.
 2. **Exact spec parity:** Match brand, model series, screen size (if applicable), CPU/chip tier, RAM, and SSD/storage tier. If a Thai listing is a different configuration (e.g., `8GB/256GB` vs `16GB/512GB`), **do NOT mix it** into that SKU's comparison.
 3. **Anti-bait filter:** Discard obvious bait prices:
    - Deposit/booking fees (`มัดจำ`, `จอง`)
    - Monthly installment amounts (`ผ่อนเดือนละ...`)
    - Empty boxes, cables, cases, replacement batteries/screens, broken/for-parts (`อะไหล่`, `ซาก`, `พัง`, `ติด iCloud`)
-4. **Honest `no_comparable` rule (ZERO FABRICATION):**
-   - If NO verified apples-to-apples listing exists in Thailand after checking **both** Web/E-Commerce **and** Social channels, set **`no_comparable: true`**, `listings: []`, and list every channel actually searched in **`searched_channels`** (e.g., `["Advice", "JIB", "BaNANA", "Shopee TH", "Lazada TH", "Kaidee", "Facebook Marketplace", "Pantip Market"]`).
-   - Report clearly in Thai: **`ไม่มีคู่เทียบในไทย`**. **NEVER invent or guess a Thai competitor price.**
+4. **Verify each offer:** Open the actual listing or product/variant page and verify the purchasable exact option, full THB price, Thailand seller/availability, and stock or live sale status. Capture its direct URL, exact title, condition, and real observation time. Reject homepage/search links, snippets alone, estimates, sold/expired listings, overseas-only offers, and cheaper but different SKUs. Honor login, anti-bot, and origin restrictions; do not attempt alternate access when a resource is gated.
+5. **Honest `no_comparable` rule:** After a documented search of **both** Web/E-commerce and accessible Social sources for an identified SKU, if no exact active match is found, save `no_comparable: true`, `listings: []`, and only channels actually checked. Report **`ไม่มีคู่เทียบในไทย (จากแหล่งที่ตรวจ)`**. Missing SKU specifications, inaccessible sources, ambiguous variants, and insufficient search are **`ยังยืนยันไม่ได้`**: report the reason and do not write a price or a `no_comparable` finding. Flag old unverified quotes for review and never use them to recommend price changes.
+6. **Required for future listings:** Both `/tabao listing` and `/casesini listing` run this check before the publication approval gate. Save only eligible findings and report remaining evidence gaps while keeping the draft pending.
 
 ---
 

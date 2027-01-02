@@ -139,6 +139,7 @@ Build and **verify exact character counts** before creating the draft:
    - **Browser-Admin Video Upload Fallback:** When uploading a local `.mp4`/`.webm` via `media_upload_base64` is impractical (large binary with no shell `CASESINI_MCP_ADMIN_TOKEN`), automatically stage `<seo-slug>-demo.mp4` as a single-segment filename into `<Artifact Directory Path>/browser_sandbox/uploads/`, invoke a `browser` subagent (`setInputFiles` on `input[type="file"][accept*="video/mp4"]`) in `https://casesini.com/th/admin`, save, and verify `video_url` via `catalog_search_products`.
 3. Call **`catalog_create_draft_product`** with `status: "draft"`, full `source` traceability, symmetric `th`/`en` blocks, `variants[]` (including `source_image_url` + mirrored `hosted_image_url`), `images[]`, optional `video_url`, optional `video_subtitles: { th, en }`, and `preorder: { eta_min_days: 7, eta_max_days: 15 }`.
    - If `is_duplicate: true`, report the existing product and ask whether to update instead of overwriting.
+4. **Mandatory Thai market review before the approval gate:** Run [casesini-th-price-compare](../casesini-th-price-compare/SKILL.md) for every actual draft SKU at its calculated THB retail price. Compare exact model/configuration and condition against recent Thai Web/E-commerce and Social offers. Save verified offers or documented `no_comparable` results to Admin MCP, read back the update, and report unresolved SKUs separately. Do not change price, stock, or visibility automatically. If evidence is incomplete, keep the product in draft unless the user explicitly waives the outstanding check for that product and separately approves publication.
 
 ---
 
@@ -158,7 +159,7 @@ Present one crisp **Product Review Package** in Thai containing:
 | SKU | Variant (TH / EN) | Source Cost | Weight | Retail THB | Retail USD | Est. Margin % |
 | --- | --- | --- | --- | --- | --- | --- |
 
-7. **Explicit Review Prompt:**
-   > *"กรุณารีวิวข้อมูลด้านบนครับ — พิมพ์ **`อนุมัติเผยแพร่`** เพื่อ Publish ขึ้นหน้าร้านจริง หรือพิมพ์ **`/th-price <slug>`** เพื่อเช็กเทียบราคาในไทย (เว็บ + อีคอมเมิร์ซ + โซเชียล ทั้งมือหนึ่งและมือสอง) ขึ้นแสดงในหลังบ้านก่อนตัดสินใจราคา หรือแจ้งจุดที่ต้องการแก้ไข (ราคา, คำแปล, รูปภาพ, วิดีโอ, หรือคีย์เวิร์ด) ได้เลยครับ"*
+7. **Thai Market Review:** Include coverage by SKU, CASESINI price, verified Thai price and link, price gap, and action recommendations. Distinguish `ไม่มีคู่เทียบในไทย` (not found in checked sources) from `ยังยืนยันไม่ได้` (missing specs, blocked or incomplete search). Show Admin save/read-back status.
+8. **Explicit Review Prompt:** Ask the owner to review the market verdicts and make a price/visibility decision before giving explicit publication approval. Keep the draft when the evidence is unresolved unless the owner explicitly waives that particular check and approves publication.
 
 Only after explicit user approval, call `catalog_publish_product({ product_id, action: "publish" })` and return the live clickable `/th/products/<slug>` and `/en/products/<slug>` URLs.

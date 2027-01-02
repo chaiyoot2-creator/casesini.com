@@ -32,6 +32,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 2. **Never commit or print secrets:** Never edit/commit `.env`, `.env.local`, real API keys, tokens, or VPS credentials.
 3. **Human approval before publishing products:** Listing skills create `draft` products first and wait for user approval before calling `catalog_publish_product`.
 4. **Never bypass anti-bot/CAPTCHA:** Pause cleanly for human QR login on Taobao/Tmall/1688/Alibaba.
+5. **Compare Thai prices before listing approval:** For every new draft or material SKU/spec/condition change, run the [Thai price comparison skill](.agents/skills/casesini-th-price-compare/SKILL.md) before requesting publication approval. Save only verified same-spec, same-condition offers or documented no-match findings to Admin. Flag unresolved SKUs; do not automatically reprice, hide, or publish.
 
 ### 2. UI, i18n & Theme Rules
 - **Bilingual parity:** Every new UI string must be added symmetrically to both `messages/th.json` and `messages/en.json` with identical key sets.
